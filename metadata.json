@@ -1,0 +1,6 @@
+{
+  "name": "Hadith Library",
+  "description": "Native Android Islamic Hadith research, reading, memorisation, and study library built with Kotlin, Jetpack Compose, Material 3, and Room.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

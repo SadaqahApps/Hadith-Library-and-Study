@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Hadith Library</string>
+    <string name="brand_name">SadaqahApps</string>
+    <string name="tagline">Learn • Reflect • Live by the Sunnah</string>
+    <string name="dua_banner_text">May Allah make this knowledge a means of guidance and reward for you.</string>
+    <string name="dua_ameen_arabic">آمين</string>
+    <string name="dua_ameen_english">Ameen</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forest_green">#14422C</color>
+    <color name="dark_emerald">#1E4D36</color>
+    <color name="olive_emerald">#3A5F2E</color>
+    <color name="warm_ivory">#FBF5E6</color>
+    <color name="cream_background">#F6EFE0</color>
+    <color name="antique_gold">#C8A24B</color>
+    <color name="dark_wood">#3B2416</color>
+    <color name="ic_launcher_background">#0E3D29</color>
+</resources>

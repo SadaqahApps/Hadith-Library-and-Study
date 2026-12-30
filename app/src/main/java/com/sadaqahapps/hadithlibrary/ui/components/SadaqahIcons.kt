@@ -373,3 +373,88 @@ fun MoreDotsIcon(
         drawCircle(tint, r, Offset(w * 0.80f, h * 0.68f))
     }
 }
+
+@Composable
+fun AcademicStudiesIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    tint: Color = SadaqahColors.ForestGreen,
+    accent: Color = SadaqahColors.MutedGold
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        // Scholarly pointed arch framing an open manuscript & astrolabe star
+        val arch = Path().apply {
+            moveTo(w * 0.50f, h * 0.08f)
+            cubicTo(w * 0.72f, h * 0.18f, w * 0.86f, h * 0.34f, w * 0.86f, h * 0.52f)
+            lineTo(w * 0.86f, h * 0.88f)
+            lineTo(w * 0.14f, h * 0.88f)
+            lineTo(w * 0.14f, h * 0.52f)
+            cubicTo(w * 0.14f, h * 0.34f, w * 0.28f, h * 0.18f, w * 0.50f, h * 0.08f)
+            close()
+        }
+        drawPath(arch, color = tint)
+        drawCircle(color = accent, radius = w * 0.11f, center = Offset(w * 0.50f, h * 0.36f))
+        // Open book pages inside lower arch
+        val leftPage = Path().apply {
+            moveTo(w * 0.26f, h * 0.58f)
+            quadraticTo(w * 0.38f, h * 0.54f, w * 0.49f, h * 0.61f)
+            lineTo(w * 0.49f, h * 0.78f)
+            quadraticTo(w * 0.38f, h * 0.73f, w * 0.26f, h * 0.77f)
+            close()
+        }
+        val rightPage = Path().apply {
+            moveTo(w * 0.74f, h * 0.58f)
+            quadraticTo(w * 0.62f, h * 0.54f, w * 0.51f, h * 0.61f)
+            lineTo(w * 0.51f, h * 0.78f)
+            quadraticTo(w * 0.62f, h * 0.73f, w * 0.74f, h * 0.77f)
+            close()
+        }
+        drawPath(leftPage, color = SadaqahColors.WarmIvory)
+        drawPath(rightPage, color = SadaqahColors.WarmIvory.copy(alpha = 0.88f))
+    }
+}
+
+@Composable
+fun DatabaseStackIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 26.dp,
+    tint: Color = SadaqahColors.ForestGreen,
+    accent: Color = SadaqahColors.MutedGold
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val rx = w * 0.14f
+        val ry = h * 0.10f
+        drawRoundRect(tint, Offset(w * 0.14f, h * 0.16f), Size(w * 0.72f, h * 0.19f), CornerRadius(rx, ry))
+        drawRoundRect(tint.copy(alpha = 0.85f), Offset(w * 0.14f, h * 0.41f), Size(w * 0.72f, h * 0.19f), CornerRadius(rx, ry))
+        drawRoundRect(tint.copy(alpha = 0.72f), Offset(w * 0.14f, h * 0.66f), Size(w * 0.72f, h * 0.19f), CornerRadius(rx, ry))
+        drawCircle(accent, radius = w * 0.055f, center = Offset(w * 0.28f, h * 0.255f))
+        drawCircle(accent, radius = w * 0.055f, center = Offset(w * 0.28f, h * 0.505f))
+        drawCircle(accent, radius = w * 0.055f, center = Offset(w * 0.28f, h * 0.755f))
+        drawLine(SadaqahColors.WarmIvory, Offset(w * 0.42f, h * 0.255f), Offset(w * 0.74f, h * 0.255f), strokeWidth = h * 0.04f, cap = StrokeCap.Round)
+        drawLine(SadaqahColors.WarmIvory, Offset(w * 0.42f, h * 0.505f), Offset(w * 0.74f, h * 0.505f), strokeWidth = h * 0.04f, cap = StrokeCap.Round)
+        drawLine(SadaqahColors.WarmIvory, Offset(w * 0.42f, h * 0.755f), Offset(w * 0.74f, h * 0.755f), strokeWidth = h * 0.04f, cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+fun SanadChainIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 26.dp,
+    tint: Color = SadaqahColors.ForestGreen,
+    accent: Color = SadaqahColors.MutedGold
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val cx = w * 0.50f
+        drawLine(accent, Offset(cx, h * 0.24f), Offset(cx, h * 0.76f), strokeWidth = w * 0.08f, cap = StrokeCap.Round)
+        drawRoundRect(tint, Offset(w * 0.22f, h * 0.10f), Size(w * 0.56f, h * 0.18f), CornerRadius(w * 0.07f))
+        drawRoundRect(tint.copy(alpha = 0.82f), Offset(w * 0.22f, h * 0.41f), Size(w * 0.56f, h * 0.18f), CornerRadius(w * 0.07f))
+        drawRoundRect(tint.copy(alpha = 0.68f), Offset(w * 0.22f, h * 0.72f), Size(w * 0.56f, h * 0.18f), CornerRadius(w * 0.07f))
+    }
+}
+

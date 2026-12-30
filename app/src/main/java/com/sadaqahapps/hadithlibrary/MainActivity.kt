@@ -28,6 +28,8 @@ class MainActivity : ComponentActivity() {
                 HadithLibraryNavHost(
                     repository = app.repository,
                     importer = app.datasetImporter,
+                    advancedRepository = app.advancedStudiesRepository,
+                    hadithKgImporter = app.hadithKgImporter,
                     preferences = preferences
                 )
             }

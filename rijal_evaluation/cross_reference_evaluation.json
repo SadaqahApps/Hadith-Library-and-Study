@@ -1,0 +1,632 @@
+{
+  "summary": {
+    "AR-Sanad 280K (18,298)": {
+      "total_external": 18298,
+      "statuses": {
+        "Verified": 3067,
+        "No match": 4027,
+        "Probable": 7360,
+        "Ambiguous": 3844
+      },
+      "same_numeric_id_name_match": "1/14053"
+    },
+    "hatemben/hadithdb (1,524)": {
+      "total_external": 1524,
+      "statuses": {
+        "No match": 497,
+        "Probable": 305,
+        "Ambiguous": 196,
+        "Verified": 526
+      },
+      "same_numeric_id_name_match": "0/1524"
+    },
+    "SemanticHadith V2 (6,786)": {
+      "total_external": 6786,
+      "statuses": {
+        "Verified": 1680,
+        "Probable": 4024,
+        "Ambiguous": 912,
+        "No match": 170
+      },
+      "same_numeric_id_name_match": "6611/6786"
+    },
+    "Kaggle / muslimscholars.info (24,326)": {
+      "total_external": 24326,
+      "statuses": {
+        "No match": 17280,
+        "Verified": 801,
+        "Probable": 4920,
+        "Ambiguous": 1325
+      },
+      "same_numeric_id_name_match": "0/24326"
+    },
+    "Itqan Live Abandoned Sample (1,386)": {
+      "total_external": 1386,
+      "statuses": {
+        "Probable": 316,
+        "Ambiguous": 129,
+        "Verified": 38,
+        "No match": 903
+      },
+      "gk_id_present": 335,
+      "gk_id_name_matched": 243,
+      "gk_id_name_divergent": 92,
+      "gk_divergent_samples": [
+        {
+          "gk_id": 32029,
+          "itqan_id": "1308",
+          "itqan_name": "المفضل بن محمد ، وسمى الخطيب جده يعلى",
+          "hadith_kg_name": "مفضل بن محمد بن يعلى بن عامر بن سالم بن أبي سلمى",
+          "method": "naming_variant",
+          "itqan_death": "168 هـ",
+          "hkg_death": 168
+        },
+        {
+          "gk_id": 2426,
+          "itqan_id": "2260",
+          "itqan_name": "حفص بن أبي داود : سليمان بن المغيرة",
+          "hadith_kg_name": "حفص بن سليمان بن المغيرة",
+          "method": "prefix4_death_±0",
+          "itqan_death": "180 هـ ، وقيل : قريبا من 190 هـ",
+          "hkg_death": 180
+        },
+        {
+          "gk_id": 1365,
+          "itqan_id": "2634",
+          "itqan_name": "الحكم بن ظهير : ابن أبي ليلى ،  ويقال : الحكم بن أبي خالد",
+          "hadith_kg_name": "حكم بن ظهير",
+          "method": "prefix3_unique",
+          "itqan_death": "180 هـ تقريبا",
+          "hkg_death": 180
+        },
+        {
+          "gk_id": 6251,
+          "itqan_id": "3039",
+          "itqan_name": "عنبسة بن عبد الرحمن بن عنبسة بن سعيد بن العاص بن سعيد بن العاص بن أمية الأموي ، وقيل : عنبسة بن أبي عبد الرحمن وهو وهم",
+          "hadith_kg_name": "عنبسة بن عبد الرحمن بن عنبسة بن سعيد بن العاص بن سعيد بن العاص بن أمية",
+          "method": "naming_variant",
+          "itqan_death": "171 هـ : 180 هـ",
+          "hkg_death": null
+        },
+        {
+          "gk_id": 12759,
+          "itqan_id": "4089",
+          "itqan_name": "بشر بن الوليد بن خالد",
+          "hadith_kg_name": "بشر بن الوليد بن خالد بن الوليد",
+          "method": "prefix4_death_±0",
+          "itqan_death": "238 هـ",
+          "hkg_death": 238
+        }
+      ]
+    }
+  },
+  "cross_reference_sample_table": [
+    {
+      "rawi_id": 46097,
+      "external_id": "0",
+      "hadith_kg_name": "علي بن إبراهيم بن سلمة بن بحر",
+      "external_name": "علي بن إبراهيم بن سلمة بن بحر",
+      "alternative_names": [
+        "أبو الحسن",
+        "أبو الحسن أي القطان",
+        "أبو الحسن ابن القطان",
+        "أبو الحسن القطان",
+        "أبو الحسن بن سلمة"
+      ],
+      "matching_evidence": "unique primary_name; death_year match (345 vs 345); nasab overlap (القزويني); city match (قزوين)",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.99,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 800,
+      "external_id": "2",
+      "hadith_kg_name": "إبراهيم بن الحجاج بن زيد",
+      "external_name": "إبراهيم بن الحجاج بن زيد",
+      "alternative_names": [
+        "إبراهيم",
+        "إبراهيم السامي",
+        "إبراهيم بن الحجاج",
+        "إبراهيم بن الحجاج البسامي",
+        "إبراهيم بن الحجاج السامي"
+      ],
+      "matching_evidence": "unique primary_name; death_year match (231 vs 231)",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 6123,
+      "external_id": "4",
+      "hadith_kg_name": "عمرو بن دينار",
+      "external_name": "عمرو بن دينار",
+      "alternative_names": [
+        "أبو عمرو بن دينار",
+        "أبو محمد مولى قريش",
+        "ابن دينار",
+        "بن دينار",
+        "عمر"
+      ],
+      "matching_evidence": "unique primary_name; death_year match (126 vs 125)",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 6487,
+      "external_id": "3",
+      "hadith_kg_name": "قزعة بن سويد بن حجير بن بيان",
+      "external_name": "قزعة بن سويد بن حجير بن بيان",
+      "alternative_names": [
+        "قزعة",
+        "قزعة الباهلي",
+        "قزعة بن سويد",
+        "قزعة بن سويد الباهلي",
+        "قزعة بن سويد بن حجير"
+      ],
+      "matching_evidence": "unique primary_name",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.65,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": 12469,
+      "external_id": "5",
+      "hadith_kg_name": "إسماعيل بن عبد الله بن الحارث",
+      "external_name": "إسماعيل بن عبد الله بن الحارث",
+      "alternative_names": [
+        "إسماعيل",
+        "إسماعيل بن عبد الله",
+        "إسماعيل بن عبد الله أبي الوليد"
+      ],
+      "matching_evidence": "unique primary_name; nasab overlap (البصري)",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.73,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": 7161,
+      "external_id": "13",
+      "hadith_kg_name": "محمد بن عبيد الله بن محمد بن زيد بن أبي زيد",
+      "external_name": "محمد بن عبيد الله بن محمد بن زيد بن أبي زيد",
+      "alternative_names": [
+        "أبو ثابت",
+        "أبو ثابت المدني",
+        "أبو ثابت المدني محمد بن عبيد الله",
+        "أبو ثابت محمد بن عبيد الله",
+        "أبو ثابت محمد بن عبيد الله المدائني"
+      ],
+      "matching_evidence": "unique primary_name",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.65,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": [
+        9050,
+        43612,
+        51866,
+        57440
+      ],
+      "external_id": "8",
+      "hadith_kg_name": "أبو حمزة",
+      "external_name": "أنس بن مالك بن النضر بن ضمضم بن زيد بن حرام بن جندب بن عامر بن غنم بن عدي بن النجار",
+      "alternative_names": [
+        "أبو حمزة",
+        "أبي",
+        "أبيه",
+        "أنس",
+        "أنس بن مالك"
+      ],
+      "matching_evidence": "alt_name collides with 4 Hadith-KG rawis (homonyms); death_year ext=90",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": [
+        251,
+        252,
+        253,
+        254,
+        255
+      ],
+      "external_id": "10",
+      "hadith_kg_name": "أبو عبد الله",
+      "external_name": "محمد بن عبد الله بن محمد بن حمدويه بن نعيم بن الحكم",
+      "alternative_names": [
+        "أبو أحمد الحافظ",
+        "أبو عبد الحافظ",
+        "أبو عبد الله",
+        "أبو عبد الله الحافظ",
+        "أبو عبد الله الحافظ محمد بن عبد الله"
+      ],
+      "matching_evidence": "alt_name collides with 40 Hadith-KG rawis (homonyms); death_year ext=403",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": [
+        284,
+        286,
+        9334,
+        9336,
+        50512
+      ],
+      "external_id": "16",
+      "hadith_kg_name": "أبو عمر",
+      "external_name": "عبد الوهاب بن عبد المجيد بن الصلت بن عبيد الله بن الحكم بن أبي العاص",
+      "alternative_names": [
+        "أبو عمر",
+        "أبي",
+        "الثقفي",
+        "الثقفي عبد الوهاب",
+        "الثقفي هو عبد الوهاب"
+      ],
+      "matching_evidence": "alt_name collides with 7 Hadith-KG rawis (homonyms); death_year ext=194",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "1",
+      "hadith_kg_name": null,
+      "external_name": "خازم بن يحيى",
+      "alternative_names": [
+        "خازم بن يحيى",
+        "خازم بن يحيى الحلواني"
+      ],
+      "matching_evidence": "No normalized Arabic match for 'خازم بن يحيي'",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "6",
+      "hadith_kg_name": null,
+      "external_name": "عبيد الله بن العيزار",
+      "alternative_names": [
+        "عبد الله بن العيزار",
+        "عبيد الله بن العيزار"
+      ],
+      "matching_evidence": "No normalized Arabic match for 'عبيد الله بن العيزار'",
+      "source": "AR-Sanad 280K",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    },
+    {
+      "rawi_id": 5175,
+      "external_id": "7",
+      "hadith_kg_name": "عبد الله بن يوسف",
+      "external_name": "عبد الله بن يوسف",
+      "alternative_names": [
+        "عَبْدُ اللهِ بْنُ يُوسُفَ"
+      ],
+      "matching_evidence": "primary_name (6 homonyms) disambiguated uniquely by death_year (218 vs 218)",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 4049,
+      "external_id": "11",
+      "hadith_kg_name": "عائشة بنت عبد الله بن عثمان بن عامر بن عمرو بن كعب بن سعد بن تيم بن مرة",
+      "external_name": "عائشة بنت أبي بكر الصديق",
+      "alternative_names": [
+        "عَائِشَةَ"
+      ],
+      "matching_evidence": "unique nickname; death_year match (57 vs 57)",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 18213,
+      "external_id": "2",
+      "hadith_kg_name": "سفيان",
+      "external_name": "سفيان بن عيينة بن أبي عمران",
+      "alternative_names": [
+        "سُفْيَانُ"
+      ],
+      "matching_evidence": "unique alt_name",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.65,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": 28530,
+      "external_id": "4",
+      "hadith_kg_name": "محمد بن إبراهيم",
+      "external_name": "محمد بن إبراهيم التيمي",
+      "alternative_names": [
+        "مُحَمَّدُ بْنُ إِبْرَاهِيمَ التَّيْمِيُّ"
+      ],
+      "matching_evidence": "unique nickname",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.65,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": [
+        5911,
+        49158
+      ],
+      "external_id": "6",
+      "hadith_kg_name": "عمر بن الخطاب",
+      "external_name": "أبو حفص عمر بن الخطاب",
+      "alternative_names": [
+        "عُمَرَ بْنَ الْخَطَّابِ"
+      ],
+      "matching_evidence": "alt_name collides with 2 Hadith-KG rawis (homonyms); death_year ext=23",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": [
+        34425,
+        44774,
+        50187
+      ],
+      "external_id": "25",
+      "hadith_kg_name": "يونس",
+      "external_name": "يونس بن يزيد بن أبي النجاد",
+      "alternative_names": [
+        "يُونُسُ"
+      ],
+      "matching_evidence": "alt_name collides with 3 Hadith-KG rawis (homonyms); death_year ext=152",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "1",
+      "hadith_kg_name": null,
+      "external_name": "عبد الله بن الزبير بن عيسى الحميدي",
+      "alternative_names": [
+        "الْحُمَيْدِيُّ عَبْدُ اللهِ بْنُ الزُّبَيْرِ"
+      ],
+      "matching_evidence": "No normalized Arabic match for 'عبد الله بن الزبير بن عيسي الحميدي'",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "3",
+      "hadith_kg_name": null,
+      "external_name": "يحيى بن سعيد بن قيس بن قهد الأنصاري",
+      "alternative_names": [
+        "يَحْيَى بْنُ سَعِيدٍ الْأَنْصَارِيُّ"
+      ],
+      "matching_evidence": "No normalized Arabic match for 'يحيي بن سعيد بن قيس بن قهد الانصاري'",
+      "source": "hatemben/hadithdb (Itqan ext)",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    },
+    {
+      "rawi_id": 1,
+      "external_id": "HN00001",
+      "hadith_kg_name": "عبد الله بن عبد الملك",
+      "external_name": "عبد الله بن عبد الملك",
+      "alternative_names": [
+        "آبي اللحم الغفاري"
+      ],
+      "matching_evidence": "primary_name (6 homonyms) disambiguated uniquely by death_year (8 vs 8)",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 37,
+      "external_id": "HN00037",
+      "hadith_kg_name": "عيسى",
+      "external_name": "عيسى",
+      "alternative_names": [
+        "عيسى العنسي"
+      ],
+      "matching_evidence": "primary_name (8 homonyms) disambiguated uniquely by death_year (88 vs 88)",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 2,
+      "external_id": "HN00002",
+      "hadith_kg_name": "آدم بن عبد الرحمن بن محمد بن شعيب",
+      "external_name": "آدم بن عبد الرحمن بن محمد بن شعيب",
+      "alternative_names": [
+        "آدم بن أبي إياس"
+      ],
+      "matching_evidence": "unique primary_name",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.65,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": 3,
+      "external_id": "HN00003",
+      "hadith_kg_name": "آدم بن سليمان",
+      "external_name": "آدم بن سليمان",
+      "alternative_names": [
+        "آدم بن سليمان القرشي"
+      ],
+      "matching_evidence": "unique primary_name; city match (الكوفة)",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.7,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": [
+        22,
+        23,
+        41822,
+        50190
+      ],
+      "external_id": "HN00022",
+      "hadith_kg_name": "أبو أسماء",
+      "external_name": "أبو أسماء",
+      "alternative_names": [
+        "أبو أسماء الصيقل"
+      ],
+      "matching_evidence": "primary_name collides with 4 Hadith-KG rawis (homonyms); death_year ext=None",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": [
+        25,
+        8932,
+        40207,
+        47874
+      ],
+      "external_id": "HN00025",
+      "hadith_kg_name": "أبو أمامة",
+      "external_name": "أبو أمامة",
+      "alternative_names": [
+        "أبو أمامة التيمي"
+      ],
+      "matching_evidence": "primary_name collides with 4 Hadith-KG rawis (homonyms); death_year ext=None",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "HN00156",
+      "hadith_kg_name": null,
+      "external_name": "",
+      "alternative_names": [],
+      "matching_evidence": "No normalized Arabic match for ''",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "HN00227",
+      "hadith_kg_name": null,
+      "external_name": "",
+      "alternative_names": [],
+      "matching_evidence": "No normalized Arabic match for ''",
+      "source": "SemanticHadith V2",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    },
+    {
+      "rawi_id": 4945,
+      "external_id": "2",
+      "hadith_kg_name": "عبد الله بن عثمان بن عامر بن عمرو بن كعب بن سعد بن تيم بن مرة",
+      "external_name": "أبو بكر الصديق",
+      "alternative_names": [
+        "Abu Bakr As-Siddique ( أبو بكر الصديق ( رضي الله عنه"
+      ],
+      "matching_evidence": "unique nickname; death_year match (13 vs 13)",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 4106,
+      "external_id": "10",
+      "hadith_kg_name": "عامر بن عبد الله بن الجراح بن هلال بن أهيب بن ضبة بن الحارث بن فهر",
+      "external_name": "أبو عبيدة بن الجراح",
+      "alternative_names": [
+        "Abu 'Ubaidah ibn al-Jarrah ( أبو عبيدة بن الجراح ( رضي الله عنه"
+      ],
+      "matching_evidence": "unique nickname; death_year match (18 vs 18)",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.9,
+      "verification_status": "Verified"
+    },
+    {
+      "rawi_id": 54817,
+      "external_id": "4",
+      "hadith_kg_name": "عثمان بن عفان",
+      "external_name": "عثمان بن عفان",
+      "alternative_names": [
+        "'Uthman ibn 'Affaan ( عثمان بن عفان ( رضي الله عنه"
+      ],
+      "matching_evidence": "unique primary_name",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.65,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": 19927,
+      "external_id": "6",
+      "hadith_kg_name": "طلحة بن عبيد الله",
+      "external_name": "طلحة بن عبيد الله",
+      "alternative_names": [
+        "Talha ibn 'Ubaidullah ( طلحة بن عبيد الله ( رضي الله عنه"
+      ],
+      "matching_evidence": "unique primary_name",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.65,
+      "verification_status": "Probable"
+    },
+    {
+      "rawi_id": [
+        54936,
+        62312
+      ],
+      "external_id": "11",
+      "hadith_kg_name": "سعيد بن زيد",
+      "external_name": "سعيد بن زيد",
+      "alternative_names": [
+        "Sa'id bin Zayd ( سعيد بن زيد ( رضي الله عنه"
+      ],
+      "matching_evidence": "primary_name collides with 2 Hadith-KG rawis (homonyms); death_year ext=50",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": [
+        368,
+        57676
+      ],
+      "external_id": "13",
+      "hadith_kg_name": "أبو هريرة",
+      "external_name": "أبو هريرة",
+      "alternative_names": [
+        "Abu Hurairah ( أبو هريرة - عبد الرحمن بن صخر الدوسي  ( رضي الله عنه"
+      ],
+      "matching_evidence": "primary_name collides with 2 Hadith-KG rawis (homonyms); death_year ext=59",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.35,
+      "verification_status": "Ambiguous"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "1",
+      "hadith_kg_name": null,
+      "external_name": "محمّد صلّی اللہ علیہ وآلہ وسلّم",
+      "alternative_names": [
+        "Prophet Muhammad(saw) ( محمّد صلّی اللہ علیہ وآلہ وسلّم ( رضي الله عنه"
+      ],
+      "matching_evidence": "No normalized Arabic match for 'محمد صلي اللہ عليہ والہ وسلم'",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    },
+    {
+      "rawi_id": null,
+      "external_id": "3",
+      "hadith_kg_name": null,
+      "external_name": "عمر بن الخطاب بن نفيل",
+      "alternative_names": [
+        "'Umar ibn al-Khattab ( عمر بن الخطاب بن نفيل ( رضي الله عنه"
+      ],
+      "matching_evidence": "No normalized Arabic match for 'عمر بن الخطاب بن نفيل'",
+      "source": "Kaggle (muslimscholars.info)",
+      "match_confidence": 0.0,
+      "verification_status": "No match"
+    }
+  ]
+}

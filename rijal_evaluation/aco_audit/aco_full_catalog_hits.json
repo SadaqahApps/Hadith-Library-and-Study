@@ -1,0 +1,1644 @@
+{
+  "searches": {
+    "ibn_hajar_author": {
+      "field": "author",
+      "query": "ابن حجر",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 10
+    },
+    "dhahabi_author": {
+      "field": "author",
+      "query": "الذهبي",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 10
+    },
+    "abi_hatim_author": {
+      "field": "author",
+      "query": "ابن أبي حاتم",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 10
+    },
+    "mizzi_q": {
+      "field": "q",
+      "query": "المزي",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 5
+    },
+    "ibn_hibban_q": {
+      "field": "q",
+      "query": "ابن حبان",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 10
+    },
+    "ibn_adi_q": {
+      "field": "q",
+      "query": "ابن عدي",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 10
+    },
+    "taqrib_title_all": {
+      "field": "title",
+      "query": "تقريب التهذيب",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 0
+    },
+    "taqrib_title_lat": {
+      "field": "title",
+      "query": "Taqrib al-Tahdhib",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 0
+    },
+    "tahdhib_title_all": {
+      "field": "title",
+      "query": "تهذيب التهذيب",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 10
+    },
+    "tahdhib_kamal_all": {
+      "field": "title",
+      "query": "تهذيب الكمال",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 0
+    },
+    "mizan_title_all": {
+      "field": "title",
+      "query": "ميزان الاعتدال",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 4
+    },
+    "jarh_title_all": {
+      "field": "title",
+      "query": "الجرح والتعديل",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 10
+    },
+    "lisan_title_all": {
+      "field": "title",
+      "query": "لسان الميزان",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 0
+    },
+    "thiqat_title_all": {
+      "field": "title",
+      "query": "الثقات",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 3
+    },
+    "kamil_duafa_all": {
+      "field": "title",
+      "query": "ضعفاء الرجال",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 0
+    },
+    "tartib_tahdhib": {
+      "field": "title",
+      "query": "ترتيب التهذيب",
+      "scope": "containsAll",
+      "total_reported": 0,
+      "fetched": 0
+    }
+  },
+  "books": {
+    "nyu_aco001645": {
+      "book_id": "nyu_aco001645",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco001645/1",
+      "title_latin": "al- Iṣabah fī tamyīz al-ṣaḥābah v.3",
+      "title_arabic": "الاصابة في تمييز الصحابة v.3",
+      "author_latin": "Ibn Ḥajar al-ʻAsqalānī, Aḥmad ibn ʻAlī, 1372-1449 Ibn ʻAbd al-Barr, Yūsuf ibn ʻAbd Allāh, 978 or 9-1071",
+      "author_arabic": "ابن حجر العسقلاني، أحمد بن علي. ابن عبد البر، يوسف بن عبد الله.",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "1328 [1910]",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001645/nyu_aco001645_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001645/nyu_aco001645_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "nyu_aco001646": {
+      "book_id": "nyu_aco001646",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco001646/1",
+      "title_latin": "al- Iṣabah fī tamyīz al-ṣaḥābah v.4",
+      "title_arabic": "الاصابة في تمييز الصحابة v.4",
+      "author_latin": "Ibn Ḥajar al-ʻAsqalānī, Aḥmad ibn ʻAlī, 1372-1449 Ibn ʻAbd al-Barr, Yūsuf ibn ʻAbd Allāh, 978 or 9-1071",
+      "author_arabic": "ابن حجر العسقلاني، أحمد بن علي. ابن عبد البر، يوسف بن عبد الله.",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "1328 [1910]",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001646/nyu_aco001646_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001646/nyu_aco001646_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "princeton_aco000747": {
+      "book_id": "princeton_aco000747",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000747/1",
+      "title_latin": "Kitāb al-Khayrāt al-ḥisān fī manāqib al-Imām al-aʻẓam Abī Ḥanīfah al-Nuʻmān",
+      "title_arabic": "كتاب الخيرات الحسان في مناقب الامام الاعظم ابي حنيفة النعمان",
+      "author_latin": "Ibn Ḥajar al-Haythamī, Aḥmad ibn Muḥammad, approximately 1503-approximately 1566",
+      "author_arabic": "ابن حجر الهيثمي، احمد بن محمد،, approximately 1503-approximately 1566",
+      "publisher_latin": "publisher not identified",
+      "publisher_arabic": "[publisher not identified]،",
+      "pubplace_latin": "Egypt",
+      "pubplace_arabic": "",
+      "pubdate": "1311 [1893]",
+      "provider": "Princeton University Libraries",
+      "subjects": "Abū Ḥanīfah -- -767 or 768",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000747/princeton_aco000747_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000747/princeton_aco000747_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "columbia_aco001472": {
+      "book_id": "columbia_aco001472",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001472/1",
+      "title_latin": "Kitāb al-iṣābah fī tamyīz al-Ṣaḥābah v.1-2",
+      "title_arabic": "كتاب الاصابة في تمييز الصحابة v.1-2",
+      "author_latin": "Ibn Ḥajar al-ʻAsqalānī, Aḥmad ibn ʻAlī, 1372-1449",
+      "author_arabic": "ابن حجر العسقلاني، احمد بن علي،, 1372-1449",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1323-1325 [1905-1907]",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001472/columbia_aco001472_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001472/columbia_aco001472_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "columbia_aco001473": {
+      "book_id": "columbia_aco001473",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001473/1",
+      "title_latin": "Kitāb al-iṣābah fī tamyīz al-Ṣaḥābah v.3-4",
+      "title_arabic": "كتاب الاصابة في تمييز الصحابة v.3-4",
+      "author_latin": "Ibn Ḥajar al-ʻAsqalānī, Aḥmad ibn ʻAlī, 1372-1449",
+      "author_arabic": "ابن حجر العسقلاني، احمد بن علي،, 1372-1449",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1323-1325 [1905-1907]",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001473/columbia_aco001473_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001473/columbia_aco001473_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "columbia_aco001474": {
+      "book_id": "columbia_aco001474",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001474/1",
+      "title_latin": "Kitāb al-iṣābah fī tamyīz al-Ṣaḥābah v.5-6",
+      "title_arabic": "كتاب الاصابة في تمييز الصحابة v.5-6",
+      "author_latin": "Ibn Ḥajar al-ʻAsqalānī, Aḥmad ibn ʻAlī, 1372-1449",
+      "author_arabic": "ابن حجر العسقلاني، احمد بن علي،, 1372-1449",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1323-1325 [1905-1907]",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001474/columbia_aco001474_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001474/columbia_aco001474_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "columbia_aco001475": {
+      "book_id": "columbia_aco001475",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001475/1",
+      "title_latin": "Kitāb al-iṣābah fī tamyīz al-Ṣaḥābah v.7-8",
+      "title_arabic": "كتاب الاصابة في تمييز الصحابة v.7-8",
+      "author_latin": "Ibn Ḥajar al-ʻAsqalānī, Aḥmad ibn ʻAlī, 1372-1449",
+      "author_arabic": "ابن حجر العسقلاني، احمد بن علي،, 1372-1449",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1323-1325 [1905-1907]",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001475/columbia_aco001475_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001475/columbia_aco001475_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "columbia_aco001775": {
+      "book_id": "columbia_aco001775",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001775/1",
+      "title_latin": "al- Fatāwá al-kubrá al-fiqhīyah v.1",
+      "title_arabic": "الفتاوى الكبرى الفقهية v.1",
+      "author_latin": "Ibn Ḥajar al-Haythamī, Aḥmad ibn Muḥammad, approximately 1503-approximately 1566 Ramlī, Aḥmad ibn Aḥmad, 1513-1550",
+      "author_arabic": "ابن حجر الهيثمي، أحمد بن محمد،, approximately 1503-approximately 1566 شملي، محمد بن أحمد،, 1513-1596",
+      "publisher_latin": "Multazim al-Ṭabʻ wa-al-Nashr ʻAbd al-Ḥamīd Aḥmad Ḥanafī",
+      "publisher_arabic": "ملتزم الطبع والنشر عبد الحميد احمد حنفي،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1938",
+      "provider": "Columbia University Libraries",
+      "subjects": "Fatwas -- Early works to 1800 Islamic law Shafiites Fatwas",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001775/columbia_aco001775_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001775/columbia_aco001775_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "columbia_aco001776": {
+      "book_id": "columbia_aco001776",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001776/1",
+      "title_latin": "al- Fatāwá al-kubrá al-fiqhīyah v.4",
+      "title_arabic": "الفتاوى الكبرى الفقهية v.4",
+      "author_latin": "Ibn Ḥajar al-Haythamī, Aḥmad ibn Muḥammad, approximately 1503-approximately 1566 Ramlī, Aḥmad ibn Aḥmad, 1513-1550",
+      "author_arabic": "ابن حجر الهيثمي، أحمد بن محمد،, approximately 1503-approximately 1566 شملي، محمد بن أحمد،, 1513-1596",
+      "publisher_latin": "Multazim al-Ṭabʻ wa-al-Nashr ʻAbd al-Ḥamīd Aḥmad Ḥanafī",
+      "publisher_arabic": "ملتزم الطبع والنشر عبد الحميد احمد حنفي،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1938",
+      "provider": "Columbia University Libraries",
+      "subjects": "Fatwas -- Early works to 1800 Islamic law Shafiites Fatwas",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001776/columbia_aco001776_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001776/columbia_aco001776_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "columbia_aco001777": {
+      "book_id": "columbia_aco001777",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001777/1",
+      "title_latin": "al- Fatāwá al-kubrá al-fiqhīyah v.3",
+      "title_arabic": "الفتاوى الكبرى الفقهية v.3",
+      "author_latin": "Ibn Ḥajar al-Haythamī, Aḥmad ibn Muḥammad, approximately 1503-approximately 1566 Ramlī, Aḥmad ibn Aḥmad, 1513-1550",
+      "author_arabic": "ابن حجر الهيثمي، أحمد بن محمد،, approximately 1503-approximately 1566 شملي، محمد بن أحمد،, 1513-1596",
+      "publisher_latin": "Multazim al-Ṭabʻ wa-al-Nashr ʻAbd al-Ḥamīd Aḥmad Ḥanafī",
+      "publisher_arabic": "ملتزم الطبع والنشر عبد الحميد احمد حنفي،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1938",
+      "provider": "Columbia University Libraries",
+      "subjects": "Fatwas -- Early works to 1800 Islamic law Shafiites Fatwas",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001777/columbia_aco001777_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001777/columbia_aco001777_lo.pdf",
+      "matched_queries": [
+        "ibn_hajar_author"
+      ]
+    },
+    "nyu_aco001716": {
+      "book_id": "nyu_aco001716",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco001716/1",
+      "title_latin": "Tārīkh al-Islām wa-ṭabaqāt al-mashāhīr wa-al-aʻlam",
+      "title_arabic": "تاريخ الإسلام وطبقات المشاهير والأعيان",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348",
+      "author_arabic": "ذهبي، محمد بن أحمد.",
+      "publisher_latin": "Maktabat al-Qudsī",
+      "publisher_arabic": "مكتبة القدسي،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1368[1948]",
+      "provider": "New York University Libraries",
+      "subjects": "Islamic countries -- History -- Chronology",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001716/nyu_aco001716_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001716/nyu_aco001716_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "nyu_aco001066": {
+      "book_id": "nyu_aco001066",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco001066/1",
+      "title_latin": "al- Mukhtaṣar al-muḥtāj ilayhi min Tārīkh al-ḥāfiẓ Abī ʻAbd Allāh Muḥammad ibn Saʻīd ibn Muḥammad ibn al-Dubaythī v.1",
+      "title_arabic": "المختصر المحتاج إليه من تاريخ الحافظ أبي عبد الله محمد بن سعيد بن محمد بن الدبيثي v.1",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Ibn al-Dubaythī, Muhammad ibn Saʻīd, 1163-1239 Jawād, Muṣṭafá, 1905-1969",
+      "author_arabic": "ذهبي، محمد بن أحمد. ابن الدبيثي، محمد بن سعيد. جواد، مصطفى.",
+      "publisher_latin": "Maṭbaʻat al-Maʻārif",
+      "publisher_arabic": "مطبعة المعارف،",
+      "pubplace_latin": "Baghdād",
+      "pubplace_arabic": "",
+      "pubdate": "1951-",
+      "provider": "New York University Libraries",
+      "subjects": "Baghdad (Iraq) -- History Baghdad (Iraq) -- Biography",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001066/nyu_aco001066_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001066/nyu_aco001066_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "nyu_aco001067": {
+      "book_id": "nyu_aco001067",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco001067/1",
+      "title_latin": "al- Mukhtaṣar al-muḥtāj ilayhi min Tārīkh al-ḥāfiẓ Abī ʻAbd Allāh Muḥammad ibn Saʻīd ibn Muḥammad ibn al-Dubaythī v.2",
+      "title_arabic": "المختصر المحتاج إليه من تاريخ الحافظ أبي عبد الله محمد بن سعيد بن محمد بن الدبيثي v.2",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Ibn al-Dubaythī, Muhammad ibn Saʻīd, 1163-1239 Jawād, Muṣṭafá, 1905-1969",
+      "author_arabic": "ذهبي، محمد بن أحمد. ابن الدبيثي، محمد بن سعيد. جواد، مصطفى.",
+      "publisher_latin": "Maṭbaʻat al-Maʻārif",
+      "publisher_arabic": "مطبعة المعارف،",
+      "pubplace_latin": "Baghdād",
+      "pubplace_arabic": "",
+      "pubdate": "1951-",
+      "provider": "New York University Libraries",
+      "subjects": "Baghdad (Iraq) -- History Baghdad (Iraq) -- Biography",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001067/nyu_aco001067_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001067/nyu_aco001067_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "columbia_aco001937": {
+      "book_id": "columbia_aco001937",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001937/1",
+      "title_latin": "Tārīkh al-Islām wa-ṭabaqāt al-mashāhīr wa-al-aʻlām v.1",
+      "title_arabic": "تاريخ الاسلام وطبقات المشاهير والاعلام v.1",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Qudsī, Ḥusām al-Dīn.",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348 قدسي، حسام الدين.",
+      "publisher_latin": "Dar al-ʻUrūbah",
+      "publisher_arabic": "مكتبة دار العروبة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "[19--?]-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Islamic Empire -- History Islamic Empire -- Biography Islamic Empire",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001937/columbia_aco001937_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001937/columbia_aco001937_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "columbia_aco001938": {
+      "book_id": "columbia_aco001938",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001938/1",
+      "title_latin": "Tārīkh al-Islām wa-ṭabaqāt al-mashāhīr wa-al-aʻlām v.2",
+      "title_arabic": "تاريخ الاسلام وطبقات المشاهير والاعلام v.2",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Qudsī, Ḥusām al-Dīn.",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348 قدسي، حسام الدين.",
+      "publisher_latin": "Dar al-ʻUrūbah",
+      "publisher_arabic": "مكتبة دار العروبة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "[19--?]-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Islamic Empire -- History Islamic Empire -- Biography Islamic Empire",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001938/columbia_aco001938_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001938/columbia_aco001938_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "columbia_aco001939": {
+      "book_id": "columbia_aco001939",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001939/1",
+      "title_latin": "Tārīkh al-Islām wa-ṭabaqāt al-mashāhīr wa-al-aʻlām v.3",
+      "title_arabic": "تاريخ الاسلام وطبقات المشاهير والاعلام v.3",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Qudsī, Ḥusām al-Dīn.",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348 قدسي، حسام الدين.",
+      "publisher_latin": "Dar al-ʻUrūbah",
+      "publisher_arabic": "مكتبة دار العروبة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "[19--?]-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Islamic Empire -- History Islamic Empire -- Biography Islamic Empire",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001939/columbia_aco001939_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001939/columbia_aco001939_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "columbia_aco001940": {
+      "book_id": "columbia_aco001940",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001940/1",
+      "title_latin": "Tārīkh al-Islām wa-ṭabaqāt al-mashāhīr wa-al-aʻlām v.4",
+      "title_arabic": "تاريخ الاسلام وطبقات المشاهير والاعلام v.4",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Qudsī, Ḥusām al-Dīn.",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348 قدسي، حسام الدين.",
+      "publisher_latin": "Dar al-ʻUrūbah",
+      "publisher_arabic": "مكتبة دار العروبة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "[19--?]-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Islamic Empire -- History Islamic Empire -- Biography Islamic Empire",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001940/columbia_aco001940_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001940/columbia_aco001940_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "columbia_aco001941": {
+      "book_id": "columbia_aco001941",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001941/1",
+      "title_latin": "Tārīkh al-Islām wa-ṭabaqāt al-mashāhīr wa-al-aʻlām v.5",
+      "title_arabic": "تاريخ الاسلام وطبقات المشاهير والاعلام v.5",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Qudsī, Ḥusām al-Dīn.",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348 قدسي، حسام الدين.",
+      "publisher_latin": "Dar al-ʻUrūbah",
+      "publisher_arabic": "مكتبة دار العروبة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "[19--?]-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Islamic Empire -- History Islamic Empire -- Biography Islamic Empire",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001941/columbia_aco001941_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001941/columbia_aco001941_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "columbia_aco001942": {
+      "book_id": "columbia_aco001942",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001942/1",
+      "title_latin": "Tārīkh al-Islām wa-ṭabaqāt al-mashāhīr wa-al-aʻlām v.6",
+      "title_arabic": "تاريخ الاسلام وطبقات المشاهير والاعلام v.6",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348 Qudsī, Ḥusām al-Dīn.",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348 قدسي، حسام الدين.",
+      "publisher_latin": "Dar al-ʻUrūbah",
+      "publisher_arabic": "مكتبة دار العروبة،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "[19--?]-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Islamic Empire -- History Islamic Empire -- Biography Islamic Empire",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001942/columbia_aco001942_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001942/columbia_aco001942_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "aub_aco000799": {
+      "book_id": "aub_aco000799",
+      "book_url": "https://aco.dlib.nyu.edu/book/aub_aco000799/1",
+      "title_latin": "Bayān zaghl al-ʻilm wa-al-ṭalab",
+      "title_arabic": "بيان زغل العلم و الطلب",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348, author. Ibn Taymīyah, Aḥmad ibn ʻAbd al-Ḥalīm, 1263-1328",
+      "author_arabic": "الذهبي، محمد بن احمد،, 1274-1348،, مؤلف. ابن تيمية، احمد بن عبد الحليم،, 1263-1328",
+      "publisher_latin": "al-Qudsī",
+      "publisher_arabic": "القدسي،",
+      "pubplace_latin": "Dimashq",
+      "pubplace_arabic": "",
+      "pubdate": "1347 H., [1928? M.]",
+      "provider": "American University of Beirut",
+      "subjects": "Islamic education Muslim scholars -- Early works to 1800 Ulama -- Early works to 1800 Islamic learning and scholarship",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000799/aub_aco000799_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000799/aub_aco000799_lo.pdf",
+      "matched_queries": [
+        "dhahabi_author"
+      ]
+    },
+    "columbia_aco001947": {
+      "book_id": "columbia_aco001947",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001947/1",
+      "title_latin": "ʻIlal al-ḥadīth v.1",
+      "title_arabic": "علل الحديث v.1",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن ابي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Yuṭlabu min Maktabat al-Muthanná",
+      "publisher_arabic": "يطلب من مكتبة المثنى،",
+      "pubplace_latin": "Baghdād",
+      "pubplace_arabic": "",
+      "pubdate": "1971?",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001947/columbia_aco001947_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001947/columbia_aco001947_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author"
+      ]
+    },
+    "columbia_aco001948": {
+      "book_id": "columbia_aco001948",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001948/1",
+      "title_latin": "ʻIlal al-ḥadīth v.2",
+      "title_arabic": "علل الحديث v.2",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن ابي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Yuṭlabu min Maktabat al-Muthanná",
+      "publisher_arabic": "يطلب من مكتبة المثنى،",
+      "pubplace_latin": "Baghdād",
+      "pubplace_arabic": "",
+      "pubdate": "1971?",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001948/columbia_aco001948_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001948/columbia_aco001948_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author"
+      ]
+    },
+    "princeton_aco001169": {
+      "book_id": "princeton_aco001169",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco001169/1",
+      "title_latin": "Aʻlām al-nubūwah",
+      "title_arabic": "اعلام النبوة /‎",
+      "author_latin": "Abū Ḥātim al-Rāzī, Aḥmad ibn Ḥamdān, -934? Ṣāwī, Ṣalāḥ. Aʻvānī, Ghulām Riz̤ā. Nasr, Seyyed Hossein.",
+      "author_arabic": "ابو حاتم الرازي، احمد بن حمدان،‎, d. 934؟‎ صاوي، صلاح.‎ اعوانى، غلام رضا. نصر، سيد حسين.‎",
+      "publisher_latin": "Anjuman-i Shāhanshāhī-i Falsafah-ʼi Īrān",
+      "publisher_arabic": "انجمن شاهنشاهى فلسفۀ ايران،‎",
+      "pubplace_latin": "Tehran",
+      "pubplace_arabic": "",
+      "pubdate": "1977",
+      "provider": "Princeton University Libraries",
+      "subjects": "Prophet -- Muḥammad -- -632 -- Prophetic office -- Early works to 1800",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco001169/princeton_aco001169_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco001169/princeton_aco001169_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author"
+      ]
+    },
+    "nyu_aco000484": {
+      "book_id": "nyu_aco000484",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000484/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.7",
+      "title_arabic": "كتاب الجرح و التعديل v.7",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000484/nyu_aco000484_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000484/nyu_aco000484_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author",
+        "jarh_title_all"
+      ]
+    },
+    "nyu_aco000482": {
+      "book_id": "nyu_aco000482",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000482/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.5",
+      "title_arabic": "كتاب الجرح و التعديل v.5",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000482/nyu_aco000482_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000482/nyu_aco000482_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author",
+        "jarh_title_all"
+      ]
+    },
+    "columbia_aco000098": {
+      "book_id": "columbia_aco000098",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco000098/1",
+      "title_latin": "Ādāb al-Shāfiʻī wa-manāqibuh",
+      "title_arabic": "اداب الشافعي و مناقبة :",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938 ʻAbd al-Khāliq, ʻAbd al-Ghanī.",
+      "author_arabic": "ابن ابي حاتم، عبد الرحمن ابن محمد. عبد الخالق، غبد الغني.",
+      "publisher_latin": "Yuṭlab min Muḥammad Najīb Amīn al-Khānjī",
+      "publisher_arabic": "يطلب من محمد نجيب امين الخانجي،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1953",
+      "provider": "Columbia University Libraries",
+      "subjects": "Shāfiʻī Muḥammad ibn Idrīs -- 767 or 768-820",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000098/columbia_aco000098_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000098/columbia_aco000098_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author"
+      ]
+    },
+    "nyu_aco000480": {
+      "book_id": "nyu_aco000480",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000480/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.3",
+      "title_arabic": "كتاب الجرح و التعديل v.3",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000480/nyu_aco000480_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000480/nyu_aco000480_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author",
+        "jarh_title_all"
+      ]
+    },
+    "nyu_aco000485": {
+      "book_id": "nyu_aco000485",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000485/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.8",
+      "title_arabic": "كتاب الجرح و التعديل v.8",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000485/nyu_aco000485_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000485/nyu_aco000485_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author",
+        "jarh_title_all"
+      ]
+    },
+    "nyu_aco000478": {
+      "book_id": "nyu_aco000478",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000478/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.1",
+      "title_arabic": "كتاب الجرح و التعديل v.1",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000478/nyu_aco000478_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000478/nyu_aco000478_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author",
+        "jarh_title_all"
+      ]
+    },
+    "nyu_aco000479": {
+      "book_id": "nyu_aco000479",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000479/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.2",
+      "title_arabic": "كتاب الجرح و التعديل v.2",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000479/nyu_aco000479_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000479/nyu_aco000479_lo.pdf",
+      "matched_queries": [
+        "abi_hatim_author",
+        "jarh_title_all"
+      ]
+    },
+    "nyu_aco000365": {
+      "book_id": "nyu_aco000365",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000365/1",
+      "title_latin": "Ḥikāyat Abī al-Qāsim al-Baghdādī",
+      "title_arabic": "حكاية أبي القاسم البغدادي",
+      "author_latin": "Azdī, Muḥammad ibn Aḥmad. Mez, Adam, 1869-1917",
+      "author_arabic": "أزدي، محمد بن أحمد. مز، ادم،, 1869-1917",
+      "publisher_latin": "Maktabat al-Muthanná",
+      "publisher_arabic": "مكتبة المثنى،",
+      "pubplace_latin": "Baghdād",
+      "pubplace_arabic": "",
+      "pubdate": "[1967?]-19671902",
+      "provider": "New York University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000365/nyu_aco000365_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000365/nyu_aco000365_lo.pdf",
+      "matched_queries": [
+        "mizzi_q"
+      ]
+    },
+    "princeton_aco000581": {
+      "book_id": "princeton_aco000581",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000581/1",
+      "title_latin": "Kitāb mizān al-ḥaqq fī al-manṭiq",
+      "title_arabic": "كتاب مزان الحق في المنطق",
+      "author_latin": "Jazāʼirī, Salīm, 1878 or 1879-1915 or 1916",
+      "author_arabic": "جزائري، سليم،, 1878 or 1879-1915 or 1916",
+      "publisher_latin": "al-Maṭbaʻah al-Ḥarbīyah",
+      "publisher_arabic": "المطبعة الحربية،",
+      "pubplace_latin": "Dimashq",
+      "pubplace_arabic": "",
+      "pubdate": "1920",
+      "provider": "Princeton University Libraries",
+      "subjects": "Logic -- Arab countries Logic Arab countries",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000581/princeton_aco000581_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000581/princeton_aco000581_lo.pdf",
+      "matched_queries": [
+        "mizzi_q"
+      ]
+    },
+    "nyu_aco000128": {
+      "book_id": "nyu_aco000128",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000128/1",
+      "title_latin": "al- Ḥamāsah al-sanīyah al-kāmilah al-mazīyah fī al-riḥlah al-ʻilmīyah al-Shinqīṭīyah al-Turkuzīyah",
+      "title_arabic": "الحماسة السنية الكاملة المزية في الرحلة العلمية الشنقيطية التركزية",
+      "author_latin": "Shinqīṭī, Muḥammad Maḥmūd",
+      "author_arabic": "شنقيطي، محمد محمود.",
+      "publisher_latin": "Maṭbaʻat al-Mawsūʻāt",
+      "publisher_arabic": "مطبعة الموسوعات،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1901",
+      "provider": "New York University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000128/nyu_aco000128_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000128/nyu_aco000128_lo.pdf",
+      "matched_queries": [
+        "mizzi_q"
+      ]
+    },
+    "princeton_aco000479": {
+      "book_id": "princeton_aco000479",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000479/1",
+      "title_latin": "Risālat mazīyat al-lisān al-Fārsī ʻalá sāʼir al-alsinah mā khalā al-ʻArabīyah",
+      "title_arabic": "رسالة مزية اللسان الفارسي على سائر الالسنة ما خلا العربية",
+      "author_latin": "Kemalpaşazade, 1468 or 1469-1534 Maḥfūẓ, Ḥusayn ʻAlī, editor.",
+      "author_arabic": "كمال باشا،, 1468 or 1469-1534 محفوظ، حسىن على،, editor.",
+      "publisher_latin": "Anjuman-i Īrānvīj",
+      "publisher_arabic": "انجمن ايرانوىج،",
+      "pubplace_latin": "Tihrān",
+      "pubplace_arabic": "",
+      "pubdate": "1332 [1953]",
+      "provider": "Princeton University Libraries",
+      "subjects": "Persian language Comparative linguistics",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000479/princeton_aco000479_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000479/princeton_aco000479_lo.pdf",
+      "matched_queries": [
+        "mizzi_q"
+      ]
+    },
+    "auc_aco001081": {
+      "book_id": "auc_aco001081",
+      "book_url": "https://aco.dlib.nyu.edu/book/auc_aco001081/1",
+      "title_latin": "al- Qaḍīyah al-Sūrīyah",
+      "title_arabic": "القضية السورية :",
+      "author_latin": "Jouvenel, Henry de, 1876-1935",
+      "author_arabic": "جوفنيل، هنري ،, 1876-1935",
+      "publisher_latin": "al-Maṭbaʻah al-ʻArabīyah bi-Miṣr li-ṣāḥibihā Khayr al-Dīn al-Ziriklī bi-shāriʻ al-Mzayyin bi-al-Mūskī",
+      "publisher_arabic": "المطبعة العربية بمصر لصاحبها خير الدين الزركلي بشارع المزين بالموسكي،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "date of p0blication not identified",
+      "provider": "The American University in Cairo",
+      "subjects": "Jouvenel, Henry de -- 1876-1935 -- Correspondence Jouvenel, Henry de -- 1876-1935 1918-1945 Politics and government Syria -- Politics and government -- 1918-1945 Syria",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/auc_aco001081/auc_aco001081_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/auc_aco001081/auc_aco001081_lo.pdf",
+      "matched_queries": [
+        "mizzi_q"
+      ]
+    },
+    "columbia_aco003296": {
+      "book_id": "columbia_aco003296",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco003296/1",
+      "title_latin": "Ṣaḥīḥ Ibn Ḥibbān v.1",
+      "title_arabic": "صحيح ابن حبان v.1",
+      "author_latin": "Ibn Ḥibbān, Muḥammad, -965 Shākir, Aḥmad Muḥammad.",
+      "author_arabic": "ابن حبان، محمد،, -965 شاكر، أحمد محمد.",
+      "publisher_latin": "Dār al-Maʻārif",
+      "publisher_arabic": "دار المعارف،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1952-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Texts Hadith",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003296/columbia_aco003296_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003296/columbia_aco003296_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "aub_aco000893": {
+      "book_id": "aub_aco000893",
+      "book_url": "https://aco.dlib.nyu.edu/book/aub_aco000893/1",
+      "title_latin": "Ṣaḥīḥ Ibn Ḥibbān v.1",
+      "title_arabic": "صحيح ابن حبان v.1",
+      "author_latin": "Ibn Ḥibbān, Muḥammad, -965, author. Ibn Balabān, ʻAlī, 1276 or 1277-1339, compiler. Shākir, Aḥmad Muḥammad, annotator.",
+      "author_arabic": "ابن حبان، محمد،, -965،, مؤلف. ابن بلبان، علي،, 1276 او 1277-1339،, معد. شاكر، احمد محمد،, محقق.",
+      "publisher_latin": "Dār al-Ma‘ārif",
+      "publisher_arabic": "دار المعارف،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "American University of Beirut",
+      "subjects": "Hadith -- Texts -- Early works to 1800",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000893/aub_aco000893_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000893/aub_aco000893_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "princeton_aco000390": {
+      "book_id": "princeton_aco000390",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000390/1",
+      "title_latin": "Aghārīd min al-ḥubb ... wa-ilá al-ḥubb",
+      "title_arabic": "اغاريد من الحب ... والى الحب",
+      "author_latin": "Qandīl, Aḥmad.",
+      "author_arabic": "قنديل، أحمد.",
+      "publisher_latin": "Dār al-Makshūf",
+      "publisher_arabic": "[دار المكشوف]،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1951",
+      "provider": "Princeton University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000390/princeton_aco000390_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000390/princeton_aco000390_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "princeton_aco000298": {
+      "book_id": "princeton_aco000298",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000298/1",
+      "title_latin": "Li-Kulli ḥubb qiṣṣah",
+      "title_arabic": "لكل حب قصة",
+      "author_latin": "Baghdādī, Shawqī.",
+      "author_arabic": "بغدادي، شوقي.",
+      "publisher_latin": "publisher not identified",
+      "publisher_arabic": "[publisher not identified]،",
+      "pubplace_latin": "Damascus",
+      "pubplace_arabic": "",
+      "pubdate": "1962",
+      "provider": "Princeton University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000298/princeton_aco000298_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000298/princeton_aco000298_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "columbia_aco000396": {
+      "book_id": "columbia_aco000396",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco000396/1",
+      "title_latin": "Al- ḥubb al-ḍāʼiʻ",
+      "title_arabic": "الحب الضائع.",
+      "author_latin": "Ḥusayn, Ṭāhā, 1889-1973",
+      "author_arabic": "حسين، طه،, 1889-1973",
+      "publisher_latin": "Maṭbaʻat al-Maʻārif",
+      "publisher_arabic": "مطبعة المعارف،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1943",
+      "provider": "Columbia University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000396/columbia_aco000396_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000396/columbia_aco000396_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "princeton_aco000430": {
+      "book_id": "princeton_aco000430",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000430/1",
+      "title_latin": "Innahu al-ḥubb",
+      "title_arabic": "انه الحب :",
+      "author_latin": "Ṣidqī, Jādhibīyah.",
+      "author_arabic": "صدقي، جاذبية.",
+      "publisher_latin": "Dār al-Kitāb al-ʻArabī",
+      "publisher_arabic": "دار الكتاب العربي",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1955",
+      "provider": "Princeton University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000430/princeton_aco000430_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000430/princeton_aco000430_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "columbia_aco000529": {
+      "book_id": "columbia_aco000529",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco000529/1",
+      "title_latin": "Fuṣūl mulakhkhaṣah fī usus tahdhīb al-ṭifl",
+      "title_arabic": "فصول ملخصة في اسس تهذيب الطفل",
+      "author_latin": "Abū al-Ḥubb, Ḍīyāʼ al-Dīn, translator.",
+      "author_arabic": "ابو الحب، ضياء الدين.",
+      "publisher_latin": "",
+      "publisher_arabic": "",
+      "pubplace_latin": "n.a.",
+      "pubplace_arabic": "",
+      "pubdate": "n.d.",
+      "provider": "Columbia University Libraries",
+      "subjects": "Parent and child",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000529/columbia_aco000529_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000529/columbia_aco000529_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "columbia_aco003773": {
+      "book_id": "columbia_aco003773",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco003773/1",
+      "title_latin": "Al- ḥubb al-ḍāʻiʻ",
+      "title_arabic": "‏الحب الضائع /‏",
+      "author_latin": "Ḥusayn, Ṭāhā, 1889-1973",
+      "author_arabic": "‏حسين، طه،‏, ‏1889-1973.‏",
+      "publisher_latin": "Maṭbaʻat al-Maʻārif",
+      "publisher_arabic": "‏مطبعة المعارف،‏",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1942",
+      "provider": "Columbia University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003773/columbia_aco003773_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003773/columbia_aco003773_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "aub_aco002909": {
+      "book_id": "aub_aco002909",
+      "book_url": "https://aco.dlib.nyu.edu/book/aub_aco002909/1",
+      "title_latin": "Nihāyat ḥubb",
+      "title_arabic": "نهاية حب",
+      "author_latin": "Niyāzī, ʻAbd allah, author.",
+      "author_arabic": "نيازي، عبد الله،, مؤلف.",
+      "publisher_latin": "Maṭbaʻat al-Rāʻī",
+      "publisher_arabic": "مطبعة الراعي،",
+      "pubplace_latin": "Baghdād",
+      "pubplace_arabic": "",
+      "pubdate": "1949",
+      "provider": "American University of Beirut",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco002909/aub_aco002909_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco002909/aub_aco002909_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "princeton_aco000191": {
+      "book_id": "princeton_aco000191",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000191/1",
+      "title_latin": "Ḥubb wa-buṭūlah",
+      "title_arabic": "حب وبطولة :",
+      "author_latin": "ʻĪsá, Sulaymān, 1921-",
+      "author_arabic": "عيسى، سليمان،, 1921-",
+      "publisher_latin": "Maktabat al-Sharq",
+      "publisher_arabic": "مكتبة الشرق،",
+      "pubplace_latin": "Ḥalab",
+      "pubplace_arabic": "",
+      "pubdate": "1960",
+      "provider": "Princeton University Libraries",
+      "subjects": "Arabic poetry",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000191/princeton_aco000191_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000191/princeton_aco000191_lo.pdf",
+      "matched_queries": [
+        "ibn_hibban_q"
+      ]
+    },
+    "columbia_aco004053": {
+      "book_id": "columbia_aco004053",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco004053/1",
+      "title_latin": "Dīwān ʻAdī ibn Zayd al-ʻIbādī",
+      "title_arabic": "ديوان عدي بن زيد العبادي",
+      "author_latin": "ʻAdī ibn Zayd, active 6th century Muʻaybid, Muḥammad Jabbār.",
+      "author_arabic": "عدي بن زيد،, active 6th century معيبد، محمد جبار.",
+      "publisher_latin": "Sharikat Dār al-Jumhūrīyah lil-Nashr wa-al-Ṭabʻ",
+      "publisher_arabic": "شركة دار الجمهورية للنشر والطبع،",
+      "pubplace_latin": "Baghdād",
+      "pubplace_arabic": "",
+      "pubdate": "1965",
+      "provider": "Columbia University Libraries",
+      "subjects": "",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco004053/columbia_aco004053_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco004053/columbia_aco004053_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "princeton_aco000368": {
+      "book_id": "princeton_aco000368",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000368/1",
+      "title_latin": "Zaʻāmat al-shiʻr al-jāhilī bayna Umruʼ al-Qays wa ʻAdī ibn Zayd",
+      "title_arabic": "زعامة الشعر الجاهلي بين امرؤ القيس و عدي بن زيد",
+      "author_latin": "Ṣaʻidī, ʻAbd al-Mutʻāl, 1895 or 1896-1957 or 1958 Imruʼ al-Qays, 497-545 ʻAdī ibn Zayd, active 6th century",
+      "author_arabic": "صعدي، عبد المتعال،, 1895 or 1896-1957 or 1958 امرؤ القيس،, 497-545 عدي بن زيد،, active 6th century",
+      "publisher_latin": "al-Maṭbaʻah al-Maḥmūdiyah al-Tijārīyah",
+      "publisher_arabic": "المطبعة المحمودية التجارية،",
+      "pubplace_latin": "Cairo",
+      "pubplace_arabic": "",
+      "pubdate": "1934",
+      "provider": "Princeton University Libraries",
+      "subjects": "To 622 Arabic poetry -- To 622 Arabic poetry",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000368/princeton_aco000368_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000368/princeton_aco000368_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "aub_aco000142": {
+      "book_id": "aub_aco000142",
+      "book_url": "https://aco.dlib.nyu.edu/book/aub_aco000142/1",
+      "title_latin": "al- Qawl al-Wāfī fī al-‘arūḍ wa-al-qawāfī",
+      "title_arabic": "القول الوافي في العروض و القوافي",
+      "author_latin": "‘Uday, Sa‘īd Zuhūr, author.",
+      "author_arabic": "عدي، سعيد زهور،, مؤلف.",
+      "publisher_latin": "Maṭbaʻat al-Iṣlāḥ",
+      "publisher_arabic": "مطبعة الإصلاح،",
+      "pubplace_latin": "Ḥamāh",
+      "pubplace_arabic": "",
+      "pubdate": "1374 H. = 1929 M",
+      "provider": "American University of Beirut",
+      "subjects": "Arabic language -- Metrics and rhythmics Arabic language -- Versification",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000142/aub_aco000142_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000142/aub_aco000142_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "aub_aco000497": {
+      "book_id": "aub_aco000497",
+      "book_url": "https://aco.dlib.nyu.edu/book/aub_aco000497/1",
+      "title_latin": "Tahdhīb al-akhlāq",
+      "title_arabic": "تهذيب الاخلاق",
+      "author_latin": "Yaḥyá ibn ʻAdī, approximately 893-974, author. ʻAwaḍ, Jirjis Fīlūthāʾus, author of introduction.",
+      "author_arabic": "يحيى بن عدي،, 894-975،, مؤلف. عوض، جرجس فيلوثاؤس،, مؤلف مقدمة.",
+      "publisher_latin": "al-Maṭba‘ah al-Miṣrīyah al-Ahlīyah",
+      "publisher_arabic": "المطبعة المصرية الأهلية،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1913",
+      "provider": "American University of Beirut",
+      "subjects": "Christian ethics Islamic ethics",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000497/aub_aco000497_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco000497/aub_aco000497_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "princeton_aco000355": {
+      "book_id": "princeton_aco000355",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco000355/1",
+      "title_latin": "Nukhustīn maqāleh-yi Mā baʻd al-ṭabīʻah mawsūm beh Maqālat al-alif al-ṣughra",
+      "title_arabic": "نخستىن مقاله ما بعد الطبىعة موسوم به مقالة الالف الصغرى",
+      "author_latin": "Aristotle. Averroës, 1126-1198 Yaḥyá ibn ʻAdī, approximately 893-974 Mishkāt, Muḥammad.",
+      "author_arabic": "ارسطاطاليس. ‏ابن رشد،‏, ‏1126-1198، يحيى بن عدي،, approximately 893-974 مشكات، محمد.",
+      "publisher_latin": "publsiher not identifed",
+      "publisher_arabic": "[publsiher not identifed]،",
+      "pubplace_latin": "Tehran",
+      "pubplace_arabic": "",
+      "pubdate": "1346 [1968]",
+      "provider": "Princeton University Libraries",
+      "subjects": "Metaphysics -- Early works to 1800",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000355/princeton_aco000355_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco000355/princeton_aco000355_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "princeton_aco001839": {
+      "book_id": "princeton_aco001839",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco001839/1",
+      "title_latin": "ʻUddat al-uṣūl",
+      "title_arabic": "عدة الاصول",
+      "author_latin": "Ṭūsī, Muḥammad ibn al-Ḥasan, 995-1067? Qazwīnī, Khalīl ibn al-Ghāzī, 1592 or 1593-1678 or 1679",
+      "author_arabic": "طوسي، محمد بن الحسن،, 995-1067؟ قزويني، خليل بن الغازي،, 1592 or 1593-1678 or 1679",
+      "publisher_latin": "Muʼassasat Āl al-Bayt",
+      "publisher_arabic": "مؤسسة آل البيت،",
+      "pubplace_latin": "Qum",
+      "pubplace_arabic": "",
+      "pubdate": "1983-",
+      "provider": "Princeton University Libraries",
+      "subjects": "Islamic law Shīʻah",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco001839/princeton_aco001839_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco001839/princeton_aco001839_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "auc_aco000092": {
+      "book_id": "auc_aco000092",
+      "book_url": "https://aco.dlib.nyu.edu/book/auc_aco000092/1",
+      "title_latin": "Kitāb ʻIdat al-ṣābirīn wa-dhakhīrat al-shākirīn",
+      "title_arabic": "كتاب عدة الصابرين وذخيرة الشاكرين",
+      "author_latin": "Ibn Qayyim al-Jawzīyah, Muḥammad ibn Abī Bakr, 1292-1350",
+      "author_arabic": "ابن قيم الجوزية، محمد بن أبي بكر.",
+      "publisher_latin": "Dār al-ʻUṣūr lil-Ṭabʻ wa-al-Nashr",
+      "publisher_arabic": "دار العصور للطبع والنشر",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1922?",
+      "provider": "The American University in Cairo",
+      "subjects": "Patience Islamic ethics -- Early works to 1800 Islamic ethics",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/auc_aco000092/auc_aco000092_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/auc_aco000092/auc_aco000092_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "cornell_aco000562": {
+      "book_id": "cornell_aco000562",
+      "book_url": "https://aco.dlib.nyu.edu/book/cornell_aco000562/1",
+      "title_latin": "Fayḍ al-Ilāh al-Mālik fī ḥall alfāẓ ʻUmdat al-sālik wa-ʻuddat al-nāsik",
+      "title_arabic": "فيض الاله المالك في حل الفاظ عمدة السالك وعدة الناسك",
+      "author_latin": "Barakāt, ʻUmar. Mālikī, Muḥammad ʻAlī ibn Ḥusayn, 1870 or 1871-1947 or 1948 Ibn al-Naqīb, Aḥmad ibn Luʼluʼ, -1368",
+      "author_arabic": "بركات، عمر. مالكي، محمد علي بن حسين،, 1870 or 1871-1947 or 1948 ابن النقيب، احمد بن لؤلؤ،, 1368",
+      "publisher_latin": "Yuṭlabu min al-Maktabah al-Tijārīyah al-Kubrá",
+      "publisher_arabic": "يطلب من المكتبة التجارية الكبرى،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1955",
+      "provider": "Cornell University Libraries",
+      "subjects": "Islamic law Shafiites",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/cornell_aco000562/cornell_aco000562_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/cornell_aco000562/cornell_aco000562_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "princeton_aco005015": {
+      "book_id": "princeton_aco005015",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco005015/1",
+      "title_latin": "ʻUmdat al-kuttāb wa-ʻuddat dhawī al-albāb",
+      "title_arabic": "عمدة الكتاب وعدة ذوي الالباب :",
+      "author_latin": "Muʻizz ibn BādīsPrince of Africa, 1007 or 1008-1062 Makkīyah, ʻIṣām. Haravī, Najīb Māyil.",
+      "author_arabic": "معز بن باديس،أمير افريقيا،, 1007 or 1008-1062 مكية، عصام. هروي، نجيب مايل.",
+      "publisher_latin": "Majmaʻ al-Buḥūth al-Islāmīyah",
+      "publisher_arabic": "مجمع البحوث الاسلامية،",
+      "pubplace_latin": "Mashhad, Īrān",
+      "pubplace_arabic": "",
+      "pubdate": "1409 [1989]",
+      "provider": "Princeton University Libraries",
+      "subjects": "400-1450 Books -- History -- 400-1450 Paleography, Arabic Chemistry, Technical Books",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco005015/princeton_aco005015_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco005015/princeton_aco005015_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "aub_aco001418": {
+      "book_id": "aub_aco001418",
+      "book_url": "https://aco.dlib.nyu.edu/book/aub_aco001418/1",
+      "title_latin": "Fayḍ al-Ilāh al-Mālik fī ḥall alfāẓ ʻUmdat al-sālik wa-ʻuddat al-nāsik",
+      "title_arabic": "فيض الإله المالك في حل ألفاظ عمدة السالك وعدة الناسك",
+      "author_latin": "Barakāt, ʻUmar, author. ʻImārah, Muṣṭafá Muḥammad, commentator for written text. Ibn al-Naqīb, Aḥmad ibn Luʼluʼ, -1368",
+      "author_arabic": "بركات، عمر،, مؤلف. عمارة، مصطفى محمد،, معلق على نص. ابن النقيب، احمد بن لؤلؤ،, -1368",
+      "publisher_latin": "Sharikat Maktabat wa-Maṭba‘at Muṣṭafá al-Bābī al-Ḥalabī wa-Awlāduh",
+      "publisher_arabic": "شركة مكتبة ومطبعة مصطفى البابي الحلبي وأولاده،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1372 H. = 1953 M",
+      "provider": "American University of Beirut",
+      "subjects": "Ibn al-Naqīb, Aḥmad ibn Luʼluʼ -- -1368 -- ʻUmdat al-sālik wa-ʻuddat al-nāsik Islamic law -- Interpretation and construction -- Early works to 1800 Shafiites -- Early works to 1800",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco001418/aub_aco001418_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco001418/aub_aco001418_lo.pdf",
+      "matched_queries": [
+        "ibn_adi_q"
+      ]
+    },
+    "nyu_aco001693": {
+      "book_id": "nyu_aco001693",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco001693/1",
+      "title_latin": "Tahdhīb al-uṣūl v.2",
+      "title_arabic": "تهذيب الأصول : v.2",
+      "author_latin": "Subḥānī, Jaʻfar.",
+      "author_arabic": "سبحاني، جعفر.",
+      "publisher_latin": "Muʼassasat Ismāʻīlīyān",
+      "publisher_arabic": "مؤسسة اسماعيليان،",
+      "pubplace_latin": "Qum, Īrān",
+      "pubplace_arabic": "",
+      "pubdate": "1985?",
+      "provider": "New York University Libraries",
+      "subjects": "Khomeini, Ruhollah Shīʻah -- Doctrines",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001693/nyu_aco001693_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001693/nyu_aco001693_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "nyu_aco001694": {
+      "book_id": "nyu_aco001694",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco001694/1",
+      "title_latin": "Tahdhīb al-uṣūl v.3",
+      "title_arabic": "تهذيب الأصول : v.3",
+      "author_latin": "Subḥānī, Jaʻfar.",
+      "author_arabic": "سبحاني، جعفر.",
+      "publisher_latin": "Muʼassasat Ismāʻīlīyān",
+      "publisher_arabic": "مؤسسة اسماعيليان،",
+      "pubplace_latin": "Qum, Īrān",
+      "pubplace_arabic": "",
+      "pubdate": "1985?",
+      "provider": "New York University Libraries",
+      "subjects": "Khomeini, Ruhollah Shīʻah -- Doctrines",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001694/nyu_aco001694_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco001694/nyu_aco001694_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002256": {
+      "book_id": "columbia_aco002256",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002256/1",
+      "title_latin": "Hādhā kitāb tahdhīb al-akhlāq wa-taṭhīr al-aʻrāq",
+      "title_arabic": "هذا كتاب تهذيب الأخلاق وتطهير الأعراق",
+      "author_latin": "Ibn Miskawayh, Aḥmad ibn Muḥammad, -1030",
+      "author_arabic": "ابن مسكويه، أحمد بن محمد،, -1030",
+      "publisher_latin": "Idārat al-Waṭan",
+      "publisher_arabic": "[ادارة الوطن]،",
+      "pubplace_latin": "al-Qāhirah?",
+      "pubplace_arabic": "",
+      "pubdate": "1880",
+      "provider": "Columbia University Libraries",
+      "subjects": "Islamic ethics -- Early works to 1800 Islamic ethics",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002256/columbia_aco002256_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002256/columbia_aco002256_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002266": {
+      "book_id": "columbia_aco002266",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002266/1",
+      "title_latin": "Tahdhīb Sīrat Ibn Hishām v.1",
+      "title_arabic": "تهذيب سيرة ابن هشام v.1",
+      "author_latin": "Ibn Hishām, ʻAbd al-Malik, -834 Hārūn, ʻAbd al-Salām Muḥammad. Ibn Hishām, ʻAbd al-Malik, -834",
+      "author_arabic": "ابن هشام، عبد الملك،, -834 هارون، عبد السلام محمد. ابن هشام، عبد الملك،, -834",
+      "publisher_latin": "Dār Saʻd Miṣr",
+      "publisher_arabic": "دار سعد مصر،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1955",
+      "provider": "Columbia University Libraries",
+      "subjects": "Prophet -- Muḥammad -- -632",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002266/columbia_aco002266_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002266/columbia_aco002266_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002267": {
+      "book_id": "columbia_aco002267",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002267/1",
+      "title_latin": "Tahdhīb Sīrat Ibn Hishām v.2",
+      "title_arabic": "تهذيب سيرة ابن هشام v.2",
+      "author_latin": "Ibn Hishām, ʻAbd al-Malik, -834 Hārūn, ʻAbd al-Salām Muḥammad. Ibn Hishām, ʻAbd al-Malik, -834",
+      "author_arabic": "ابن هشام، عبد الملك،, -834 هارون، عبد السلام محمد. ابن هشام، عبد الملك،, -834",
+      "publisher_latin": "Dār Saʻd Miṣr",
+      "publisher_arabic": "دار سعد مصر،",
+      "pubplace_latin": "al-Qāhirah",
+      "pubplace_arabic": "",
+      "pubdate": "1955",
+      "provider": "Columbia University Libraries",
+      "subjects": "Prophet -- Muḥammad -- -632",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002267/columbia_aco002267_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002267/columbia_aco002267_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002201": {
+      "book_id": "columbia_aco002201",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002201/1",
+      "title_latin": "Malādh al-akhyār fī fahm Tahdhīb al-akhbār v.16",
+      "title_arabic": "ملاذ الاخيار في فهم تهذيب الاخبار v.16",
+      "author_latin": "Majlisī, Muḥammad Bāqir ibn Muḥammad Taqī, 1627 or 1628-approximately 1699 Rajāʼī, Mahdī. Ṭūsī, Muḥammad ibn al-Ḥasan, 995-1067?",
+      "author_arabic": "مجلسي، محمد باقر بن محمد تقي،, 1627 or 1628-approximately 1699 رجائي، مهدي. طوسي، محمد بن الحسن،, 995-1067؟",
+      "publisher_latin": "Maktabat Āyat Allāh al-Marʻashī, 1406-1407",
+      "publisher_arabic": "مكتبة آية الله المرعشي،",
+      "pubplace_latin": "Qumm",
+      "pubplace_arabic": "",
+      "pubdate": "1985 or 1986-1986 or 1987",
+      "provider": "Columbia University Libraries",
+      "subjects": "Ṭūsī, Muḥammad ibn al-Ḥasan -- 995-1067? -- Tahdhīb al-aḥkām Islamic law -- Early works to 1800 Shīʻah -- Early works to 1800 Imams (Shiites)",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002201/columbia_aco002201_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002201/columbia_aco002201_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002202": {
+      "book_id": "columbia_aco002202",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002202/1",
+      "title_latin": "Malādh al-akhyār fī fahm Tahdhīb al-akhbār v.15",
+      "title_arabic": "ملاذ الاخيار في فهم تهذيب الاخبار v.15",
+      "author_latin": "Majlisī, Muḥammad Bāqir ibn Muḥammad Taqī, 1627 or 1628-approximately 1699 Rajāʼī, Mahdī. Ṭūsī, Muḥammad ibn al-Ḥasan, 995-1067?",
+      "author_arabic": "مجلسي، محمد باقر بن محمد تقي،, 1627 or 1628-approximately 1699 رجائي، مهدي. طوسي، محمد بن الحسن،, 995-1067؟",
+      "publisher_latin": "Maktabat Āyat Allāh al-Marʻashī, 1406-1407",
+      "publisher_arabic": "مكتبة آية الله المرعشي،",
+      "pubplace_latin": "Qumm",
+      "pubplace_arabic": "",
+      "pubdate": "1985 or 1986-1986 or 1987",
+      "provider": "Columbia University Libraries",
+      "subjects": "Ṭūsī, Muḥammad ibn al-Ḥasan -- 995-1067? -- Tahdhīb al-aḥkām Islamic law -- Early works to 1800 Shīʻah -- Early works to 1800 Imams (Shiites)",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002202/columbia_aco002202_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002202/columbia_aco002202_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002203": {
+      "book_id": "columbia_aco002203",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002203/1",
+      "title_latin": "Malādh al-akhyār fī fahm Tahdhīb al-akhbār v.14",
+      "title_arabic": "ملاذ الاخيار في فهم تهذيب الاخبار v.14",
+      "author_latin": "Majlisī, Muḥammad Bāqir ibn Muḥammad Taqī, 1627 or 1628-approximately 1699 Rajāʼī, Mahdī. Ṭūsī, Muḥammad ibn al-Ḥasan, 995-1067?",
+      "author_arabic": "مجلسي، محمد باقر بن محمد تقي،, 1627 or 1628-approximately 1699 رجائي، مهدي. طوسي، محمد بن الحسن،, 995-1067؟",
+      "publisher_latin": "Maktabat Āyat Allāh al-Marʻashī, 1406-1407",
+      "publisher_arabic": "مكتبة آية الله المرعشي،",
+      "pubplace_latin": "Qumm",
+      "pubplace_arabic": "",
+      "pubdate": "1985 or 1986-1986 or 1987",
+      "provider": "Columbia University Libraries",
+      "subjects": "Ṭūsī, Muḥammad ibn al-Ḥasan -- 995-1067? -- Tahdhīb al-aḥkām Islamic law -- Early works to 1800 Shīʻah -- Early works to 1800 Imams (Shiites)",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002203/columbia_aco002203_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002203/columbia_aco002203_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002204": {
+      "book_id": "columbia_aco002204",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002204/1",
+      "title_latin": "Malādh al-akhyār fī fahm Tahdhīb al-akhbār v.13",
+      "title_arabic": "ملاذ الاخيار في فهم تهذيب الاخبار v.13",
+      "author_latin": "Majlisī, Muḥammad Bāqir ibn Muḥammad Taqī, 1627 or 1628-approximately 1699 Rajāʼī, Mahdī. Ṭūsī, Muḥammad ibn al-Ḥasan, 995-1067?",
+      "author_arabic": "مجلسي، محمد باقر بن محمد تقي،, 1627 or 1628-approximately 1699 رجائي، مهدي. طوسي، محمد بن الحسن،, 995-1067؟",
+      "publisher_latin": "Maktabat Āyat Allāh al-Marʻashī, 1406-1407",
+      "publisher_arabic": "مكتبة آية الله المرعشي،",
+      "pubplace_latin": "Qumm",
+      "pubplace_arabic": "",
+      "pubdate": "1985 or 1986-1986 or 1987",
+      "provider": "Columbia University Libraries",
+      "subjects": "Ṭūsī, Muḥammad ibn al-Ḥasan -- 995-1067? -- Tahdhīb al-aḥkām Islamic law -- Early works to 1800 Shīʻah -- Early works to 1800 Imams (Shiites)",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002204/columbia_aco002204_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002204/columbia_aco002204_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "columbia_aco002205": {
+      "book_id": "columbia_aco002205",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco002205/1",
+      "title_latin": "Malādh al-akhyār fī fahm Tahdhīb al-akhbār v.12",
+      "title_arabic": "ملاذ الاخيار في فهم تهذيب الاخبار v.12",
+      "author_latin": "Majlisī, Muḥammad Bāqir ibn Muḥammad Taqī, 1627 or 1628-approximately 1699 Rajāʼī, Mahdī. Ṭūsī, Muḥammad ibn al-Ḥasan, 995-1067?",
+      "author_arabic": "مجلسي، محمد باقر بن محمد تقي،, 1627 or 1628-approximately 1699 رجائي، مهدي. طوسي، محمد بن الحسن،, 995-1067؟",
+      "publisher_latin": "Maktabat Āyat Allāh al-Marʻashī, 1406-1407",
+      "publisher_arabic": "مكتبة آية الله المرعشي،",
+      "pubplace_latin": "Qumm",
+      "pubplace_arabic": "",
+      "pubdate": "1985 or 1986-1986 or 1987",
+      "provider": "Columbia University Libraries",
+      "subjects": "Ṭūsī, Muḥammad ibn al-Ḥasan -- 995-1067? -- Tahdhīb al-aḥkām Islamic law -- Early works to 1800 Shīʻah -- Early works to 1800 Imams (Shiites)",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002205/columbia_aco002205_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco002205/columbia_aco002205_lo.pdf",
+      "matched_queries": [
+        "tahdhib_title_all"
+      ]
+    },
+    "aub_aco001222": {
+      "book_id": "aub_aco001222",
+      "book_url": "https://aco.dlib.nyu.edu/book/aub_aco001222/1",
+      "title_latin": "Kitāb Mīzān al-iʻtidāl fī naqd al-rijāl v.3",
+      "title_arabic": "كتاب ميزان الإعتدال في نقد الرجال : v.3",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348, author. Ḥalabī, Muḥammad Badr al-Dīn al-Naʻsānī, corrector.",
+      "author_arabic": "الذهبي، محمد بن احمد،, 1274-1348،, مؤلف. الحلبي، محمد بدر الدين النعساني،, مصحح.",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1325 H., [1907? M.]",
+      "provider": "American University of Beirut",
+      "subjects": "Hadith -- Authorities -- Early works to 1800",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco001222/aub_aco001222_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/aub_aco001222/aub_aco001222_lo.pdf",
+      "matched_queries": [
+        "mizan_title_all"
+      ]
+    },
+    "columbia_aco003552": {
+      "book_id": "columbia_aco003552",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco003552/1",
+      "title_latin": "Kitāb mīzān al-iʻtidāl fī naqd al-rijāl v.1",
+      "title_arabic": "كتاب ميزان الاعتدال في نقد الرجال : v.1",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1907 or 1908",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003552/columbia_aco003552_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003552/columbia_aco003552_lo.pdf",
+      "matched_queries": [
+        "mizan_title_all"
+      ]
+    },
+    "columbia_aco003553": {
+      "book_id": "columbia_aco003553",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco003553/1",
+      "title_latin": "Kitāb mīzān al-iʻtidāl fī naqd al-rijāl v.2",
+      "title_arabic": "كتاب ميزان الاعتدال في نقد الرجال : v.2",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1907 or 1908",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003553/columbia_aco003553_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003553/columbia_aco003553_lo.pdf",
+      "matched_queries": [
+        "mizan_title_all"
+      ]
+    },
+    "columbia_aco003554": {
+      "book_id": "columbia_aco003554",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco003554/1",
+      "title_latin": "Kitāb mīzān al-iʻtidāl fī naqd al-rijāl v.3",
+      "title_arabic": "كتاب ميزان الاعتدال في نقد الرجال : v.3",
+      "author_latin": "Dhahabī, Muḥammad ibn Aḥmad, 1274-1348",
+      "author_arabic": "ذهبي، محمد بن احمد،, 1274-1348",
+      "publisher_latin": "Maṭbaʻat al-Saʻādah",
+      "publisher_arabic": "مطبعة السعادة،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1907 or 1908",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003554/columbia_aco003554_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco003554/columbia_aco003554_lo.pdf",
+      "matched_queries": [
+        "mizan_title_all"
+      ]
+    },
+    "nyu_aco000481": {
+      "book_id": "nyu_aco000481",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000481/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.4",
+      "title_arabic": "كتاب الجرح و التعديل v.4",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000481/nyu_aco000481_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000481/nyu_aco000481_lo.pdf",
+      "matched_queries": [
+        "jarh_title_all"
+      ]
+    },
+    "nyu_aco000483": {
+      "book_id": "nyu_aco000483",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000483/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.6",
+      "title_arabic": "كتاب الجرح و التعديل v.6",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000483/nyu_aco000483_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000483/nyu_aco000483_lo.pdf",
+      "matched_queries": [
+        "jarh_title_all"
+      ]
+    },
+    "columbia_aco000176": {
+      "book_id": "columbia_aco000176",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco000176/1",
+      "title_latin": "al- Rafʼ wa-al-takmīl fī al-jarḥ wa-al-taʻdīl",
+      "title_arabic": "الرفع والتكميل في الجرح والتعديل",
+      "author_latin": "Muḥammad ʻAbd al-Ḥayy, 1848-1886 or 1887 Abū Ghuddah, ʻAbd al-Fattāḥ.",
+      "author_arabic": "محمد عبد الحي،, 1848-1886 or 1887 أبو غدة، عبد الفتاح.",
+      "publisher_latin": "Maktab al-Maṭbūʻāt al-Islāmīyah",
+      "publisher_arabic": "مكتب المطبوعات الاسلامية،",
+      "pubplace_latin": "Ḥalab",
+      "pubplace_arabic": "",
+      "pubdate": "[1963or1964]-1963",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Criticism interpretation etc Hadith",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000176/columbia_aco000176_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco000176/columbia_aco000176_lo.pdf",
+      "matched_queries": [
+        "jarh_title_all"
+      ]
+    },
+    "nyu_aco000486": {
+      "book_id": "nyu_aco000486",
+      "book_url": "https://aco.dlib.nyu.edu/book/nyu_aco000486/1",
+      "title_latin": "Kitāb al-jarḥ wa-al-taʻdīl v.9",
+      "title_arabic": "كتاب الجرح و التعديل v.9",
+      "author_latin": "Ibn Abī Ḥātim, ʻAbd al-Raḥmān ibn Muḥammad, 854 or 855-938",
+      "author_arabic": "ابن أبي حاتم، عبد الرحمن بن محمد،, 854 or 855-938",
+      "publisher_latin": "Dār Iḥyāʼ al-Turāth al-ʻArabī",
+      "publisher_arabic": "دار إحياء التراث العربي،",
+      "pubplace_latin": "Bayrūt",
+      "pubplace_arabic": "",
+      "pubdate": "1952",
+      "provider": "New York University Libraries",
+      "subjects": "Hadith -- Authorities -- Early works to 1800 Muslims -- Biography -- Early works to 1800 Hadith -- Authorities Muslims",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000486/nyu_aco000486_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/nyu_aco000486/nyu_aco000486_lo.pdf",
+      "matched_queries": [
+        "jarh_title_all"
+      ]
+    },
+    "columbia_aco001963": {
+      "book_id": "columbia_aco001963",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001963/1",
+      "title_latin": "Thiqāt al-ruwāt",
+      "title_arabic": "ثقات الرواة",
+      "author_latin": "Mūsavī Iṣfahānī, Ḥasan.",
+      "author_arabic": "موسوى اصفهانى، حسن.",
+      "publisher_latin": "Maṭbaʻat al-Ādāb",
+      "publisher_arabic": "مطبعة الاداب،",
+      "pubplace_latin": "al-Najaf",
+      "pubplace_arabic": "",
+      "pubdate": "1387 H. [1967 or 1987]-",
+      "provider": "Columbia University Libraries",
+      "subjects": "Hadith -- Authorities",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001963/columbia_aco001963_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001963/columbia_aco001963_lo.pdf",
+      "matched_queries": [
+        "thiqat_title_all"
+      ]
+    },
+    "columbia_aco001028": {
+      "book_id": "columbia_aco001028",
+      "book_url": "https://aco.dlib.nyu.edu/book/columbia_aco001028/1",
+      "title_latin": "al- Kawākib al-durrīyah fīmā warada fī inzāl al-Qurʼān ʻalá sabʻat aḥruf min al-aḥādīth al-Nabawīyah wa-al-akhbār al-maʼthūrah fī bayān iḥtimāl rasm al-maṣāḥif al-ʻUthmānīyah lil-qirāʼāt al-mashhūrah wa-nuṣūṣ al-aʼimmah al-th",
+      "title_arabic": "الكواكب الدرية فيما ورد في انزال القرآن على سبعة احرف من الاحاديث النبوية والاخبار المأثورة في بيان احتمال رسم المصاحف العثمانية للقراءات المشهورة ونصوص الائمة الثقات في ضابط المتواتر من القراءات ...،",
+      "author_latin": "Ḥusaynī, Muḥammad ibn ʻAlī ibn Khalaf.",
+      "author_arabic": "حسيني، محمد بن علي بن خلف.",
+      "publisher_latin": "Maṭbaʻat Muṣṭafá al-Bābī al-Ḥalabī",
+      "publisher_arabic": "مطبعة مصطفى البابي الحلبي،",
+      "pubplace_latin": "Miṣr",
+      "pubplace_arabic": "",
+      "pubdate": "1344 [1925]",
+      "provider": "Columbia University Libraries",
+      "subjects": "Qurʼan -- Readings",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001028/columbia_aco001028_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/columbia_aco001028/columbia_aco001028_lo.pdf",
+      "matched_queries": [
+        "thiqat_title_all"
+      ]
+    },
+    "princeton_aco003559": {
+      "book_id": "princeton_aco003559",
+      "book_url": "https://aco.dlib.nyu.edu/book/princeton_aco003559/1",
+      "title_latin": "Muʻjam al-thiqāt wa-tartīb al-ṭabaqāt",
+      "title_arabic": "معجم الثقات وترتيب الطبقات :",
+      "author_latin": "Tabrīzī, Abū Ṭālib Tajlīl.",
+      "author_arabic": "تبريزي، ابو طالب تجليل.",
+      "publisher_latin": "",
+      "publisher_arabic": "[publisher not identified]",
+      "pubplace_latin": "n.a.",
+      "pubplace_arabic": "",
+      "pubdate": "n.d.",
+      "provider": "Princeton University Libraries",
+      "subjects": "Hadith (Shiites) -- Authorities Hadith (Shiites) -- Criticism, interpretation, etc Hadith (Shiites)",
+      "hi_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco003559/princeton_aco003559_hi.pdf",
+      "lo_pdf": "http://mc.dlib.nyu.edu/files/books/princeton_aco003559/princeton_aco003559_lo.pdf",
+      "matched_queries": [
+        "thiqat_title_all"
+      ]
+    }
+  }
+}

@@ -1,0 +1,997 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "1e07545e02112eefdf8d9ce7fe308c79",
+    "entities": [
+      {
+        "tableName": "rijal_sources",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `workTitleArabic` TEXT NOT NULL, `workTitleTransliteration` TEXT NOT NULL, `authorArabic` TEXT NOT NULL, `authorDeathYear` INTEGER, `publisher` TEXT, `publicationLocation` TEXT, `edition` TEXT, `publicationYear` TEXT, `volumeCount` INTEGER, `sourceInstitution` TEXT, `catalogueUrl` TEXT, `digitalEditionUrl` TEXT, `copyrightStatus` TEXT NOT NULL, `redistributionPermissionStatus` TEXT NOT NULL, `attributionRequirements` TEXT, `notes` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "workTitleArabic",
+            "columnName": "workTitleArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "workTitleTransliteration",
+            "columnName": "workTitleTransliteration",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorArabic",
+            "columnName": "authorArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorDeathYear",
+            "columnName": "authorDeathYear",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "publisher",
+            "columnName": "publisher",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publicationLocation",
+            "columnName": "publicationLocation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "edition",
+            "columnName": "edition",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publicationYear",
+            "columnName": "publicationYear",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "volumeCount",
+            "columnName": "volumeCount",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceInstitution",
+            "columnName": "sourceInstitution",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "catalogueUrl",
+            "columnName": "catalogueUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "digitalEditionUrl",
+            "columnName": "digitalEditionUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "copyrightStatus",
+            "columnName": "copyrightStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "redistributionPermissionStatus",
+            "columnName": "redistributionPermissionStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attributionRequirements",
+            "columnName": "attributionRequirements",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_sources_workTitleArabic",
+            "unique": false,
+            "columnNames": [
+              "workTitleArabic"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_sources_workTitleArabic` ON `${TABLE_NAME}` (`workTitleArabic`)"
+          },
+          {
+            "name": "index_rijal_sources_authorArabic",
+            "unique": false,
+            "columnNames": [
+              "authorArabic"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_sources_authorArabic` ON `${TABLE_NAME}` (`authorArabic`)"
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_source_passages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sourceId` INTEGER NOT NULL, `rawiId` INTEGER, `volume` TEXT, `printedPage` TEXT, `digitalPageOrLeaf` TEXT, `entryNumber` TEXT, `entryHeadingArabic` TEXT, `pageUrl` TEXT, `transcribedTextArabic` TEXT NOT NULL, `transcriptionStatus` TEXT NOT NULL, `humanVerificationStatus` TEXT NOT NULL, FOREIGN KEY(`sourceId`) REFERENCES `rijal_sources`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "sourceId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawiId",
+            "columnName": "rawiId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "volume",
+            "columnName": "volume",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "printedPage",
+            "columnName": "printedPage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "digitalPageOrLeaf",
+            "columnName": "digitalPageOrLeaf",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "entryNumber",
+            "columnName": "entryNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "entryHeadingArabic",
+            "columnName": "entryHeadingArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageUrl",
+            "columnName": "pageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "transcribedTextArabic",
+            "columnName": "transcribedTextArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transcriptionStatus",
+            "columnName": "transcriptionStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "humanVerificationStatus",
+            "columnName": "humanVerificationStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_source_passages_sourceId",
+            "unique": false,
+            "columnNames": [
+              "sourceId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_source_passages_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
+          },
+          {
+            "name": "index_rijal_source_passages_rawiId",
+            "unique": false,
+            "columnNames": [
+              "rawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_source_passages_rawiId` ON `${TABLE_NAME}` (`rawiId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "rijal_sources",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_biographies",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `rawiId` INTEGER NOT NULL, `sourcePassageId` INTEGER, `biographyArabic` TEXT NOT NULL, `translationEnglish` TEXT, `kunya` TEXT, `nasab` TEXT, `nisba` TEXT, `laqab` TEXT, `birthInfo` TEXT, `deathInfo` TEXT, `generationTabaqa` TEXT, `verificationStatus` TEXT NOT NULL, `reviewer` TEXT, `reviewDateEpochMs` INTEGER, `createdAtEpochMs` INTEGER NOT NULL, FOREIGN KEY(`sourcePassageId`) REFERENCES `rijal_source_passages`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawiId",
+            "columnName": "rawiId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourcePassageId",
+            "columnName": "sourcePassageId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "biographyArabic",
+            "columnName": "biographyArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "translationEnglish",
+            "columnName": "translationEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "kunya",
+            "columnName": "kunya",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nasab",
+            "columnName": "nasab",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nisba",
+            "columnName": "nisba",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "laqab",
+            "columnName": "laqab",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "birthInfo",
+            "columnName": "birthInfo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deathInfo",
+            "columnName": "deathInfo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "generationTabaqa",
+            "columnName": "generationTabaqa",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verificationStatus",
+            "columnName": "verificationStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reviewer",
+            "columnName": "reviewer",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reviewDateEpochMs",
+            "columnName": "reviewDateEpochMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "createdAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_biographies_rawiId",
+            "unique": false,
+            "columnNames": [
+              "rawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_biographies_rawiId` ON `${TABLE_NAME}` (`rawiId`)"
+          },
+          {
+            "name": "index_rijal_biographies_sourcePassageId",
+            "unique": false,
+            "columnNames": [
+              "sourcePassageId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_biographies_sourcePassageId` ON `${TABLE_NAME}` (`sourcePassageId`)"
+          },
+          {
+            "name": "index_rijal_biographies_verificationStatus",
+            "unique": false,
+            "columnNames": [
+              "verificationStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_biographies_verificationStatus` ON `${TABLE_NAME}` (`verificationStatus`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "rijal_source_passages",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourcePassageId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_critics",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nameArabic` TEXT NOT NULL, `kunyaAndNisba` TEXT, `deathYear` INTEGER, `biographicalReference` TEXT, `sourceReferences` TEXT, `identityVerificationStatus` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameArabic",
+            "columnName": "nameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kunyaAndNisba",
+            "columnName": "kunyaAndNisba",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deathYear",
+            "columnName": "deathYear",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "biographicalReference",
+            "columnName": "biographicalReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceReferences",
+            "columnName": "sourceReferences",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "identityVerificationStatus",
+            "columnName": "identityVerificationStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_critics_nameArabic",
+            "unique": false,
+            "columnNames": [
+              "nameArabic"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_critics_nameArabic` ON `${TABLE_NAME}` (`nameArabic`)"
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_evaluations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `rawiId` INTEGER NOT NULL, `evaluationArabic` TEXT NOT NULL, `criticId` INTEGER, `sourcePassageId` INTEGER NOT NULL, `evaluationClassification` TEXT, `verificationStatus` TEXT NOT NULL, FOREIGN KEY(`criticId`) REFERENCES `rijal_critics`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`sourcePassageId`) REFERENCES `rijal_source_passages`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawiId",
+            "columnName": "rawiId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evaluationArabic",
+            "columnName": "evaluationArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "criticId",
+            "columnName": "criticId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourcePassageId",
+            "columnName": "sourcePassageId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evaluationClassification",
+            "columnName": "evaluationClassification",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verificationStatus",
+            "columnName": "verificationStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_evaluations_rawiId",
+            "unique": false,
+            "columnNames": [
+              "rawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_evaluations_rawiId` ON `${TABLE_NAME}` (`rawiId`)"
+          },
+          {
+            "name": "index_rijal_evaluations_criticId",
+            "unique": false,
+            "columnNames": [
+              "criticId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_evaluations_criticId` ON `${TABLE_NAME}` (`criticId`)"
+          },
+          {
+            "name": "index_rijal_evaluations_sourcePassageId",
+            "unique": false,
+            "columnNames": [
+              "sourcePassageId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_evaluations_sourcePassageId` ON `${TABLE_NAME}` (`sourcePassageId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "rijal_critics",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "criticId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rijal_source_passages",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourcePassageId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_relationships",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `firstRawiId` INTEGER NOT NULL, `secondRawiId` INTEGER NOT NULL, `relationshipType` TEXT NOT NULL, `exactArabicWording` TEXT NOT NULL, `sourcePassageId` INTEGER NOT NULL, `verificationStatus` TEXT NOT NULL, `qualificationNotes` TEXT, FOREIGN KEY(`sourcePassageId`) REFERENCES `rijal_source_passages`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstRawiId",
+            "columnName": "firstRawiId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "secondRawiId",
+            "columnName": "secondRawiId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relationshipType",
+            "columnName": "relationshipType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exactArabicWording",
+            "columnName": "exactArabicWording",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourcePassageId",
+            "columnName": "sourcePassageId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verificationStatus",
+            "columnName": "verificationStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "qualificationNotes",
+            "columnName": "qualificationNotes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_relationships_firstRawiId",
+            "unique": false,
+            "columnNames": [
+              "firstRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_relationships_firstRawiId` ON `${TABLE_NAME}` (`firstRawiId`)"
+          },
+          {
+            "name": "index_rijal_relationships_secondRawiId",
+            "unique": false,
+            "columnNames": [
+              "secondRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_relationships_secondRawiId` ON `${TABLE_NAME}` (`secondRawiId`)"
+          },
+          {
+            "name": "index_rijal_relationships_sourcePassageId",
+            "unique": false,
+            "columnNames": [
+              "sourcePassageId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_relationships_sourcePassageId` ON `${TABLE_NAME}` (`sourcePassageId`)"
+          },
+          {
+            "name": "index_rijal_relationships_firstRawiId_secondRawiId",
+            "unique": false,
+            "columnNames": [
+              "firstRawiId",
+              "secondRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_relationships_firstRawiId_secondRawiId` ON `${TABLE_NAME}` (`firstRawiId`, `secondRawiId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "rijal_source_passages",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourcePassageId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_identity_reviews",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `rawiId` INTEGER NOT NULL, `candidateSourceEntry` TEXT NOT NULL, `nameComparison` TEXT NOT NULL, `kunyaComparison` TEXT, `nasabComparison` TEXT, `nisbaComparison` TEXT, `chronologicalComparison` TEXT, `independentIdentifyingEvidence` TEXT, `conflictingEvidence` TEXT, `reviewOutcome` TEXT NOT NULL, `reviewer` TEXT NOT NULL, `supportingSourceReferences` TEXT, `reviewDateEpochMs` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawiId",
+            "columnName": "rawiId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "candidateSourceEntry",
+            "columnName": "candidateSourceEntry",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameComparison",
+            "columnName": "nameComparison",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kunyaComparison",
+            "columnName": "kunyaComparison",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nasabComparison",
+            "columnName": "nasabComparison",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nisbaComparison",
+            "columnName": "nisbaComparison",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "chronologicalComparison",
+            "columnName": "chronologicalComparison",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "independentIdentifyingEvidence",
+            "columnName": "independentIdentifyingEvidence",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflictingEvidence",
+            "columnName": "conflictingEvidence",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reviewOutcome",
+            "columnName": "reviewOutcome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reviewer",
+            "columnName": "reviewer",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "supportingSourceReferences",
+            "columnName": "supportingSourceReferences",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reviewDateEpochMs",
+            "columnName": "reviewDateEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_identity_reviews_rawiId",
+            "unique": false,
+            "columnNames": [
+              "rawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_identity_reviews_rawiId` ON `${TABLE_NAME}` (`rawiId`)"
+          },
+          {
+            "name": "index_rijal_identity_reviews_reviewOutcome",
+            "unique": false,
+            "columnNames": [
+              "reviewOutcome"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_identity_reviews_reviewOutcome` ON `${TABLE_NAME}` (`reviewOutcome`)"
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_transcription_reviews",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sourcePassageId` INTEGER NOT NULL, `transcribedText` TEXT NOT NULL, `correctedText` TEXT, `characterLevelCorrections` TEXT, `verificationMethod` TEXT NOT NULL, `scanReference` TEXT, `reviewer` TEXT NOT NULL, `reviewDateEpochMs` INTEGER NOT NULL, `approvalStatus` TEXT NOT NULL, FOREIGN KEY(`sourcePassageId`) REFERENCES `rijal_source_passages`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourcePassageId",
+            "columnName": "sourcePassageId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transcribedText",
+            "columnName": "transcribedText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "correctedText",
+            "columnName": "correctedText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "characterLevelCorrections",
+            "columnName": "characterLevelCorrections",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verificationMethod",
+            "columnName": "verificationMethod",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scanReference",
+            "columnName": "scanReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reviewer",
+            "columnName": "reviewer",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reviewDateEpochMs",
+            "columnName": "reviewDateEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "approvalStatus",
+            "columnName": "approvalStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_transcription_reviews_sourcePassageId",
+            "unique": false,
+            "columnNames": [
+              "sourcePassageId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_transcription_reviews_sourcePassageId` ON `${TABLE_NAME}` (`sourcePassageId`)"
+          },
+          {
+            "name": "index_rijal_transcription_reviews_approvalStatus",
+            "unique": false,
+            "columnNames": [
+              "approvalStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_transcription_reviews_approvalStatus` ON `${TABLE_NAME}` (`approvalStatus`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "rijal_source_passages",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourcePassageId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "rijal_rights",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sourceId` INTEGER NOT NULL, `originalWorkCopyright` TEXT NOT NULL, `editionCopyright` TEXT NOT NULL, `digitalScanReuse` TEXT NOT NULL, `transcriptionReuse` TEXT NOT NULL, `databaseStoragePermission` TEXT NOT NULL, `apkRedistributionPermission` TEXT NOT NULL, `commercialDistributionPermission` TEXT NOT NULL, `attributionRequirements` TEXT, `permissionDocumentReference` TEXT, `rightsHolderOrInstitution` TEXT, `verificationDate` TEXT, `restrictionsAndExpiry` TEXT, FOREIGN KEY(`sourceId`) REFERENCES `rijal_sources`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "sourceId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalWorkCopyright",
+            "columnName": "originalWorkCopyright",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "editionCopyright",
+            "columnName": "editionCopyright",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "digitalScanReuse",
+            "columnName": "digitalScanReuse",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transcriptionReuse",
+            "columnName": "transcriptionReuse",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseStoragePermission",
+            "columnName": "databaseStoragePermission",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "apkRedistributionPermission",
+            "columnName": "apkRedistributionPermission",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commercialDistributionPermission",
+            "columnName": "commercialDistributionPermission",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attributionRequirements",
+            "columnName": "attributionRequirements",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "permissionDocumentReference",
+            "columnName": "permissionDocumentReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rightsHolderOrInstitution",
+            "columnName": "rightsHolderOrInstitution",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verificationDate",
+            "columnName": "verificationDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "restrictionsAndExpiry",
+            "columnName": "restrictionsAndExpiry",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rijal_rights_sourceId",
+            "unique": false,
+            "columnNames": [
+              "sourceId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_rights_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
+          },
+          {
+            "name": "index_rijal_rights_apkRedistributionPermission",
+            "unique": false,
+            "columnNames": [
+              "apkRedistributionPermission"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rijal_rights_apkRedistributionPermission` ON `${TABLE_NAME}` (`apkRedistributionPermission`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "rijal_sources",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1e07545e02112eefdf8d9ce7fe308c79')"
+    ]
+  }
+}

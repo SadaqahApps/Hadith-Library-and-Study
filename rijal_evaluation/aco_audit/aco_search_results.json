@@ -1,0 +1,1484 @@
+{
+  "searches": {
+    "1_taqrib_ar": {
+      "field": "title",
+      "query": "تقريب التهذيب",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D8%AA%D9%82%D8%B1%D9%8A%D8%A8%20%D8%A7%D9%84%D8%AA%D9%87%D8%B0%D9%8A%D8%A8&scope=matches&rows=50",
+      "count_hint": "len=15967",
+      "book_ids": []
+    },
+    "1b_taqrib_q": {
+      "field": "q",
+      "query": "تقريب التهذيب",
+      "url": "https://aco.dlib.nyu.edu/search?q=%D8%AA%D9%82%D8%B1%D9%8A%D8%A8%20%D8%A7%D9%84%D8%AA%D9%87%D8%B0%D9%8A%D8%A8&scope=matches&rows=50",
+      "count_hint": "len=88592",
+      "book_ids": [
+        "princeton_aco002588",
+        "columbia_aco003663",
+        "columbia_aco000529",
+        "columbia_aco000007",
+        "columbia_aco002497",
+        "columbia_aco002862",
+        "princeton_aco003426",
+        "princeton_aco003445",
+        "princeton_aco003474",
+        "princeton_aco003761"
+      ]
+    },
+    "1c_taqrib_lat": {
+      "field": "title",
+      "query": "Taqrib al-Tahdhib",
+      "url": "https://aco.dlib.nyu.edu/search?title=Taqrib%20al-Tahdhib&scope=matches&rows=50",
+      "count_hint": "len=15979",
+      "book_ids": []
+    },
+    "2_tahdhib_ar": {
+      "field": "title",
+      "query": "تهذيب التهذيب",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D8%AA%D9%87%D8%B0%D9%8A%D8%A8%20%D8%A7%D9%84%D8%AA%D9%87%D8%B0%D9%8A%D8%A8&scope=matches&rows=50",
+      "count_hint": "len=15967",
+      "book_ids": []
+    },
+    "2b_tahdhib_lat": {
+      "field": "title",
+      "query": "Tahdhib al-Tahdhib",
+      "url": "https://aco.dlib.nyu.edu/search?title=Tahdhib%20al-Tahdhib&scope=matches&rows=50",
+      "count_hint": "len=15982",
+      "book_ids": []
+    },
+    "3_mizan_ar": {
+      "field": "title",
+      "query": "ميزان الاعتدال",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D9%85%D9%8A%D8%B2%D8%A7%D9%86%20%D8%A7%D9%84%D8%A7%D8%B9%D8%AA%D8%AF%D8%A7%D9%84&scope=matches&rows=50",
+      "count_hint": "len=15970",
+      "book_ids": []
+    },
+    "3b_mizan_lat": {
+      "field": "title",
+      "query": "Mizan al-itidal",
+      "url": "https://aco.dlib.nyu.edu/search?title=Mizan%20al-itidal&scope=matches&rows=50",
+      "count_hint": "len=15973",
+      "book_ids": []
+    },
+    "4_jarh_ar": {
+      "field": "title",
+      "query": "الجرح والتعديل",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D8%A7%D9%84%D8%AC%D8%B1%D8%AD%20%D9%88%D8%A7%D9%84%D8%AA%D8%B9%D8%AF%D9%8A%D9%84&scope=matches&rows=50",
+      "count_hint": "len=15970",
+      "book_ids": []
+    },
+    "4b_jarh_lat": {
+      "field": "title",
+      "query": "al-Jarh wa-al-tadil",
+      "url": "https://aco.dlib.nyu.edu/search?title=al-Jarh%20wa-al-tadil&scope=matches&rows=50",
+      "count_hint": "len=15985",
+      "book_ids": []
+    },
+    "5_lisan_ar": {
+      "field": "title",
+      "query": "لسان الميزان",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D9%84%D8%B3%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D9%8A%D8%B2%D8%A7%D9%86&scope=matches&rows=50",
+      "count_hint": "len=15964",
+      "book_ids": []
+    },
+    "5b_lisan_lat": {
+      "field": "title",
+      "query": "Lisan al-mizan",
+      "url": "https://aco.dlib.nyu.edu/search?title=Lisan%20al-mizan&scope=matches&rows=50",
+      "count_hint": "len=15970",
+      "book_ids": []
+    },
+    "6_thiqat_ar": {
+      "field": "title",
+      "query": "الثقات",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D8%AA&scope=matches&rows=50",
+      "count_hint": "len=15946",
+      "book_ids": []
+    },
+    "6b_thiqat_q": {
+      "field": "q",
+      "query": "ابن حبان",
+      "url": "https://aco.dlib.nyu.edu/search?q=%D8%A7%D8%A8%D9%86%20%D8%AD%D8%A8%D8%A7%D9%86&scope=matches&rows=50",
+      "count_hint": "len=80833",
+      "book_ids": [
+        "princeton_aco000390",
+        "princeton_aco000298",
+        "columbia_aco000396",
+        "princeton_aco000430",
+        "columbia_aco000529",
+        "columbia_aco003773",
+        "aub_aco002909",
+        "princeton_aco000191",
+        "columbia_aco003296",
+        "aub_aco003172"
+      ]
+    },
+    "7_kamil_ar": {
+      "field": "title",
+      "query": "الكامل في ضعفاء",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D8%A7%D9%84%D9%83%D8%A7%D9%85%D9%84%20%D9%81%D9%8A%20%D8%B6%D8%B9%D9%81%D8%A7%D8%A1&scope=matches&rows=50",
+      "count_hint": "len=15973",
+      "book_ids": []
+    },
+    "7b_kamil_q": {
+      "field": "q",
+      "query": "ابن عدي",
+      "url": "https://aco.dlib.nyu.edu/search?q=%D8%A7%D8%A8%D9%86%20%D8%B9%D8%AF%D9%8A&scope=matches&rows=50",
+      "count_hint": "len=73691",
+      "book_ids": [
+        "columbia_aco004053",
+        "princeton_aco000368",
+        "princeton_aco001839",
+        "auc_aco000092",
+        "cornell_aco000562",
+        "princeton_aco005015",
+        "aub_aco001418"
+      ]
+    },
+    "8_kamal_ar": {
+      "field": "title",
+      "query": "تهذيب الكمال",
+      "url": "https://aco.dlib.nyu.edu/search?title=%D8%AA%D9%87%D8%B0%D9%8A%D8%A8%20%D8%A7%D9%84%D9%83%D9%85%D8%A7%D9%84&scope=matches&rows=50",
+      "count_hint": "len=15964",
+      "book_ids": []
+    },
+    "8b_kamal_lat": {
+      "field": "title",
+      "query": "Tahdhib al-kamal",
+      "url": "https://aco.dlib.nyu.edu/search?title=Tahdhib%20al-kamal&scope=matches&rows=50",
+      "count_hint": "len=15976",
+      "book_ids": []
+    },
+    "9_ibn_hajar_auth": {
+      "field": "author",
+      "query": "ابن حجر",
+      "url": "https://aco.dlib.nyu.edu/search?author=%D8%A7%D8%A8%D9%86%20%D8%AD%D8%AC%D8%B1&scope=matches&rows=50",
+      "count_hint": "len=15949",
+      "book_ids": []
+    },
+    "10_dhahabi_auth": {
+      "field": "author",
+      "query": "الذهبي",
+      "url": "https://aco.dlib.nyu.edu/search?author=%D8%A7%D9%84%D8%B0%D9%87%D8%A8%D9%8A&scope=matches&rows=50",
+      "count_hint": "len=15946",
+      "book_ids": []
+    },
+    "11_mizzi_auth": {
+      "field": "author",
+      "query": "المزي",
+      "url": "https://aco.dlib.nyu.edu/search?author=%D8%A7%D9%84%D9%85%D8%B2%D9%8A&scope=matches&rows=50",
+      "count_hint": "len=15943",
+      "book_ids": []
+    },
+    "12_abi_hatim_auth": {
+      "field": "author",
+      "query": "ابن أبي حاتم",
+      "url": "https://aco.dlib.nyu.edu/search?author=%D8%A7%D8%A8%D9%86%20%D8%A3%D8%A8%D9%8A%20%D8%AD%D8%A7%D8%AA%D9%85&scope=matches&rows=50",
+      "count_hint": "len=15964",
+      "book_ids": []
+    }
+  },
+  "books": {
+    "aub_aco001418": {
+      "book_id": "aub_aco001418",
+      "url": "https://aco.dlib.nyu.edu/book/aub_aco001418/1",
+      "page_title": "Arabic Collections Online : Fayḍ al-Ilāh al-Mālik fī ḥall alfāẓ ʻUmdat al-sālik wa-ʻuddat al-nāsik",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Fayḍ al-Ilāh al-Mālik fī ḥall alfāẓ ʻUmdat al-sālik wa-ʻuddat al-nāsik"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "7b_kamil_q"
+      ]
+    },
+    "aub_aco002909": {
+      "book_id": "aub_aco002909",
+      "url": "https://aco.dlib.nyu.edu/book/aub_aco002909/1",
+      "page_title": "Arabic Collections Online : Nihāyat ḥubb",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Nihāyat ḥubb"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "aub_aco003172": {
+      "book_id": "aub_aco003172",
+      "url": "https://aco.dlib.nyu.edu/book/aub_aco003172/1",
+      "page_title": "Arabic Collections Online : Hayākil al-ḥubb",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Hayākil al-ḥubb"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "auc_aco000092": {
+      "book_id": "auc_aco000092",
+      "url": "https://aco.dlib.nyu.edu/book/auc_aco000092/1",
+      "page_title": "Arabic Collections Online : Kitāb ʻIdat al-ṣābirīn wa-dhakhīrat al-shākirīn",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Kitāb ʻIdat al-ṣābirīn wa-dhakhīrat al-shākirīn"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "7b_kamil_q"
+      ]
+    },
+    "columbia_aco000007": {
+      "book_id": "columbia_aco000007",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco000007/1",
+      "page_title": "Arabic Collections Online : Kanz al-ḥuffāẓ fī kitāb Tahdhīb al-alfāẓ",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Kanz al-ḥuffāẓ fī kitāb Tahdhīb al-alfāẓ"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "columbia_aco000396": {
+      "book_id": "columbia_aco000396",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco000396/1",
+      "page_title": "Arabic Collections Online : Al- ḥubb al-ḍāʼiʻ",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Al- ḥubb al-ḍāʼiʻ"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "columbia_aco000529": {
+      "book_id": "columbia_aco000529",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco000529/1",
+      "page_title": "Arabic Collections Online : Fuṣūl mulakhkhaṣah fī usus tahdhīb al-ṭifl",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Fuṣūl mulakhkhaṣah fī usus tahdhīb al-ṭifl"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q",
+        "6b_thiqat_q"
+      ]
+    },
+    "columbia_aco002497": {
+      "book_id": "columbia_aco002497",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco002497/1",
+      "page_title": "Arabic Collections Online : Kitāb al-tahdhīb fī uṣūl al-taʻrīb",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Kitāb al-tahdhīb fī uṣūl al-taʻrīb"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "columbia_aco002862": {
+      "book_id": "columbia_aco002862",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco002862/1",
+      "page_title": "Arabic Collections Online : Tahdhīb al-tawḍīh",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Tahdhīb al-tawḍīh"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "columbia_aco003296": {
+      "book_id": "columbia_aco003296",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco003296/1",
+      "page_title": "Arabic Collections Online : Ṣaḥīḥ Ibn Ḥibbān v.1",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Ṣaḥīḥ Ibn Ḥibbān v.1"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "columbia_aco003663": {
+      "book_id": "columbia_aco003663",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco003663/1",
+      "page_title": "Arabic Collections Online : Tahdhīb al-tawdīh fi al-naḥw",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Tahdhīb al-tawdīh fi al-naḥw"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "columbia_aco003773": {
+      "book_id": "columbia_aco003773",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco003773/1",
+      "page_title": "Arabic Collections Online : Al- ḥubb al-ḍāʻiʻ",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Al- ḥubb al-ḍāʻiʻ"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "columbia_aco004053": {
+      "book_id": "columbia_aco004053",
+      "url": "https://aco.dlib.nyu.edu/book/columbia_aco004053/1",
+      "page_title": "Arabic Collections Online : Dīwān ʻAdī ibn Zayd al-ʻIbādī",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Dīwān ʻAdī ibn Zayd al-ʻIbādī"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "7b_kamil_q"
+      ]
+    },
+    "cornell_aco000562": {
+      "book_id": "cornell_aco000562",
+      "url": "https://aco.dlib.nyu.edu/book/cornell_aco000562/1",
+      "page_title": "Arabic Collections Online : Fayḍ al-Ilāh al-Mālik fī ḥall alfāẓ ʻUmdat al-sālik wa-ʻuddat al-nāsik",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Fayḍ al-Ilāh al-Mālik fī ḥall alfāẓ ʻUmdat al-sālik wa-ʻuddat al-nāsik"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "7b_kamil_q"
+      ]
+    },
+    "princeton_aco000191": {
+      "book_id": "princeton_aco000191",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco000191/1",
+      "page_title": "Arabic Collections Online : Ḥubb wa-buṭūlah",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Ḥubb wa-buṭūlah"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "princeton_aco000298": {
+      "book_id": "princeton_aco000298",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco000298/1",
+      "page_title": "Arabic Collections Online : Li-Kulli ḥubb qiṣṣah",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Li-Kulli ḥubb qiṣṣah"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "princeton_aco000368": {
+      "book_id": "princeton_aco000368",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco000368/1",
+      "page_title": "Arabic Collections Online : Zaʻāmat al-shiʻr al-jāhilī bayna Umruʼ al-Qays wa ʻAdī ibn Zayd",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Zaʻāmat al-shiʻr al-jāhilī bayna Umruʼ al-Qays wa ʻAdī ibn Zayd"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "7b_kamil_q"
+      ]
+    },
+    "princeton_aco000390": {
+      "book_id": "princeton_aco000390",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco000390/1",
+      "page_title": "Arabic Collections Online : Aghārīd min al-ḥubb ... wa-ilá al-ḥubb",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Aghārīd min al-ḥubb ... wa-ilá al-ḥubb"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "princeton_aco000430": {
+      "book_id": "princeton_aco000430",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco000430/1",
+      "page_title": "Arabic Collections Online : Innahu al-ḥubb",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Innahu al-ḥubb"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "6b_thiqat_q"
+      ]
+    },
+    "princeton_aco001839": {
+      "book_id": "princeton_aco001839",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco001839/1",
+      "page_title": "Arabic Collections Online : ʻUddat al-uṣūl",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "ʻUddat al-uṣūl"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "7b_kamil_q"
+      ]
+    },
+    "princeton_aco002588": {
+      "book_id": "princeton_aco002588",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco002588/1",
+      "page_title": "Arabic Collections Online : Taqrīb al-baʻīd min al-Jāmiʻ al-mufīd ʻalá uṣūl al-rāṣid al-jadīd fī ḥisāb al-khusūf wa-al-kusūf wa-ruʼyat al-ahillah",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Taqrīb al-baʻīd min al-Jāmiʻ al-mufīd ʻalá uṣūl al-rāṣid al-jadīd fī ḥisāb al-khusūf wa-al-kusūf wa-ruʼyat al-ahillah"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "princeton_aco003426": {
+      "book_id": "princeton_aco003426",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco003426/1",
+      "page_title": "Arabic Collections Online : Tahdhīb al-uṣūl juz 2",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Tahdhīb al-uṣūl juz 2"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "princeton_aco003445": {
+      "book_id": "princeton_aco003445",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco003445/1",
+      "page_title": "Arabic Collections Online : Tahdhīb al-uṣūl juz 1",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Tahdhīb al-uṣūl juz 1"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "princeton_aco003474": {
+      "book_id": "princeton_aco003474",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco003474/1",
+      "page_title": "Arabic Collections Online : Tahdhīb al-uṣūl juz 3",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Tahdhīb al-uṣūl juz 3"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "princeton_aco003761": {
+      "book_id": "princeton_aco003761",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco003761/1",
+      "page_title": "Arabic Collections Online : Kitāb tartīb al-tahdhīb vol.1",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "Kitāb tartīb al-tahdhīb vol.1"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "1b_taqrib_q"
+      ]
+    },
+    "princeton_aco005015": {
+      "book_id": "princeton_aco005015",
+      "url": "https://aco.dlib.nyu.edu/book/princeton_aco005015/1",
+      "page_title": "Arabic Collections Online : ʻUmdat al-kuttāb wa-ʻuddat dhawī al-albāb",
+      "fields": {},
+      "meta": {
+        "viewport": [
+          "width=device-width, initial-scale=1.0"
+        ],
+        "og:site_name": [
+          "Arabic Collections Online"
+        ],
+        "og:title": [
+          "ʻUmdat al-kuttāb wa-ʻuddat dhawī al-albāb"
+        ],
+        "og:description": [
+          "Arabic Collections Online is a publicly available digital library of public domain Arabic language content. Funded by New York University Abu Dhabi, this project aims to expose 23,000 volumes from NYU and partner institutions over a period of five years."
+        ],
+        "og:type": [
+          "website"
+        ],
+        "og:url": [
+          "https://aco.dlib.nyu.edu"
+        ],
+        "og:image:secure_url": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image": [
+          "https://aco.dlib.nyu.edu/images/ACO_opengraph_thumb1200.jpg"
+        ],
+        "og:image:width": [
+          "1200"
+        ],
+        "og:image:height": [
+          "630"
+        ],
+        "og:image:type": [
+          "image/png"
+        ]
+      },
+      "hi_pdfs": [],
+      "lo_pdfs": [],
+      "other_pdfs": [],
+      "handles": [],
+      "related_books": [],
+      "embedded_json": [],
+      "matched_queries": [
+        "7b_kamil_q"
+      ]
+    }
+  }
+}

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -72,10 +73,6 @@ import com.sadaqahapps.hadithlibrary.ui.theme.arabicReadingTextStyle
 
 @Composable
 fun HomeScreen(
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    onSearchSubmit: () -> Unit,
-    onAdvancedFilterClick: () -> Unit,
     onSettingsClick: () -> Unit,
     hadithOfTheDay: HadithWithContext?,
     collections: List<CollectionEntity>,
@@ -102,10 +99,6 @@ fun HomeScreen(
             .verticalScroll(scrollState)
     ) {
         LibraryHeroEnvironment(
-            searchQuery = searchQuery,
-            onSearchQueryChange = onSearchQueryChange,
-            onSearchSubmit = onSearchSubmit,
-            onAdvancedFilterClick = onAdvancedFilterClick,
             onSettingsClick = onSettingsClick
         ) {
             HadithOfTheDayCard(
@@ -119,6 +112,8 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -452,8 +447,8 @@ private fun HadithOfTheDayCard(
             modifier = Modifier.align(Alignment.TopCenter),
             shape = RoundedCornerShape(18.dp),
             color = SadaqahColors.ForestGreen,
-            border = BorderStroke(1.dp, SadaqahColors.MutedGold),
-            shadowElevation = 4.dp
+            border = BorderStroke(1.2.dp, SadaqahColors.MutedGold),
+            shadowElevation = 6.dp
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),

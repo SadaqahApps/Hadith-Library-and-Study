@@ -1,0 +1,3014 @@
+{
+  "Tahdhib al-Kamal": {
+    "versions_found": [
+      "0742Mizzi.TahdhibKamal.JK000144-ara1",
+      "0742Mizzi.TahdhibKamal.Sham30K0003722-ara1",
+      "0742Mizzi.TahdhibKamal.Sham30K0036601-ara1",
+      "0742Mizzi.TahdhibKamal.Sham30K0038926-ara1",
+      "0742Mizzi.TahdhibKamal.Shamela0003722-ara1"
+    ],
+    "api_text": {
+      "text_uri": "0742Mizzi.TahdhibKamal",
+      "tags": "JK@تراجم كتب مخصوصة :: JK@رواة كتب مخصوصة :: JK@كتب الحديث النبوي الشريف وتراجم الرواة :: Sham@التراجم والطبقات :: Sham@146 :: Sham@كتب الجرح والتعديل :: Sham@71 :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 6596,
+          "version_code": "JK000144",
+          "version_uri": "0742Mizzi.TahdhibKamal.JK000144-ara1",
+          "edition": {
+            "id": 4852,
+            "editor": "د. بشار عواد معروف",
+            "edition_place": "بيروت",
+            "publisher": "مؤسسة الرسالة",
+            "edition_date": "",
+            "ed_info": "د. بشار عواد معروف :: بيروت :: 1400 - 1980 :: مؤسسة الرسالة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6597,
+          "version_code": "Sham30K0003722",
+          "version_uri": "0742Mizzi.TahdhibKamal.Sham30K0003722-ara1",
+          "edition": {
+            "id": 4853,
+            "editor": "د. بشار عواد معروف",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة - بيروت",
+            "edition_date": "",
+            "ed_info": "د. بشار عواد معروف :: الأولى، 1400 - 1980 :: مؤسسة الرسالة - بيروت",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6598,
+          "version_code": "Sham30K0036601",
+          "version_uri": "0742Mizzi.TahdhibKamal.Sham30K0036601-ara1",
+          "edition": null,
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6599,
+          "version_code": "Sham30K0038926",
+          "version_uri": "0742Mizzi.TahdhibKamal.Sham30K0038926-ara1",
+          "edition": {
+            "id": 4854,
+            "editor": "د. بشار عواد معروف",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة - بيروت",
+            "edition_date": "",
+            "ed_info": "د. بشار عواد معروف :: الأولى ، 1400 - 1980 :: مؤسسة الرسالة - بيروت",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6600,
+          "version_code": "Shamela0003722",
+          "version_uri": "0742Mizzi.TahdhibKamal.Shamela0003722-ara1",
+          "edition": {
+            "id": 4855,
+            "editor": "د. بشار عواد معروف",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة - بيروت",
+            "edition_date": "",
+            "ed_info": "د. بشار عواد معروف :: مؤسسة الرسالة - بيروت",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6601,
+          "version_code": "Shia003241Vols",
+          "version_uri": "0742Mizzi.TahdhibKamal.Shia003241Vols-ara1",
+          "edition": {
+            "id": 4856,
+            "editor": "تحقيق وضبط وتعليق : الدكتور بشار عواد معروف",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "تحقيق وضبط وتعليق : الدكتور بشار عواد معروف :: 1406 - 1985 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "تهذيب الكمال :: تهذيب الكمال في أسماء الرجال :: تهذيب الكمال في اسماء الرجال :: تهذيب الكمال - المزي :: تهذيب الكمال المزي :: تهذيب الكمال 742 :: تهذيب الكمال مع حواشيه",
+      "titles_lat": "Tahdhib Kamal :: Tahḏīb al-kamāl fī asmāʾ al-riǧāl :: Tahdhib al-kamal fi asma al-rijal",
+      "title_ar_prefered": "تهذيب الكمال :: تهذيب الكمال في أسماء الرجال",
+      "title_lat_prefered": "Tahdhib Kamal :: Tahḏīb al-kamāl fī asmāʾ al-riǧāl",
+      "titles": [
+        {
+          "title": "تهذيب الكمال",
+          "normalized_title": "تهذيب الكمال",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "تهذيب الكمال في أسماء الرجال",
+          "normalized_title": "تهذيب الكمال في اسماء الرجال",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "تهذيب الكمال في اسماء الرجال",
+          "normalized_title": "تهذيب الكمال في اسماء الرجال",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "تهذيب الكمال - المزي",
+          "normalized_title": "تهذيب الكمال - المزي",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "تهذيب الكمال المزي",
+          "normalized_title": "تهذيب الكمال المزي",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "تهذيب الكمال 742",
+          "normalized_title": "تهذيب الكمال 742",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "تهذيب الكمال مع حواشيه",
+          "normalized_title": "تهذيب الكمال مع حواشيه",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Tahdhib Kamal",
+          "normalized_title": "Tahdhib Kamal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "Tahḏīb al-kamāl fī asmāʾ al-riǧāl",
+          "normalized_title": "Tahdhib al-kamal fi asma al-rijal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "Tahdhib al-kamal fi asma al-rijal",
+          "normalized_title": "Tahdhib al-kamal fi asma al-rijal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        }
+      ],
+      "related_texts": [
+        {
+          "relation_type_code": "REWORK",
+          "relation_subtype_code": "tahdhib",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "",
+          "related_text_uri": "0600CabdGhaniMaqdisi.Kamal"
+        },
+        {
+          "relation_type_code": "COMM",
+          "relation_subtype_code": "Tahdhib",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "",
+          "related_text_uri": "0762MughultayIbnQilij.IkmalTahdhib"
+        },
+        {
+          "relation_type_code": "ABR",
+          "relation_subtype_code": "mukhtasar",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "has abreviation (mukhtaṣar) ",
+          "related_text_uri": "0748Dhahabi.TadhhibTahdhib"
+        },
+        {
+          "relation_type_code": "ABR",
+          "relation_subtype_code": "tahdhib",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "has abreviation (tahdhīb) ",
+          "related_text_uri": "0852IbnHajarCasqalani.TahdhibTahdhib"
+        },
+        {
+          "relation_type_code": "COMM",
+          "relation_subtype_code": "Ikmal",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "",
+          "related_text_uri": "0762MughultayIbnQilij.IkmalTahdhib"
+        }
+      ],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 1662,
+          "author_uri": "0742Mizzi",
+          "tags": "",
+          "bibliography": "",
+          "notes": "",
+          "date": 742,
+          "date_AH": 742,
+          "date_CE": 1341,
+          "date_CE_end": 1342,
+          "date_str": "0742",
+          "dates": [
+            {
+              "id": 870,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0742",
+              "year": 742,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1341-06-25",
+              "ce_end": "1342-06-13",
+              "source": "URI",
+              "confidence": null
+            },
+            {
+              "id": 1555,
+              "date_type": "birth",
+              "calendar": "AH",
+              "date_str": "0654-XXX-XX",
+              "year": 654,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1256-02-06",
+              "ce_end": "1257-01-25",
+              "source": "YML",
+              "confidence": null
+            },
+            {
+              "id": 1556,
+              "date_type": "death",
+              "calendar": "AH",
+              "date_str": "0742-XXX-XX",
+              "year": 742,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1341-06-25",
+              "ce_end": "1342-06-13",
+              "source": "YML",
+              "confidence": null
+            }
+          ],
+          "author_ar": "جمال الدين أبو الحجاج يوسف بن الزكي عبد الرحمىن بن يوسف الكلبي القضاعي المزي",
+          "author_lat": "Ǧamāl al-dīn Abū al-Ḥaǧǧāǧ Yūsuf b. al-Zakī ʿAbd al-Raḥmán b. Yūsuf al-Kalbī al-Quḍāʿī al-Mizzī",
+          "author_ar_prefered": "يوسف بن عبد الرحمن بن يوسف، أبو الحجاج، جمال الدين ابن الزكي أبي محمد القضاعي الكلبي المزي (المتوفى: 742هـ), المزي",
+          "author_lat_prefered": "Mizzi, al-Mizzī",
+          "name_elements": [
+            {
+              "shuhra": "al-Mizzī",
+              "ism": "Yūsuf",
+              "nasab": "b. al-Zakī ʿAbd al-Raḥmán b. Yūsuf",
+              "kunya": "Abū al-Ḥaǧǧāǧ",
+              "laqab": "Ǧamāl al-dīn",
+              "nisba": "al-Kalbī al-Quḍāʿī al-Mizzī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "المزي",
+              "ism": "يوسف",
+              "nasab": "بن الزكي عبد الرحمىن بن يوسف",
+              "kunya": "أبو الحجاج",
+              "laqab": "جمال الدين",
+              "nisba": "الكلبي القضاعي المزي",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "Ǧamāl al-dīn Abū al-Ḥaǧǧāǧ Yūsuf b. al-Zakī ʿAbd al-Raḥmán b. Yūsuf al-Kalbī al-Quḍāʿī al-Mizzī",
+              "normalized_name": "Jamal al-din Abu al-Hajjaj Yusuf b. al-Zaki Abd al-Rahman b. Yusuf al-Kalbi al-Qudai al-Mizzi",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "جمال الدين أبو الحجاج يوسف بن الزكي عبد الرحمىن بن يوسف الكلبي القضاعي المزي",
+              "normalized_name": "جمال الدين ابو الحجاج يوسف بن الزكي عبد الرحمين بن يوسف الكلبي القضاعي المزي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "Tahdhib al-Tahdhib": {
+    "versions_found": [
+      "0852IbnHajarCasqalani.TahdhibTahdhib.JK000134-ara1",
+      "0852IbnHajarCasqalani.TahdhibTahdhib.ShamAY0034614-ara1",
+      "0852IbnHajarCasqalani.TahdhibTahdhib.Shamela0003310-ara2",
+      "0852IbnHajarCasqalani.TahdhibTahdhib.Shia003328Vols-ara1"
+    ],
+    "api_text": {
+      "text_uri": "0852IbnHajarCasqalani.TahdhibTahdhib",
+      "tags": "JK@تراجم كتب مخصوصة :: JK@رواة كتب مخصوصة :: JK@كتب الحديث النبوي الشريف وتراجم الرواة :: ShamAY@التراجم والطبقات :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 7855,
+          "version_code": "JK000134",
+          "version_uri": "0852IbnHajarCasqalani.TahdhibTahdhib.JK000134-ara1",
+          "edition": {
+            "id": 5905,
+            "editor": "",
+            "edition_place": "بيروت",
+            "publisher": "دار الفكر",
+            "edition_date": "",
+            "ed_info": "بيروت :: 1404 - 1984 :: دار الفكر",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7856,
+          "version_code": "ShamAY0034614",
+          "version_uri": "0852IbnHajarCasqalani.TahdhibTahdhib.ShamAY0034614-ara1",
+          "edition": {
+            "id": 5906,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "دار الفكر - بيروت",
+            "edition_date": "",
+            "ed_info": "دار الفكر - بيروت",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7857,
+          "version_code": "Shamela0003310",
+          "version_uri": "0852IbnHajarCasqalani.TahdhibTahdhib.Shamela0003310-ara2",
+          "edition": {
+            "id": 5907,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "مطبعة دائرة المعارف النظامية، الهند",
+            "edition_date": "",
+            "ed_info": "مطبعة دائرة المعارف النظامية، الهند",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7858,
+          "version_code": "Shia003328Vols",
+          "version_uri": "0852IbnHajarCasqalani.TahdhibTahdhib.Shia003328Vols-ara1",
+          "edition": {
+            "id": 5908,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "1404 - 1984 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "تهذيب التهذيب :: تهذيب التهذيب - الفكر",
+      "titles_lat": "Tahdhib Tahdhib :: Tahdhib al-tahdhib :: Tahḏīb al-tahḏīb",
+      "title_ar_prefered": "تهذيب التهذيب",
+      "title_lat_prefered": "Tahḏīb al-tahḏīb",
+      "titles": [
+        {
+          "title": "تهذيب التهذيب",
+          "normalized_title": "تهذيب التهذيب",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "تهذيب التهذيب - الفكر",
+          "normalized_title": "تهذيب التهذيب - الفكر",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Tahdhib Tahdhib",
+          "normalized_title": "Tahdhib Tahdhib",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Tahdhib al-tahdhib",
+          "normalized_title": "Tahdhib al-tahdhib",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Tahḏīb al-tahḏīb",
+          "normalized_title": "Tahdhib al-tahdhib",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        }
+      ],
+      "related_texts": [
+        {
+          "relation_type_code": "ABR",
+          "relation_subtype_code": "tahdhib",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "is an abreviation (tahdhīb) of",
+          "related_text_uri": "0742Mizzi.TahdhibKamal"
+        },
+        {
+          "relation_type_code": "ABR",
+          "relation_subtype_code": "taqrib",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "",
+          "related_text_uri": "0852IbnHajarCasqalani.TaqribTahdhib"
+        }
+      ],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 1877,
+          "author_uri": "0852IbnHajarCasqalani",
+          "tags": "",
+          "bibliography": "",
+          "notes": "EI2: \"S̲h̲ihāb al-Dīn Abu ’l-Faḍl Aḥmad b. Nūr al-Dīn ʿAlī b. Muḥammad , Egyptian ḥadīt̲h̲ scholar, judge, and historian (773-852/1372-1449), whose life work constitutes the final summation of the science of ḥadīt̲h̲ and makes him one of the greatest and, at the same time, most typical representatives of Muslim religious scholarship. He himself did not know the origin of his family name Ibn Ḥad̲j̲ar.\": http://dx.doi.org/10.1163/1573-3912_islam_SIM_3178",
+          "date": 852,
+          "date_AH": 852,
+          "date_CE": 1448,
+          "date_CE_end": 1449,
+          "date_str": "0852",
+          "dates": [
+            {
+              "id": 987,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0852",
+              "year": 852,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1448-03-16",
+              "ce_end": "1449-03-04",
+              "source": "URI",
+              "confidence": null
+            },
+            {
+              "id": 988,
+              "date_type": "birth",
+              "calendar": "AH",
+              "date_str": "0773-XXX-XX",
+              "year": 773,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1371-07-23",
+              "ce_end": "1372-07-10",
+              "source": "YML",
+              "confidence": null
+            },
+            {
+              "id": 989,
+              "date_type": "death",
+              "calendar": "AH",
+              "date_str": "0852-XXX-XX",
+              "year": 852,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1448-03-16",
+              "ce_end": "1449-03-04",
+              "source": "YML",
+              "confidence": null
+            }
+          ],
+          "author_ar": "شهاب الدين أبو الفضل أحمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+          "author_lat": "Šihāb al-dīn Abū al-faḍl Aḥmad b. ʿAlī b. Muḥammad b. ḥaǧar al-ʿAsqalānī, al-Šāfiʿī, Šihāb al-Dīn Abū al-Faḍl Aḥmad b. ʿAlī b. Muḥammad b. Ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+          "author_ar_prefered": "ابن حجر العسقلاني",
+          "author_lat_prefered": "Ibn ḥaǧar al-ʿAsqalānī, Ibn Ḥaǧar al-ʿAsqalānī",
+          "name_elements": [
+            {
+              "shuhra": "Ibn ḥaǧar al-ʿAsqalānī, Ibn Ḥaǧar al-ʿAsqalānī",
+              "ism": "Aḥmad",
+              "nasab": "b. ʿAlī b. Muḥammad b. ḥaǧar, b. ʿAlī b. Muḥammad b. Ḥaǧar",
+              "kunya": "Abū al-faḍl, Abū al-Faḍl",
+              "laqab": "Šihāb al-dīn, Šihāb al-Dīn",
+              "nisba": "al-ʿAsqalānī, al-Šāfiʿī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "ابن حجر العسقلاني",
+              "ism": "أحمد",
+              "nasab": "بن علي بن محمد بن حجر",
+              "kunya": "أبو الفضل",
+              "laqab": "شهاب الدين",
+              "nisba": "العسقلاني، الشافعي",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "Šihāb al-dīn Abū al-faḍl Aḥmad b. ʿAlī b. Muḥammad b. ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+              "normalized_name": "Shihab al-din Abu al-fadl Ahmad b. Ali b. Muhammad b. hajar al-Asqalani, al-Shafii",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "شهاب الدين أبو الفضل أحمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+              "normalized_name": "شهاب الدين ابو الفضل احمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "Šihāb al-Dīn Abū al-Faḍl Aḥmad b. ʿAlī b. Muḥammad b. Ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+              "normalized_name": "Shihab al-Din Abu al-Fadl Ahmad b. Ali b. Muhammad b. Hajar al-Asqalani, al-Shafii",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "Taqrib al-Tahdhib": {
+    "versions_found": [
+      "0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1",
+      "0852IbnHajarCasqalani.TaqribTahdhib.ShamAY0034607-ara1",
+      "0852IbnHajarCasqalani.TaqribTahdhib.Shamela0008609-ara1",
+      "0852IbnHajarCasqalani.TaqribTahdhib.Shia003326Vols-ara1"
+    ],
+    "api_text": {
+      "text_uri": "0852IbnHajarCasqalani.TaqribTahdhib",
+      "tags": "JK@تراجم كتب مخصوصة :: JK@رواة كتب مخصوصة :: JK@كتب الحديث النبوي الشريف وتراجم الرواة :: ShamAY@التراجم والطبقات :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 7867,
+          "version_code": "JK000121",
+          "version_uri": "0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1",
+          "edition": {
+            "id": 5915,
+            "editor": "محمد عوامة",
+            "edition_place": "سوريا",
+            "publisher": "دار الرشيد",
+            "edition_date": "",
+            "ed_info": "محمد عوامة :: سوريا :: 1406 - 1986 :: دار الرشيد",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7868,
+          "version_code": "ShamAY0034607",
+          "version_uri": "0852IbnHajarCasqalani.TaqribTahdhib.ShamAY0034607-ara1",
+          "edition": {
+            "id": 5916,
+            "editor": "أبو الأشبال صغير أحمد شاغف الباكستاني",
+            "edition_place": "",
+            "publisher": "دار العاصمة",
+            "edition_date": "",
+            "ed_info": "أبو الأشبال صغير أحمد شاغف الباكستاني :: دار العاصمة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7869,
+          "version_code": "Shamela0008609",
+          "version_uri": "0852IbnHajarCasqalani.TaqribTahdhib.Shamela0008609-ara1",
+          "edition": {
+            "id": 5917,
+            "editor": "محمد عوامة",
+            "edition_place": "",
+            "publisher": "دار الرشيد - سوريا",
+            "edition_date": "",
+            "ed_info": "محمد عوامة :: دار الرشيد - سوريا",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7870,
+          "version_code": "Shia003326Vols",
+          "version_uri": "0852IbnHajarCasqalani.TaqribTahdhib.Shia003326Vols-ara1",
+          "edition": {
+            "id": 5918,
+            "editor": "دراسة وتحقيق : مصطفى عبد القادر عطا",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "دراسة وتحقيق : مصطفى عبد القادر عطا :: 1415 - 1995 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "تقريب التهذيب :: تقريب التهذيب العاصمة",
+      "titles_lat": "Taqrib Tahdhib",
+      "title_ar_prefered": "تقريب التهذيب",
+      "title_lat_prefered": "Taqrib Tahdhib",
+      "titles": [
+        {
+          "title": "تقريب التهذيب",
+          "normalized_title": "تقريب التهذيب",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "تقريب التهذيب العاصمة",
+          "normalized_title": "تقريب التهذيب العاصمة",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Taqrib Tahdhib",
+          "normalized_title": "Taqrib Tahdhib",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        }
+      ],
+      "related_texts": [
+        {
+          "relation_type_code": "ABR",
+          "relation_subtype_code": "taqrib",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "",
+          "related_text_uri": "0852IbnHajarCasqalani.TahdhibTahdhib"
+        }
+      ],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 1877,
+          "author_uri": "0852IbnHajarCasqalani",
+          "tags": "",
+          "bibliography": "",
+          "notes": "EI2: \"S̲h̲ihāb al-Dīn Abu ’l-Faḍl Aḥmad b. Nūr al-Dīn ʿAlī b. Muḥammad , Egyptian ḥadīt̲h̲ scholar, judge, and historian (773-852/1372-1449), whose life work constitutes the final summation of the science of ḥadīt̲h̲ and makes him one of the greatest and, at the same time, most typical representatives of Muslim religious scholarship. He himself did not know the origin of his family name Ibn Ḥad̲j̲ar.\": http://dx.doi.org/10.1163/1573-3912_islam_SIM_3178",
+          "date": 852,
+          "date_AH": 852,
+          "date_CE": 1448,
+          "date_CE_end": 1449,
+          "date_str": "0852",
+          "dates": [
+            {
+              "id": 987,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0852",
+              "year": 852,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1448-03-16",
+              "ce_end": "1449-03-04",
+              "source": "URI",
+              "confidence": null
+            },
+            {
+              "id": 988,
+              "date_type": "birth",
+              "calendar": "AH",
+              "date_str": "0773-XXX-XX",
+              "year": 773,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1371-07-23",
+              "ce_end": "1372-07-10",
+              "source": "YML",
+              "confidence": null
+            },
+            {
+              "id": 989,
+              "date_type": "death",
+              "calendar": "AH",
+              "date_str": "0852-XXX-XX",
+              "year": 852,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1448-03-16",
+              "ce_end": "1449-03-04",
+              "source": "YML",
+              "confidence": null
+            }
+          ],
+          "author_ar": "شهاب الدين أبو الفضل أحمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+          "author_lat": "Šihāb al-dīn Abū al-faḍl Aḥmad b. ʿAlī b. Muḥammad b. ḥaǧar al-ʿAsqalānī, al-Šāfiʿī, Šihāb al-Dīn Abū al-Faḍl Aḥmad b. ʿAlī b. Muḥammad b. Ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+          "author_ar_prefered": "ابن حجر العسقلاني",
+          "author_lat_prefered": "Ibn ḥaǧar al-ʿAsqalānī, Ibn Ḥaǧar al-ʿAsqalānī",
+          "name_elements": [
+            {
+              "shuhra": "Ibn ḥaǧar al-ʿAsqalānī, Ibn Ḥaǧar al-ʿAsqalānī",
+              "ism": "Aḥmad",
+              "nasab": "b. ʿAlī b. Muḥammad b. ḥaǧar, b. ʿAlī b. Muḥammad b. Ḥaǧar",
+              "kunya": "Abū al-faḍl, Abū al-Faḍl",
+              "laqab": "Šihāb al-dīn, Šihāb al-Dīn",
+              "nisba": "al-ʿAsqalānī, al-Šāfiʿī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "ابن حجر العسقلاني",
+              "ism": "أحمد",
+              "nasab": "بن علي بن محمد بن حجر",
+              "kunya": "أبو الفضل",
+              "laqab": "شهاب الدين",
+              "nisba": "العسقلاني، الشافعي",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "Šihāb al-dīn Abū al-faḍl Aḥmad b. ʿAlī b. Muḥammad b. ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+              "normalized_name": "Shihab al-din Abu al-fadl Ahmad b. Ali b. Muhammad b. hajar al-Asqalani, al-Shafii",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "شهاب الدين أبو الفضل أحمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+              "normalized_name": "شهاب الدين ابو الفضل احمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "Šihāb al-Dīn Abū al-Faḍl Aḥmad b. ʿAlī b. Muḥammad b. Ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+              "normalized_name": "Shihab al-Din Abu al-Fadl Ahmad b. Ali b. Muhammad b. Hajar al-Asqalani, al-Shafii",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "Mizan al-I'tidal": {
+    "versions_found": [
+      "0748Dhahabi.MizanIctidal.JK001293BK1-ara1",
+      "0748Dhahabi.MizanIctidal.ShamAY0034601BK1-ara1",
+      "0748Dhahabi.MizanIctidal.ShamAY0034652-ara2",
+      "0748Dhahabi.MizanIctidal.Shamela0001692-ara3",
+      "0748Dhahabi.MizanIctidal.Shia003306Vols-ara3"
+    ],
+    "api_text": {
+      "text_uri": "0748Dhahabi.MizanIctidal",
+      "tags": "JK@كتب الحديث النبوي الشريف وتراجم الرواة :: JK@كتب الضعفاء :: ShamAY@التراجم والطبقات :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 6692,
+          "version_code": "JK001293BK1",
+          "version_uri": "0748Dhahabi.MizanIctidal.JK001293BK1-ara1",
+          "edition": {
+            "id": 4934,
+            "editor": "الشيخ علي محمد معوض والشيخ عادل أحمد عبدالموجود",
+            "edition_place": "بيروت",
+            "publisher": "دار الكتب العلمية",
+            "edition_date": "",
+            "ed_info": "الشيخ علي محمد معوض والشيخ عادل أحمد عبدالموجود :: بيروت :: 1995 :: دار الكتب العلمية",
+            "pdf_url": "https://archive.org/details/MizaneLitidal1",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6693,
+          "version_code": "ShamAY0034601BK1",
+          "version_uri": "0748Dhahabi.MizanIctidal.ShamAY0034601BK1-ara1",
+          "edition": {
+            "id": 4935,
+            "editor": "الشيخ علي محمد معوض والشيخ عادل أحمد عبدالموجود",
+            "edition_place": "",
+            "publisher": "دار الكتب العلمية",
+            "edition_date": "",
+            "ed_info": "الشيخ علي محمد معوض والشيخ عادل أحمد عبدالموجود :: دار الكتب العلمية",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6694,
+          "version_code": "ShamAY0034652",
+          "version_uri": "0748Dhahabi.MizanIctidal.ShamAY0034652-ara2",
+          "edition": {
+            "id": 4936,
+            "editor": "محمد رضوان عرقسوسي، ومحمد بركات، وعمار ريحاوي، وغياث الحاج أحمد، وفادي المغربي",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة العالمية - دمشق",
+            "edition_date": "",
+            "ed_info": "محمد رضوان عرقسوسي، ومحمد بركات، وعمار ريحاوي، وغياث الحاج أحمد، وفادي المغربي :: الأولى، 1430 ه - 2009 م :: مؤسسة الرسالة العالمية - دمشق",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6695,
+          "version_code": "Shamela0001692",
+          "version_uri": "0748Dhahabi.MizanIctidal.Shamela0001692-ara3",
+          "edition": {
+            "id": 4937,
+            "editor": "علي محمد البجاوي",
+            "edition_place": "",
+            "publisher": "دار المعرفة للطباعة والنشر، بيروت - لبنان",
+            "edition_date": "",
+            "ed_info": "علي محمد البجاوي :: دار المعرفة للطباعة والنشر، بيروت - لبنان",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6696,
+          "version_code": "Shia003306Vols",
+          "version_uri": "0748Dhahabi.MizanIctidal.Shia003306Vols-ara3",
+          "edition": {
+            "id": 4938,
+            "editor": "علي محمد البجاوي",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "علي محمد البجاوي :: 1382 - 1963 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "ميزان الاعتدال في نقد الرجال :: ميزان الاعتدال - العلمية :: ميزان الاعتدال للذهبي - الرسالة :: ميزان الاعتدال",
+      "titles_lat": "Mīzān al-iʿtidāl fī naqd al-riǧāl :: Mizan al-itidal fi naqd al-rijal :: Mizan Itidal :: Mizan Iʿtidal",
+      "title_ar_prefered": "ميزان الاعتدال في نقد الرجال",
+      "title_lat_prefered": "Mīzān al-iʿtidāl fī naqd al-riǧāl",
+      "titles": [
+        {
+          "title": "ميزان الاعتدال في نقد الرجال",
+          "normalized_title": "ميزان الاعتدال في نقد الرجال",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "ميزان الاعتدال - العلمية",
+          "normalized_title": "ميزان الاعتدال - العلمية",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "ميزان الاعتدال للذهبي - الرسالة",
+          "normalized_title": "ميزان الاعتدال للذهبي - الرسالة",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "ميزان الاعتدال",
+          "normalized_title": "ميزان الاعتدال",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Mīzān al-iʿtidāl fī naqd al-riǧāl",
+          "normalized_title": "Mizan al-itidal fi naqd al-rijal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "Mizan al-itidal fi naqd al-rijal",
+          "normalized_title": "Mizan al-itidal fi naqd al-rijal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Mizan Itidal",
+          "normalized_title": "Mizan Itidal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Mizan Iʿtidal",
+          "normalized_title": "Mizan Itidal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        }
+      ],
+      "related_texts": [
+        {
+          "relation_type_code": "CONT",
+          "relation_subtype_code": "dhayl",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "has continuation (dhayl) ",
+          "related_text_uri": "0806IbnHusaynZaynDinCiraqi.DhaylMizan"
+        }
+      ],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 1674,
+          "author_uri": "0748Dhahabi",
+          "tags": "",
+          "bibliography": "http://dx.doi.org/10.1163/1573-3912_islam_COM_0159",
+          "notes": "(From EI2) al-Ḏh̲ahabī, S̲h̲ams al-Dīn Abū ʿAbd Allāh Muḥammad b. ʿUt̲h̲mān b. Ḳāymāẓ b. ʿAbd Allāh al-Turkumānī al-Fāriḳī al-Dimas̲h̲ḳī al-S̲h̲āfiʿī, an Arab historian and theologian, was born at Damascus or at Mayyāfariḳīn on 1 or 3 Rabīʿ II (according to al-Kutubī, in Rabīʿ I) 673/5 or 7 October 1274, and died at Damascus, according to al-Subkī and al-Suyūṭī, in the night of Sunday- Monday on 3 D̲h̲u ’l-Ḳaʿda 748/4 February 1348, or, according to Aḥmad b. ʿIyās, in 753/1352-3. He was buried at the Bāb al-Ṣag̲h̲īr.",
+          "date": 748,
+          "date_AH": 748,
+          "date_CE": 1347,
+          "date_CE_end": 1348,
+          "date_str": "0748",
+          "dates": [
+            {
+              "id": 877,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0748",
+              "year": 748,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1347-04-21",
+              "ce_end": "1348-04-08",
+              "source": "URI",
+              "confidence": null
+            },
+            {
+              "id": 878,
+              "date_type": "birth",
+              "calendar": "AH",
+              "date_str": "673-RA2-01",
+              "year": 673,
+              "month": 4,
+              "day": 1,
+              "precision": "day",
+              "ce_start": "1274-10-11",
+              "ce_end": "1274-10-11",
+              "source": "YML",
+              "confidence": null
+            },
+            {
+              "id": 879,
+              "date_type": "death",
+              "calendar": "AH",
+              "date_str": "748-DHQ-03",
+              "year": 748,
+              "month": 11,
+              "day": 3,
+              "precision": "day",
+              "ce_start": "1348-02-12",
+              "ce_end": "1348-02-12",
+              "source": "YML",
+              "confidence": null
+            }
+          ],
+          "author_ar": "شمس الدين أبو عبد الله محمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي, شمس الدين أبو عبد الله محمد بن أحمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+          "author_lat": "Šams al-dīn Abū ʿAbd Allãh Muḥammad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī, Šams al-dīn Abū ʿAbd Allãh Muḥammad b. Aḥmad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+          "author_ar_prefered": "الذهبي",
+          "author_lat_prefered": "al-Ḏahabī",
+          "name_elements": [
+            {
+              "shuhra": "al-Ḏahabī",
+              "ism": "Muḥammad",
+              "nasab": "b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh, b. Aḥmad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh",
+              "kunya": "Abū ʿAbd Allãh",
+              "laqab": "Šams al-dīn",
+              "nisba": "al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "الذهبي",
+              "ism": "محمد",
+              "nasab": "بن عثمان بن قايماظ بن عبد الله, بن أحمد بن عثمان بن قايماظ بن عبد الله",
+              "kunya": "أبو عبد الله",
+              "laqab": "شمس الدين",
+              "nisba": "التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "Šams al-dīn Abū ʿAbd Allãh Muḥammad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+              "normalized_name": "Shams al-din Abu Abd Allah Muhammad b. Uthman b. Qaymaz b. Abd Allah al-Turkumani, al-Fariqi, al-Dimashqi, al-Shafii, al-Muarrikh, al-Hafiz, al-Dhahabi",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "شمس الدين أبو عبد الله محمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+              "normalized_name": "شمس الدين ابو عبد الله محمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المءرخ، الحافظ، الذهبي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "Šams al-dīn Abū ʿAbd Allãh Muḥammad b. Aḥmad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+              "normalized_name": "Shams al-din Abu Abd Allah Muhammad b. Ahmad b. Uthman b. Qaymaz b. Abd Allah al-Turkumani, al-Fariqi, al-Dimashqi, al-Shafii, al-Muarrikh, al-Hafiz, al-Dhahabi",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "شمس الدين أبو عبد الله محمد بن أحمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+              "normalized_name": "شمس الدين ابو عبد الله محمد بن احمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المءرخ، الحافظ، الذهبي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "Lisan al-Mizan": {
+    "versions_found": [
+      "0852IbnHajarCasqalani.LisanMizan.JK000534-ara2",
+      "0852IbnHajarCasqalani.LisanMizan.Shamela0012063-ara2",
+      "0852IbnHajarCasqalani.LisanMizan.Shamela0036357-ara1",
+      "0852IbnHajarCasqalani.LisanMizan.Shia003341Vols-ara2"
+    ],
+    "api_text": {
+      "text_uri": "0852IbnHajarCasqalani.LisanMizan",
+      "tags": "JK@كتب الحديث النبوي الشريف وتراجم الرواة :: JK@كتب الضعفاء :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 7795,
+          "version_code": "JK000534",
+          "version_uri": "0852IbnHajarCasqalani.LisanMizan.JK000534-ara2",
+          "edition": {
+            "id": 5851,
+            "editor": "دائرة المعرف النظامية - الهند -",
+            "edition_place": "بيروت",
+            "publisher": "مؤسسة الأعلمي للمطبوعات",
+            "edition_date": "",
+            "ed_info": "دائرة المعرف النظامية - الهند - :: بيروت :: 1406 - 1986 :: مؤسسة الأعلمي للمطبوعات",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7796,
+          "version_code": "Shamela0012063",
+          "version_uri": "0852IbnHajarCasqalani.LisanMizan.Shamela0012063-ara2",
+          "edition": {
+            "id": 5852,
+            "editor": "دائرة المعرف النظامية - الهند",
+            "edition_place": "",
+            "publisher": "مؤسسة الأعلمي للمطبوعات بيروت - لبنان",
+            "edition_date": "",
+            "ed_info": "دائرة المعرف النظامية - الهند :: مؤسسة الأعلمي للمطبوعات بيروت - لبنان",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7797,
+          "version_code": "Shamela0036357",
+          "version_uri": "0852IbnHajarCasqalani.LisanMizan.Shamela0036357-ara1",
+          "edition": {
+            "id": 5853,
+            "editor": "عبد الفتاح أبو غدة",
+            "edition_place": "",
+            "publisher": "دار البشائر الإسلامية",
+            "edition_date": "",
+            "ed_info": "عبد الفتاح أبو غدة :: دار البشائر الإسلامية",
+            "pdf_url": "https://waqfeya.com/book.php?bid=1012",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 7798,
+          "version_code": "Shia003341Vols",
+          "version_uri": "0852IbnHajarCasqalani.LisanMizan.Shia003341Vols-ara2",
+          "edition": {
+            "id": 5854,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "1390 - 1971 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "لسان الميزان",
+      "titles_lat": "Lisan Mizan :: Lisān al-mīzān :: Lisan al-mizan",
+      "title_ar_prefered": "لسان الميزان",
+      "title_lat_prefered": "Lisān al-mīzān",
+      "titles": [
+        {
+          "title": "لسان الميزان",
+          "normalized_title": "لسان الميزان",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "Lisan Mizan",
+          "normalized_title": "Lisan Mizan",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Lisān al-mīzān",
+          "normalized_title": "Lisan al-mizan",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "Lisan al-mizan",
+          "normalized_title": "Lisan al-mizan",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        }
+      ],
+      "related_texts": [],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 1877,
+          "author_uri": "0852IbnHajarCasqalani",
+          "tags": "",
+          "bibliography": "",
+          "notes": "EI2: \"S̲h̲ihāb al-Dīn Abu ’l-Faḍl Aḥmad b. Nūr al-Dīn ʿAlī b. Muḥammad , Egyptian ḥadīt̲h̲ scholar, judge, and historian (773-852/1372-1449), whose life work constitutes the final summation of the science of ḥadīt̲h̲ and makes him one of the greatest and, at the same time, most typical representatives of Muslim religious scholarship. He himself did not know the origin of his family name Ibn Ḥad̲j̲ar.\": http://dx.doi.org/10.1163/1573-3912_islam_SIM_3178",
+          "date": 852,
+          "date_AH": 852,
+          "date_CE": 1448,
+          "date_CE_end": 1449,
+          "date_str": "0852",
+          "dates": [
+            {
+              "id": 987,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0852",
+              "year": 852,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1448-03-16",
+              "ce_end": "1449-03-04",
+              "source": "URI",
+              "confidence": null
+            },
+            {
+              "id": 988,
+              "date_type": "birth",
+              "calendar": "AH",
+              "date_str": "0773-XXX-XX",
+              "year": 773,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1371-07-23",
+              "ce_end": "1372-07-10",
+              "source": "YML",
+              "confidence": null
+            },
+            {
+              "id": 989,
+              "date_type": "death",
+              "calendar": "AH",
+              "date_str": "0852-XXX-XX",
+              "year": 852,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1448-03-16",
+              "ce_end": "1449-03-04",
+              "source": "YML",
+              "confidence": null
+            }
+          ],
+          "author_ar": "شهاب الدين أبو الفضل أحمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+          "author_lat": "Šihāb al-dīn Abū al-faḍl Aḥmad b. ʿAlī b. Muḥammad b. ḥaǧar al-ʿAsqalānī, al-Šāfiʿī, Šihāb al-Dīn Abū al-Faḍl Aḥmad b. ʿAlī b. Muḥammad b. Ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+          "author_ar_prefered": "ابن حجر العسقلاني",
+          "author_lat_prefered": "Ibn ḥaǧar al-ʿAsqalānī, Ibn Ḥaǧar al-ʿAsqalānī",
+          "name_elements": [
+            {
+              "shuhra": "Ibn ḥaǧar al-ʿAsqalānī, Ibn Ḥaǧar al-ʿAsqalānī",
+              "ism": "Aḥmad",
+              "nasab": "b. ʿAlī b. Muḥammad b. ḥaǧar, b. ʿAlī b. Muḥammad b. Ḥaǧar",
+              "kunya": "Abū al-faḍl, Abū al-Faḍl",
+              "laqab": "Šihāb al-dīn, Šihāb al-Dīn",
+              "nisba": "al-ʿAsqalānī, al-Šāfiʿī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "ابن حجر العسقلاني",
+              "ism": "أحمد",
+              "nasab": "بن علي بن محمد بن حجر",
+              "kunya": "أبو الفضل",
+              "laqab": "شهاب الدين",
+              "nisba": "العسقلاني، الشافعي",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "Šihāb al-dīn Abū al-faḍl Aḥmad b. ʿAlī b. Muḥammad b. ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+              "normalized_name": "Shihab al-din Abu al-fadl Ahmad b. Ali b. Muhammad b. hajar al-Asqalani, al-Shafii",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "شهاب الدين أبو الفضل أحمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+              "normalized_name": "شهاب الدين ابو الفضل احمد بن علي بن محمد بن حجر العسقلاني، الشافعي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "Šihāb al-Dīn Abū al-Faḍl Aḥmad b. ʿAlī b. Muḥammad b. Ḥaǧar al-ʿAsqalānī, al-Šāfiʿī",
+              "normalized_name": "Shihab al-Din Abu al-Fadl Ahmad b. Ali b. Muhammad b. Hajar al-Asqalani, al-Shafii",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "al-Jarh wa-l-Ta'dil": {
+    "versions_found": [
+      "0327IbnAbiHatimRazi.JarhWaTacdil.JK000517-ara1",
+      "0327IbnAbiHatimRazi.JarhWaTacdil.Shamela0002170-ara1",
+      "0327IbnAbiHatimRazi.JarhWaTacdil.Shia003082Vols-ara1",
+      "0656IbnCabdQawiMundhiri.JawabFiJarhWaTacdil.Shamela0009863-ara1",
+      "0656IbnCabdQawiMundhiri.RisalaFiJarhWaTacdil.JK000690-ara1"
+    ],
+    "api_text": {
+      "text_uri": "0327IbnAbiHatimRazi.JarhWaTacdil",
+      "tags": "JK@التراجم العامة :: JK@كتب التراجم العامة :: JK@كتب الحديث النبوي الشريف وتراجم الرواة :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 2012,
+          "version_code": "JK000517",
+          "version_uri": "0327IbnAbiHatimRazi.JarhWaTacdil.JK000517-ara1",
+          "edition": {
+            "id": 1448,
+            "editor": "",
+            "edition_place": "بيروت",
+            "publisher": "دار إحياء التراث العربي",
+            "edition_date": "",
+            "ed_info": "بيروت :: 1271 - 1952 :: دار إحياء التراث العربي",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2013,
+          "version_code": "Shamela0002170",
+          "version_uri": "0327IbnAbiHatimRazi.JarhWaTacdil.Shamela0002170-ara1",
+          "edition": {
+            "id": 1449,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "طبعة مجلس دائرة المعارف العثمانية - بحيدر آباد الدكن - الهند",
+            "edition_date": "",
+            "ed_info": "طبعة مجلس دائرة المعارف العثمانية - بحيدر آباد الدكن - الهند",
+            "pdf_url": "https://archive.org/details/waq1547",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2014,
+          "version_code": "Shia003082Vols",
+          "version_uri": "0327IbnAbiHatimRazi.JarhWaTacdil.Shia003082Vols-ara1",
+          "edition": {
+            "id": 1450,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "1371 - 1952 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "الجرح والتعديل",
+      "titles_lat": "Jarh wa-Tadil :: Jarh wa-Taʿdil",
+      "title_ar_prefered": "الجرح والتعديل",
+      "title_lat_prefered": "Jarh wa-Taʿdil",
+      "titles": [
+        {
+          "title": "الجرح والتعديل",
+          "normalized_title": "الجرح والتعديل",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "Jarh wa-Tadil",
+          "normalized_title": "Jarh wa-Tadil",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Jarh wa-Taʿdil",
+          "normalized_title": "Jarh wa-Tadil",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        }
+      ],
+      "related_texts": [],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 474,
+          "author_uri": "0327IbnAbiHatimRazi",
+          "tags": "",
+          "bibliography": "",
+          "notes": "",
+          "date": 327,
+          "date_AH": 327,
+          "date_CE": 938,
+          "date_CE_end": 939,
+          "date_str": "0327",
+          "dates": [
+            {
+              "id": 294,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0327",
+              "year": 327,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "0938-11-03",
+              "ce_end": "0939-10-22",
+              "source": "URI",
+              "confidence": null
+            }
+          ],
+          "author_ar": "",
+          "author_lat": "",
+          "author_ar_prefered": "أبو محمد عبد الرحمن بن محمد بن إدريس بن المنذر التميمي، الحنظلي، الرازي ابن أبي حاتم (المتوفى: 327هـ), ابن أبي حاتم الرازي",
+          "author_lat_prefered": "Ibn Abi Hatim Razi, Ibn Abī Ḥātim al-Rāzī",
+          "name_elements": [
+            {
+              "shuhra": "Ibn Abī Ḥātim al-Rāzī",
+              "ism": "",
+              "nasab": "",
+              "kunya": "",
+              "laqab": "",
+              "nisba": "",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "ابن أبي حاتم الرازي",
+              "ism": "",
+              "nasab": "",
+              "kunya": "",
+              "laqab": "",
+              "nisba": "",
+              "language": "AR"
+            }
+          ],
+          "full_names": [],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "al-Thiqat": {
+    "versions_found": [
+      "0249IbnBarqiMuhammad.TamyizThiqat.ShamAY0034628-ara1",
+      "0261AbuHasanCijli.MacrifatThiqat.JK000497-ara1",
+      "0261AbuHasanCijli.MacrifatThiqat.Shamela0005825-ara1",
+      "0261AbuHasanCijli.MacrifatThiqat.Shamela0009170-ara1",
+      "0261AbuHasanCijli.MacrifatThiqat.Shia003072Vols-ara1"
+    ],
+    "api_text": {
+      "text_uri": "0249IbnBarqiMuhammad.TamyizThiqat",
+      "tags": "ShamAY@التراجم والطبقات",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 11713,
+          "version_code": "ShamAY0034628",
+          "version_uri": "0249IbnBarqiMuhammad.TamyizThiqat.ShamAY0034628-ara1",
+          "edition": {
+            "id": 8491,
+            "editor": "الدكتور عامر حسن صبري التميمي",
+            "edition_place": "",
+            "publisher": "دار البشائر الإسلامية، ضمن سلسلة لقاء العشر الأواخر (147)",
+            "edition_date": "",
+            "ed_info": "الدكتور عامر حسن صبري التميمي :: الأولى 1431 ه - 2010 م :: دار البشائر الإسلامية، ضمن سلسلة لقاء العشر الأواخر (147)",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "تمييز ثقات المحدثين وضعفائهم وأسمائهم وكناهم لابن البرقي :: تمييز ثقات المحدثين وضعفائهم وأسمائهم وكناهم",
+      "titles_lat": "Tamyiz Thiqat",
+      "title_ar_prefered": "تمييز ثقات المحدثين وضعفائهم وأسمائهم وكناهم لابن البرقي",
+      "title_lat_prefered": "Tamyiz Thiqat",
+      "titles": [
+        {
+          "title": "تمييز ثقات المحدثين وضعفائهم وأسمائهم وكناهم لابن البرقي",
+          "normalized_title": "تمييز ثقات المحدثين وضعفاءهم واسماءهم وكناهم لابن البرقي",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "تمييز ثقات المحدثين وضعفائهم وأسمائهم وكناهم",
+          "normalized_title": "تمييز ثقات المحدثين وضعفاءهم واسماءهم وكناهم",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Tamyiz Thiqat",
+          "normalized_title": "Tamyiz Thiqat",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        }
+      ],
+      "related_texts": [],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 3037,
+          "author_uri": "0249IbnBarqiMuhammad",
+          "tags": "",
+          "bibliography": "",
+          "notes": "",
+          "date": 249,
+          "date_AH": 249,
+          "date_CE": 863,
+          "date_CE_end": 864,
+          "date_str": "0249",
+          "dates": [
+            {
+              "id": 170,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0249",
+              "year": 249,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "0863-02-28",
+              "ce_end": "0864-02-16",
+              "source": "URI",
+              "confidence": null
+            }
+          ],
+          "author_ar": "",
+          "author_lat": "",
+          "author_ar_prefered": "أبو عبد الله محمد بن عبد الله بن عبد الرحيم المصري",
+          "author_lat_prefered": "Ibn Barqi Muhammad",
+          "name_elements": [],
+          "full_names": [],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "al-Kamil fi Du'afa": {
+    "versions_found": [
+      "0365IbnCadiJurjani.KamilFiDucafa.JK000519-ara2",
+      "0365IbnCadiJurjani.KamilFiDucafa.JK001069-ara3",
+      "0365IbnCadiJurjani.KamilFiDucafa.ShamAY0034613-ara1",
+      "0365IbnCadiJurjani.KamilFiDucafa.ShamAY0034661-ara1",
+      "0365IbnCadiJurjani.KamilFiDucafa.Shamela0005827-ara3"
+    ],
+    "api_text": {
+      "text_uri": "0365IbnCadiJurjani.KamilFiDucafa",
+      "tags": "JK@كتب الحديث النبوي الشريف وتراجم الرواة :: JK@كتب الضعفاء :: ShamAY@التراجم والطبقات :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 2490,
+          "version_code": "JK000519",
+          "version_uri": "0365IbnCadiJurjani.KamilFiDucafa.JK000519-ara2",
+          "edition": {
+            "id": 1769,
+            "editor": "يحيى مختار غزاوي",
+            "edition_place": "بيروت",
+            "publisher": "دار الفكر",
+            "edition_date": "",
+            "ed_info": "يحيى مختار غزاوي :: بيروت :: 1409 - 1988 :: دار الفكر",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2491,
+          "version_code": "JK001069",
+          "version_uri": "0365IbnCadiJurjani.KamilFiDucafa.JK001069-ara3",
+          "edition": {
+            "id": 1770,
+            "editor": "أبو الفضل عبد المحسن الحسيني",
+            "edition_place": "القاهرة - مصر",
+            "publisher": "مكتبة ابن تيمية",
+            "edition_date": "",
+            "ed_info": "أبو الفضل عبد المحسن الحسيني :: القاهرة - مصر :: 1413هـ - 1993م :: مكتبة ابن تيمية",
+            "pdf_url": "https://ia800300.us.archive.org/5/items/waq9880/9880.pdf",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2492,
+          "version_code": "ShamAY0034613",
+          "version_uri": "0365IbnCadiJurjani.KamilFiDucafa.ShamAY0034613-ara1",
+          "edition": {
+            "id": 1771,
+            "editor": "يحيى مختار غزاوي",
+            "edition_place": "",
+            "publisher": "دار الفكر - بيروت",
+            "edition_date": "",
+            "ed_info": "يحيى مختار غزاوي :: دار الفكر - بيروت",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2493,
+          "version_code": "ShamAY0034661",
+          "version_uri": "0365IbnCadiJurjani.KamilFiDucafa.ShamAY0034661-ara1",
+          "edition": {
+            "id": 1772,
+            "editor": "مازن محمد السرساوي",
+            "edition_place": "",
+            "publisher": "مكتبة الرشد - الرياض",
+            "edition_date": "",
+            "ed_info": "مازن محمد السرساوي :: الأولى، 1434 ه - 2013 ه :: مكتبة الرشد - الرياض",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2494,
+          "version_code": "Shamela0005827",
+          "version_uri": "0365IbnCadiJurjani.KamilFiDucafa.Shamela0005827-ara3",
+          "edition": {
+            "id": 1773,
+            "editor": "أبو الفضل عبد المحسن الحسيني",
+            "edition_place": "",
+            "publisher": "مكتبة ابن تيمية - القاهرة - مصر",
+            "edition_date": "",
+            "ed_info": "أبو الفضل عبد المحسن الحسيني :: مكتبة ابن تيمية - القاهرة - مصر",
+            "pdf_url": "https://ia800300.us.archive.org/5/items/waq9880/9880.pdf",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2495,
+          "version_code": "Shamela0012579",
+          "version_uri": "0365IbnCadiJurjani.KamilFiDucafa.Shamela0012579-ara1",
+          "edition": {
+            "id": 1774,
+            "editor": "عادل أحمد عبد الموجود-علي محمد معوض :: عبد الفتاح أبو سنة",
+            "edition_place": "",
+            "publisher": "الكتب العلمية - بيروت-لبنان",
+            "edition_date": "",
+            "ed_info": "عادل أحمد عبد الموجود-علي محمد معوض :: عبد الفتاح أبو سنة :: الكتب العلمية - بيروت-لبنان",
+            "pdf_url": "https://perpustakaanislamdigital.com/index.php/fp/kitab/523,https://perpustakaanislamdigital.com//pdf/rj_pyl_4.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_5.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_6.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_7.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_8.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_9.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_10.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_11.pdf,https://perpustakaanislamdigital.com//pdf/rj_pyl_12.pdf",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 2496,
+          "version_code": "Shia003105Vols",
+          "version_uri": "0365IbnCadiJurjani.KamilFiDucafa.Shia003105Vols-ara2",
+          "edition": {
+            "id": 1775,
+            "editor": "قراءة وتدقيق : يحيى مختار غزاوي",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "قراءة وتدقيق : يحيى مختار غزاوي :: محرم 1409 - 1988 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "الكامل في معرفت ضعفاء المحدثين وعلل الحديث :: الكامل :: الكامل في ضعفاء الرجال :: التراجم الساقطة من الكامل في معرفة ضعفاء المحدثين وعلل الحديث :: التراجم الساقطة من الكامل :: الكامل في ضعفاء الرجال - الفكر :: الكامل في ضعفاء الرجال لابن عدي - الرشد",
+      "titles_lat": "al-Kāmil fī maʿrifat ḍuʿafāʾ al-muḥaddiṯīn wa-ʿilal al-ḥadīṯ :: al-Kāmil :: al-Kāmil fī ḍuʿafāʾ al-rijāl :: al-Kamil fi duafa al-rijal :: Kamil Fi Duafa :: al-Kamil :: Kamil Fi Duʿafa :: al-Kamil fi marifat duafa al-muhaddithin wa-ilal al-hadith",
+      "title_ar_prefered": "الكامل في معرفت ضعفاء المحدثين وعلل الحديث",
+      "title_lat_prefered": "al-Kāmil fī maʿrifat ḍuʿafāʾ al-muḥaddiṯīn wa-ʿilal al-ḥadīṯ",
+      "titles": [
+        {
+          "title": "الكامل في معرفت ضعفاء المحدثين وعلل الحديث",
+          "normalized_title": "الكامل في معرفت ضعفاء المحدثين وعلل الحديث",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "الكامل",
+          "normalized_title": "الكامل",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "الكامل في ضعفاء الرجال",
+          "normalized_title": "الكامل في ضعفاء الرجال",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "التراجم الساقطة من الكامل في معرفة ضعفاء المحدثين وعلل الحديث",
+          "normalized_title": "التراجم الساقطة من الكامل في معرفة ضعفاء المحدثين وعلل الحديث",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "التراجم الساقطة من الكامل",
+          "normalized_title": "التراجم الساقطة من الكامل",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "الكامل في ضعفاء الرجال - الفكر",
+          "normalized_title": "الكامل في ضعفاء الرجال - الفكر",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "الكامل في ضعفاء الرجال لابن عدي - الرشد",
+          "normalized_title": "الكامل في ضعفاء الرجال لابن عدي - الرشد",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "al-Kāmil fī maʿrifat ḍuʿafāʾ al-muḥaddiṯīn wa-ʿilal al-ḥadīṯ",
+          "normalized_title": "al-Kamil fi marifat duafa al-muhaddithin wa-ilal al-hadith",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "al-Kāmil",
+          "normalized_title": "al-Kamil",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "al-Kāmil fī ḍuʿafāʾ al-rijāl",
+          "normalized_title": "al-Kamil fi duafa al-rijal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "al-Kamil fi duafa al-rijal",
+          "normalized_title": "al-Kamil fi duafa al-rijal",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Kamil Fi Duafa",
+          "normalized_title": "Kamil Fi Duafa",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "al-Kamil",
+          "normalized_title": "al-Kamil",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Kamil Fi Duʿafa",
+          "normalized_title": "Kamil Fi Duafa",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "al-Kamil fi marifat duafa al-muhaddithin wa-ilal al-hadith",
+          "normalized_title": "al-Kamil fi marifat duafa al-muhaddithin wa-ilal al-hadith",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        }
+      ],
+      "related_texts": [],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 615,
+          "author_uri": "0365IbnCadiJurjani",
+          "tags": "",
+          "bibliography": "",
+          "notes": "",
+          "date": 365,
+          "date_AH": 365,
+          "date_CE": 975,
+          "date_CE_end": 976,
+          "date_str": "0365",
+          "dates": [
+            {
+              "id": 345,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0365",
+              "year": 365,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "0975-09-15",
+              "ce_end": "0976-09-03",
+              "source": "URI",
+              "confidence": null
+            },
+            {
+              "id": 346,
+              "date_type": "birth",
+              "calendar": "AH",
+              "date_str": "0277-XXX-XX",
+              "year": 277,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "0890-04-29",
+              "ce_end": "0891-04-18",
+              "source": "YML",
+              "confidence": null
+            },
+            {
+              "id": 347,
+              "date_type": "death",
+              "calendar": "AH",
+              "date_str": "0365-XXX-XX",
+              "year": 365,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "0975-09-15",
+              "ce_end": "0976-09-03",
+              "source": "YML",
+              "confidence": null
+            }
+          ],
+          "author_ar": "أبو أحمد عبد الله بن عدي بن عبد الله بن محمد بن المبارك الجرجاني",
+          "author_lat": "Abū Aḥmad ʿAbd Allāh b. ʿAdī b. ʿAbd Allāh b. Muḥammad b. al-Mubārak al-Jurjānī",
+          "author_ar_prefered": "ابن عدي، ابن القطان",
+          "author_lat_prefered": "Ibn ʿAdī, Ibn al-Qaṭṭān",
+          "name_elements": [
+            {
+              "shuhra": "Ibn ʿAdī, Ibn al-Qaṭṭān",
+              "ism": "ʿAbd Allāh",
+              "nasab": "b. ʿAdī b. ʿAbd Allāh b. Muḥammad b. al-Mubārak",
+              "kunya": "Abū Aḥmad",
+              "laqab": "",
+              "nisba": "al-Jurjānī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "ابن عدي، ابن القطان",
+              "ism": "عبد الله",
+              "nasab": "بن عدي بن عبد الله بن محمد بن المبارك",
+              "kunya": "أبو أحمد",
+              "laqab": "",
+              "nisba": "الجرجاني",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "Abū Aḥmad ʿAbd Allāh b. ʿAdī b. ʿAbd Allāh b. Muḥammad b. al-Mubārak al-Jurjānī",
+              "normalized_name": "Abu Ahmad Abd Allah b. Adi b. Abd Allah b. Muhammad b. al-Mubarak al-Jurjani",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "أبو أحمد عبد الله بن عدي بن عبد الله بن محمد بن المبارك الجرجاني",
+              "normalized_name": "ابو احمد عبد الله بن عدي بن عبد الله بن محمد بن المبارك الجرجاني",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "Siyar A'lam al-Nubala": {
+    "versions_found": [
+      "0748Dhahabi.SiyarAclamNubala.JK000151-ara1",
+      "0748Dhahabi.SiyarAclamNubala.Sham30K0010906-ara1",
+      "0748Dhahabi.SiyarAclamNubala.Sham30K0022669-ara2",
+      "0748Dhahabi.SiyarAclamNubala.Sham30K0034515-ara1",
+      "0748Dhahabi.SiyarAclamNubala.Sham30K0034996-ara1"
+    ],
+    "api_text": {
+      "text_uri": "0748Dhahabi.SiyarAclamNubala",
+      "tags": "JK@الطبقات والتراجم :: JK@الطبقات والوفيات :: JK@تراجم الفقهاء :: JK@كتب التاريخ :: JK@كتب الثقات :: Sham@التراجم والطبقات :: Sham@146 :: Sham@تراجم عامة :: Sham@15 :: Sham@الطبقات والوفيات :: Sham@274 :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 6727,
+          "version_code": "JK000151",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.JK000151-ara1",
+          "edition": {
+            "id": 4965,
+            "editor": "شعيب الأرناؤوط , محمد نعيم العرقسوسي",
+            "edition_place": "بيروت",
+            "publisher": "مؤسسة الرسالة",
+            "edition_date": "",
+            "ed_info": "شعيب الأرناؤوط , محمد نعيم العرقسوسي :: بيروت :: 1413 :: مؤسسة الرسالة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6728,
+          "version_code": "Sham30K0010906",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Sham30K0010906-ara1",
+          "edition": {
+            "id": 4966,
+            "editor": "مجموعة من المحققين بإشراف الشيخ شعيب الأرناؤوط",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة",
+            "edition_date": "",
+            "ed_info": "مجموعة من المحققين بإشراف الشيخ شعيب الأرناؤوط :: الثالثة ، 1405 ه / 1985 م :: مؤسسة الرسالة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6729,
+          "version_code": "Sham30K0022669",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Sham30K0022669-ara2",
+          "edition": {
+            "id": 4967,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "دار الحديث- القاهرة",
+            "edition_date": "",
+            "ed_info": "1427ه-2006م :: دار الحديث- القاهرة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6730,
+          "version_code": "Sham30K0034515",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Sham30K0034515-ara1",
+          "edition": {
+            "id": 4968,
+            "editor": "مجموعة محققين بإشراف شعيب الأرناؤوط",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة",
+            "edition_date": "",
+            "ed_info": "مجموعة محققين بإشراف شعيب الأرناؤوط :: مؤسسة الرسالة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6731,
+          "version_code": "Sham30K0034996",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Sham30K0034996-ara1",
+          "edition": {
+            "id": 4968,
+            "editor": "مجموعة محققين بإشراف شعيب الأرناؤوط",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة",
+            "edition_date": "",
+            "ed_info": "مجموعة محققين بإشراف شعيب الأرناؤوط :: مؤسسة الرسالة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6732,
+          "version_code": "Sham30K0046068",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Sham30K0046068-ara1",
+          "edition": null,
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6733,
+          "version_code": "Shamela0010906",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Shamela0010906-ara1",
+          "edition": {
+            "id": 4969,
+            "editor": "مجموعة من المحققين بإشراف الشيخ شعيب الأرناؤوط",
+            "edition_place": "",
+            "publisher": "مؤسسة الرسالة",
+            "edition_date": "",
+            "ed_info": "مجموعة من المحققين بإشراف الشيخ شعيب الأرناؤوط :: مؤسسة الرسالة",
+            "pdf_url": "https://archive.org/details/sanmfkod",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6734,
+          "version_code": "Shamela0022669",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Shamela0022669-ara2",
+          "edition": {
+            "id": 4970,
+            "editor": "",
+            "edition_place": "",
+            "publisher": "دار الحديث- القاهرة",
+            "edition_date": "",
+            "ed_info": "دار الحديث- القاهرة",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 6735,
+          "version_code": "Shia003283Vols",
+          "version_uri": "0748Dhahabi.SiyarAclamNubala.Shia003283Vols-ara1",
+          "edition": {
+            "id": 4971,
+            "editor": "إشراف وتخريج : شعيب الأرنؤوط / تحقيق : حسين الأسد",
+            "edition_place": "",
+            "publisher": "",
+            "edition_date": "",
+            "ed_info": "إشراف وتخريج : شعيب الأرنؤوط / تحقيق : حسين الأسد :: 1413 - 1993 م",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "سير أعلام النبلاء :: سير أعلام النبلاء ط الرسالة :: سير اعلام النبلاء ط الرساله :: سير أعلام النبلاء ط الحديث :: سير اعلام النبلاء ط الحديث :: سير أعلام النبلاء - مؤسسة الرسالة - موافق ضمنا :: سير أعلام النبلاء - مؤسسة الرسالة :: سير اعلام النبلاء مؤسسه الرساله موافق ضمنا :: سير اعلام النبلاء مؤسسه الرساله :: سير اعلام النبلاء",
+      "titles_lat": "Siyar alam al-nubala :: Siyar Aʿlam Nubala :: Siyar Alam Nubala :: Siyar aʿlām al-nubalāʾ",
+      "title_ar_prefered": "سير أعلام النبلاء",
+      "title_lat_prefered": "Siyar aʿlām al-nubalāʾ",
+      "titles": [
+        {
+          "title": "سير أعلام النبلاء",
+          "normalized_title": "سير اعلام النبلاء",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "سير أعلام النبلاء ط الرسالة",
+          "normalized_title": "سير اعلام النبلاء ط الرسالة",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير اعلام النبلاء ط الرساله",
+          "normalized_title": "سير اعلام النبلاء ط الرساله",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير أعلام النبلاء ط الحديث",
+          "normalized_title": "سير اعلام النبلاء ط الحديث",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير اعلام النبلاء ط الحديث",
+          "normalized_title": "سير اعلام النبلاء ط الحديث",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير أعلام النبلاء - مؤسسة الرسالة - موافق ضمنا",
+          "normalized_title": "سير اعلام النبلاء - مءسسة الرسالة - موافق ضمنا",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير أعلام النبلاء - مؤسسة الرسالة",
+          "normalized_title": "سير اعلام النبلاء - مءسسة الرسالة",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير اعلام النبلاء مؤسسه الرساله موافق ضمنا",
+          "normalized_title": "سير اعلام النبلاء مءسسه الرساله موافق ضمنا",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير اعلام النبلاء مؤسسه الرساله",
+          "normalized_title": "سير اعلام النبلاء مءسسه الرساله",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "سير اعلام النبلاء",
+          "normalized_title": "سير اعلام النبلاء",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Siyar alam al-nubala",
+          "normalized_title": "Siyar alam al-nubala",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Siyar Aʿlam Nubala",
+          "normalized_title": "Siyar Alam Nubala",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Siyar Alam Nubala",
+          "normalized_title": "Siyar Alam Nubala",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Siyar aʿlām al-nubalāʾ",
+          "normalized_title": "Siyar alam al-nubala",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        }
+      ],
+      "related_texts": [
+        {
+          "relation_type_code": "CONT",
+          "relation_subtype_code": "dhayl",
+          "authority": "OpenITI metadata",
+          "confidence": null,
+          "relation_type_name": "has continuation (dhayl) ",
+          "related_text_uri": "0832TaqiFasi.Tacrif"
+        }
+      ],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 1674,
+          "author_uri": "0748Dhahabi",
+          "tags": "",
+          "bibliography": "http://dx.doi.org/10.1163/1573-3912_islam_COM_0159",
+          "notes": "(From EI2) al-Ḏh̲ahabī, S̲h̲ams al-Dīn Abū ʿAbd Allāh Muḥammad b. ʿUt̲h̲mān b. Ḳāymāẓ b. ʿAbd Allāh al-Turkumānī al-Fāriḳī al-Dimas̲h̲ḳī al-S̲h̲āfiʿī, an Arab historian and theologian, was born at Damascus or at Mayyāfariḳīn on 1 or 3 Rabīʿ II (according to al-Kutubī, in Rabīʿ I) 673/5 or 7 October 1274, and died at Damascus, according to al-Subkī and al-Suyūṭī, in the night of Sunday- Monday on 3 D̲h̲u ’l-Ḳaʿda 748/4 February 1348, or, according to Aḥmad b. ʿIyās, in 753/1352-3. He was buried at the Bāb al-Ṣag̲h̲īr.",
+          "date": 748,
+          "date_AH": 748,
+          "date_CE": 1347,
+          "date_CE_end": 1348,
+          "date_str": "0748",
+          "dates": [
+            {
+              "id": 877,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0748",
+              "year": 748,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "1347-04-21",
+              "ce_end": "1348-04-08",
+              "source": "URI",
+              "confidence": null
+            },
+            {
+              "id": 878,
+              "date_type": "birth",
+              "calendar": "AH",
+              "date_str": "673-RA2-01",
+              "year": 673,
+              "month": 4,
+              "day": 1,
+              "precision": "day",
+              "ce_start": "1274-10-11",
+              "ce_end": "1274-10-11",
+              "source": "YML",
+              "confidence": null
+            },
+            {
+              "id": 879,
+              "date_type": "death",
+              "calendar": "AH",
+              "date_str": "748-DHQ-03",
+              "year": 748,
+              "month": 11,
+              "day": 3,
+              "precision": "day",
+              "ce_start": "1348-02-12",
+              "ce_end": "1348-02-12",
+              "source": "YML",
+              "confidence": null
+            }
+          ],
+          "author_ar": "شمس الدين أبو عبد الله محمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي, شمس الدين أبو عبد الله محمد بن أحمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+          "author_lat": "Šams al-dīn Abū ʿAbd Allãh Muḥammad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī, Šams al-dīn Abū ʿAbd Allãh Muḥammad b. Aḥmad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+          "author_ar_prefered": "الذهبي",
+          "author_lat_prefered": "al-Ḏahabī",
+          "name_elements": [
+            {
+              "shuhra": "al-Ḏahabī",
+              "ism": "Muḥammad",
+              "nasab": "b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh, b. Aḥmad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh",
+              "kunya": "Abū ʿAbd Allãh",
+              "laqab": "Šams al-dīn",
+              "nisba": "al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "الذهبي",
+              "ism": "محمد",
+              "nasab": "بن عثمان بن قايماظ بن عبد الله, بن أحمد بن عثمان بن قايماظ بن عبد الله",
+              "kunya": "أبو عبد الله",
+              "laqab": "شمس الدين",
+              "nisba": "التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "Šams al-dīn Abū ʿAbd Allãh Muḥammad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+              "normalized_name": "Shams al-din Abu Abd Allah Muhammad b. Uthman b. Qaymaz b. Abd Allah al-Turkumani, al-Fariqi, al-Dimashqi, al-Shafii, al-Muarrikh, al-Hafiz, al-Dhahabi",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "شمس الدين أبو عبد الله محمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+              "normalized_name": "شمس الدين ابو عبد الله محمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المءرخ، الحافظ، الذهبي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "Šams al-dīn Abū ʿAbd Allãh Muḥammad b. Aḥmad b. ʿUṯmān b. Qāymāẓ b. ʿAbd Allãh al-Turkumānī, al-Fāriqī, al-Dimašqī, al-Šāfiʿī, al-Muʾarriḫ, al-Ḥāfiẓ, al-Ḏahabī",
+              "normalized_name": "Shams al-din Abu Abd Allah Muhammad b. Ahmad b. Uthman b. Qaymaz b. Abd Allah al-Turkumani, al-Fariqi, al-Dimashqi, al-Shafii, al-Muarrikh, al-Hafiz, al-Dhahabi",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "شمس الدين أبو عبد الله محمد بن أحمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المؤرخ، الحافظ، الذهبي",
+              "normalized_name": "شمس الدين ابو عبد الله محمد بن احمد بن عثمان بن قايماظ بن عبد الله التركماني، الفارقي، الدمشقي، الشافعي، المءرخ، الحافظ، الذهبي",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  },
+  "al-Tarikh al-Kabir": {
+    "versions_found": [
+      "0256Bukhari.TarikhKabir.JK000133-ara1",
+      "0256Bukhari.TarikhKabir.JK000518-ara1",
+      "0256Bukhari.TarikhKabir.Shamela0000956-ara1",
+      "0256Bukhari.TarikhKabir.Shamela0012823-ara1",
+      "0256Bukhari.TarikhKabir.Shia003062Vols-ara1"
+    ],
+    "api_text": {
+      "text_uri": "0256Bukhari.TarikhKabir",
+      "tags": "JK@التراجم العامة :: JK@كتب التراجم العامة :: JK@كتب الحديث النبوي الشريف وتراجم الرواة :: Shamela@التراجم والطبقات :: Shia@أهم مصادر رجال الحديث عند السنة",
+      "bibliography": "",
+      "versions": [
+        {
+          "id": 906,
+          "version_code": "JK000133",
+          "version_uri": "0256Bukhari.TarikhKabir.JK000133-ara1",
+          "edition": {
+            "id": 617,
+            "editor": "السيد هاشم الندوي",
+            "edition_place": "",
+            "publisher": "دار الفكر",
+            "edition_date": "",
+            "ed_info": "السيد هاشم الندوي :: دار الفكر",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 907,
+          "version_code": "JK000518",
+          "version_uri": "0256Bukhari.TarikhKabir.JK000518-ara1",
+          "edition": {
+            "id": 617,
+            "editor": "السيد هاشم الندوي",
+            "edition_place": "",
+            "publisher": "دار الفكر",
+            "edition_date": "",
+            "ed_info": "السيد هاشم الندوي :: دار الفكر",
+            "pdf_url": "",
+            "external_ids": []
+          },
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 908,
+          "version_code": "Shamela0000956",
+          "version_uri": "0256Bukhari.TarikhKabir.Shamela0000956-ara1",
+          "edition": null,
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 909,
+          "version_code": "Shamela0012823",
+          "version_uri": "0256Bukhari.TarikhKabir.Shamela0012823-ara1",
+          "edition": null,
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 910,
+          "version_code": "Shia003062Vols",
+          "version_uri": "0256Bukhari.TarikhKabir.Shia003062Vols-ara1",
+          "edition": null,
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        },
+        {
+          "id": 911,
+          "version_code": "Shia003071",
+          "version_uri": "0256Bukhari.TarikhKabir.Shia003071-ara1",
+          "edition": null,
+          "language": "ara",
+          "parts": [],
+          "part_of": null,
+          "releases": [
+            "2021.2.5",
+            "2022.1.6",
+            "2022.2.7",
+            "2023.1.8",
+            "2025.1.9"
+          ]
+        }
+      ],
+      "external_ids": [],
+      "titles_ar": "التاريخ الكبير :: الكنى :: كتاب الكنى جزء من التاريخ الكبير",
+      "titles_lat": "Tarikh Kabir",
+      "title_ar_prefered": "التاريخ الكبير",
+      "title_lat_prefered": "Tarikh Kabir",
+      "titles": [
+        {
+          "title": "التاريخ الكبير",
+          "normalized_title": "التاريخ الكبير",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": true,
+          "source": ""
+        },
+        {
+          "title": "الكنى",
+          "normalized_title": "الكني",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "كتاب الكنى جزء من التاريخ الكبير",
+          "normalized_title": "كتاب الكني جزء من التاريخ الكبير",
+          "title_type": "title",
+          "language": "ar",
+          "is_preferred": false,
+          "source": ""
+        },
+        {
+          "title": "Tarikh Kabir",
+          "normalized_title": "Tarikh Kabir",
+          "title_type": "title",
+          "language": "lat",
+          "is_preferred": true,
+          "source": ""
+        }
+      ],
+      "related_texts": [],
+      "related_persons": [],
+      "related_places": [],
+      "author": [
+        {
+          "id": 246,
+          "author_uri": "0256Bukhari",
+          "tags": "",
+          "bibliography": "",
+          "notes": "",
+          "date": 256,
+          "date_AH": 256,
+          "date_CE": 869,
+          "date_CE_end": 870,
+          "date_str": "0256",
+          "dates": [
+            {
+              "id": 178,
+              "date_type": "death_date",
+              "calendar": "AH",
+              "date_str": "0256",
+              "year": 256,
+              "month": null,
+              "day": null,
+              "precision": "year",
+              "ce_start": "0869-12-13",
+              "ce_end": "0870-12-02",
+              "source": "URI",
+              "confidence": null
+            }
+          ],
+          "author_ar": "أبو عبد الله محمد بن اسماعيل بن ابراهيم بن المغيرة الجعفي البخاري",
+          "author_lat": "abū ʿabd allāh muḥammad b. ismāʿīl b. ibrāhīm b. al-muġīrŧ al-ǧuʿfī al-buḫārī",
+          "author_ar_prefered": "البخاري",
+          "author_lat_prefered": "al-buḫārī",
+          "name_elements": [
+            {
+              "shuhra": "al-buḫārī",
+              "ism": "muḥammad",
+              "nasab": "b. ismāʿīl b. ibrāhīm b. al-muġīrŧ",
+              "kunya": "abū ʿabd allāh",
+              "laqab": "",
+              "nisba": "al-ǧuʿfī al-buḫārī",
+              "language": "LAT"
+            },
+            {
+              "shuhra": "البخاري",
+              "ism": "محمد",
+              "nasab": "بن اسماعيل بن ابراهيم بن المغيرة",
+              "kunya": "أبو عبد الله",
+              "laqab": "",
+              "nisba": "الجعفي البخاري",
+              "language": "AR"
+            }
+          ],
+          "full_names": [
+            {
+              "name": "abū ʿabd allāh muḥammad b. ismāʿīl b. ibrāhīm b. al-muġīrŧ al-ǧuʿfī al-buḫārī",
+              "normalized_name": "abu abd allah muhammad b. ismail b. ibrahim b. al-mughir al-jufi al-bukhari",
+              "name_type": "full_name",
+              "language": "lat",
+              "is_preferred": false,
+              "source": ""
+            },
+            {
+              "name": "أبو عبد الله محمد بن اسماعيل بن ابراهيم بن المغيرة الجعفي البخاري",
+              "normalized_name": "ابو عبد الله محمد بن اسماعيل بن ابراهيم بن المغيرة الجعفي البخاري",
+              "name_type": "full_name",
+              "language": "ar",
+              "is_preferred": false,
+              "source": ""
+            }
+          ],
+          "related_texts": [],
+          "related_persons": [],
+          "related_places": []
+        }
+      ]
+    }
+  }
+}

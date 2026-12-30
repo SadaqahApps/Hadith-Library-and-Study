@@ -1,0 +1,188 @@
+{
+  "meta": {
+    "type": "table",
+    "tbl": "meta",
+    "root": 2,
+    "sql": "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+  },
+  "sqlite_autoindex_meta_1": {
+    "type": "index",
+    "tbl": "meta",
+    "root": 3,
+    "sql": null
+  },
+  "books": {
+    "type": "table",
+    "tbl": "books",
+    "root": 4,
+    "sql": "CREATE TABLE books (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  author_no INTEGER NOT NULL,          -- author id in the alem/author numbering of the source\n  author_name TEXT NOT NULL,\n  author_death_year INTEGER,\n  city TEXT, dar TEXT, tabaa TEXT,     -- edition info\n  tasnif_no INTEGER NOT NULL,          -- book category (1=صحاح ومستخرجات ...)\n  tasnif TEXT NOT NULL,\n  hadith_qty INTEGER NOT NULL\n)"
+  },
+  "rawis": {
+    "type": "table",
+    "tbl": "rawis",
+    "root": 5,
+    "sql": "CREATE TABLE rawis (                   -- narrators\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  nickname TEXT NOT NULL,\n  rank_no INTEGER NOT NULL,\n  rank TEXT,                           -- ثقة / صدوق / ضعيف / صحابي ...\n  tabaka INTEGER NOT NULL,             -- generation layer\n  is_bukhari INTEGER NOT NULL,         -- narrated in Sahih al-Bukhari\n  is_muslim INTEGER NOT NULL,\n  has_ikhtilat INTEGER NOT NULL,\n  has_tadlis INTEGER NOT NULL,\n  riwaya_qty INTEGER NOT NULL,\n  birth_year INTEGER,                  -- parsed when unambiguous, else NULL\n  birth_year_raw TEXT,                 -- source string (may be a range like \"40 - 20\")\n  death_year INTEGER,\n  death_year_raw TEXT,\n  age_raw TEXT,\n  profession TEXT, nasab TEXT, iqama TEXT, death_place TEXT\n, is_stub INTEGER NOT NULL DEFAULT 0)"
+  },
+  "alems": {
+    "type": "table",
+    "tbl": "alems",
+    "root": 6,
+    "sql": "CREATE TABLE alems (                   -- hadith critics (أئمة الجرح والتعديل)\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  nickname TEXT,\n  shuhra TEXT NOT NULL,\n  laqab TEXT,\n  tabaka INTEGER NOT NULL,\n  death_year INTEGER NOT NULL,\n  rank_no INTEGER NOT NULL,\n  rank TEXT,\n  aqwal_qty INTEGER NOT NULL,\n  notes TEXT\n)"
+  },
+  "aqwal": {
+    "type": "table",
+    "tbl": "aqwal",
+    "root": 7,
+    "sql": "CREATE TABLE aqwal (                   -- jarh wa ta'dil statements: alem on rawi\n  id INTEGER PRIMARY KEY,\n  alem_id INTEGER NOT NULL REFERENCES alems(id),\n  rawi_id INTEGER NOT NULL REFERENCES rawis(id),\n  qawl TEXT NOT NULL\n)"
+  },
+  "meaning_groups": {
+    "type": "table",
+    "tbl": "meaning_groups",
+    "root": 8,
+    "sql": "CREATE TABLE meaning_groups (          -- one row = one hadith \"meaning\" (source: cat table)\n  id INTEGER PRIMARY KEY,\n  taraf_id INTEGER,                    -- representative taraf\n  is_qudsi INTEGER NOT NULL,\n  matn_no INTEGER NOT NULL,            -- overall hukm (0=صحيح 1=حسن 2=ضعيف 3=شديد الضعف ...)\n  sahaba_qty INTEGER NOT NULL,         -- distinct companions narrating this meaning (source-computed)\n  repeat_qty INTEGER NOT NULL,         -- total occurrences across books (source-computed)\n  nass TEXT NOT NULL                   -- normalized taraf text of the meaning\n)"
+  },
+  "tarafs": {
+    "type": "table",
+    "tbl": "tarafs",
+    "root": 9,
+    "sql": "CREATE TABLE tarafs (                  -- أطراف: canonical opening phrases\n  id INTEGER PRIMARY KEY,\n  nass TEXT NOT NULL,\n  matn_no INTEGER NOT NULL,\n  matn TEXT NOT NULL,                  -- hukm label\n  is_qudsi INTEGER NOT NULL,\n  group_id INTEGER                     -- REFERENCES meaning_groups(id); NULL if unlinked\n)"
+  },
+  "hadiths": {
+    "type": "table",
+    "tbl": "hadiths",
+    "root": 10,
+    "sql": "CREATE TABLE hadiths (\n  id INTEGER PRIMARY KEY,\n  book_id INTEGER NOT NULL REFERENCES books(id),\n  no_inbook INTEGER NOT NULL,\n  page_no INTEGER NOT NULL,\n  type_no INTEGER NOT NULL,            -- 0=قدسي 1=مرفوع 2=موقوف 3=مقطوع\n  type TEXT NOT NULL,\n  matn_no INTEGER NOT NULL,            -- hukm code\n  matn TEXT NOT NULL,                  -- hukm label (صحيح / حسن / ضعيف ...)\n  group_id INTEGER,                    -- meaning group; NULL for موقوف/مقطوع\n  takhrij INTEGER,                     -- narration-route cluster within the group\n  taraf_nass TEXT,                     -- missing for 3 source rows\n  nass TEXT NOT NULL,                  -- PLAIN text of the full hadith (sanad + matn)\n  matn_start INTEGER, matn_end INTEGER -- offsets of the matn (span.nass) in nass\n)"
+  },
+  "hadith_rawis": {
+    "type": "table",
+    "tbl": "hadith_rawis",
+    "root": 11,
+    "sql": "CREATE TABLE hadith_rawis (            -- inline narrator mentions, in text order\n  hadith_id INTEGER NOT NULL REFERENCES hadiths(id),\n  seq INTEGER NOT NULL,                -- 0-based order of appearance\n  rawi_id INTEGER,                     -- NULL = malformed source href that could not be\n                                       -- repaired from the sanad chain; a few ids also\n                                       -- have no rawis row (source quirk, kept as-is)\n  start INTEGER NOT NULL, end INTEGER NOT NULL,\n  PRIMARY KEY (hadith_id, seq)\n) WITHOUT ROWID"
+  },
+  "hadith_ayas": {
+    "type": "table",
+    "tbl": "hadith_ayas",
+    "root": 14,
+    "sql": "CREATE TABLE hadith_ayas (             -- Quran quotes inside the hadith text\n  hadith_id INTEGER NOT NULL REFERENCES hadiths(id),\n  seq INTEGER NOT NULL,\n  start INTEGER NOT NULL, end INTEGER NOT NULL,\n  PRIMARY KEY (hadith_id, seq)\n) WITHOUT ROWID"
+  },
+  "sanads": {
+    "type": "table",
+    "tbl": "sanads",
+    "root": 15,
+    "sql": "CREATE TABLE sanads (                  -- one isnad (chain) of one hadith\n  id INTEGER PRIMARY KEY,\n  hadith_id INTEGER NOT NULL REFERENCES hadiths(id),\n  matn_no INTEGER NOT NULL,\n  matn TEXT NOT NULL,                  -- hukm label for this chain\n  hukum TEXT NOT NULL,                 -- full hukm sentence on the isnad\n  group_id INTEGER,                    -- meaning group (= hadith's)\n  takhrij INTEGER,\n  max_rank INTEGER,                    -- weakest narrator's rank_no in the chain (from source)\n  length INTEGER                       -- chain length incl. author\n)"
+  },
+  "sanad_rawis": {
+    "type": "table",
+    "tbl": "sanad_rawis",
+    "root": 16,
+    "sql": "CREATE TABLE sanad_rawis (             -- the chain itself\n  sanad_id INTEGER NOT NULL REFERENCES sanads(id),\n  pos INTEGER NOT NULL,                -- 0 = book author, ascending toward the sahabi\n  rawi_id INTEGER NOT NULL REFERENCES rawis(id),\n  PRIMARY KEY (sanad_id, pos)\n) WITHOUT ROWID"
+  },
+  "topics": {
+    "type": "table",
+    "tbl": "topics",
+    "root": 17,
+    "sql": "CREATE TABLE topics (                  -- موضوعات tree (nested set + parent)\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  parent_id INTEGER,                   -- NULL for root\n  level INTEGER NOT NULL,\n  lft INTEGER NOT NULL, rgt INTEGER NOT NULL,\n  tree_id INTEGER NOT NULL,\n  group_id INTEGER                     -- leaf link to meaning_groups (source field: takhrij)\n)"
+  },
+  "idx_hadiths_book": {
+    "type": "index",
+    "tbl": "hadiths",
+    "root": 343363,
+    "sql": "CREATE INDEX idx_hadiths_book ON hadiths(book_id, no_inbook)"
+  },
+  "idx_hadiths_group": {
+    "type": "index",
+    "tbl": "hadiths",
+    "root": 345732,
+    "sql": "CREATE INDEX idx_hadiths_group ON hadiths(group_id)"
+  },
+  "idx_hadiths_takhrij": {
+    "type": "index",
+    "tbl": "hadiths",
+    "root": 347487,
+    "sql": "CREATE INDEX idx_hadiths_takhrij ON hadiths(takhrij)"
+  },
+  "idx_sanads_hadith": {
+    "type": "index",
+    "tbl": "sanads",
+    "root": 349444,
+    "sql": "CREATE INDEX idx_sanads_hadith ON sanads(hadith_id)"
+  },
+  "idx_sanads_group": {
+    "type": "index",
+    "tbl": "sanads",
+    "root": 351125,
+    "sql": "CREATE INDEX idx_sanads_group ON sanads(group_id)"
+  },
+  "idx_sanad_rawis_rawi": {
+    "type": "index",
+    "tbl": "sanad_rawis",
+    "root": 352651,
+    "sql": "CREATE INDEX idx_sanad_rawis_rawi ON sanad_rawis(rawi_id)"
+  },
+  "idx_hadith_rawis_rawi": {
+    "type": "index",
+    "tbl": "hadith_rawis",
+    "root": 366474,
+    "sql": "CREATE INDEX idx_hadith_rawis_rawi ON hadith_rawis(rawi_id)"
+  },
+  "idx_aqwal_rawi": {
+    "type": "index",
+    "tbl": "aqwal",
+    "root": 376876,
+    "sql": "CREATE INDEX idx_aqwal_rawi ON aqwal(rawi_id)"
+  },
+  "idx_aqwal_alem": {
+    "type": "index",
+    "tbl": "aqwal",
+    "root": 377223,
+    "sql": "CREATE INDEX idx_aqwal_alem ON aqwal(alem_id)"
+  },
+  "idx_tarafs_group": {
+    "type": "index",
+    "tbl": "tarafs",
+    "root": 377561,
+    "sql": "CREATE INDEX idx_tarafs_group ON tarafs(group_id)"
+  },
+  "idx_topics_parent": {
+    "type": "index",
+    "tbl": "topics",
+    "root": 377613,
+    "sql": "CREATE INDEX idx_topics_parent ON topics(parent_id)"
+  },
+  "idx_topics_group": {
+    "type": "index",
+    "tbl": "topics",
+    "root": 377759,
+    "sql": "CREATE INDEX idx_topics_group ON topics(group_id)"
+  },
+  "idx_topics_lft": {
+    "type": "index",
+    "tbl": "topics",
+    "root": 377889,
+    "sql": "CREATE INDEX idx_topics_lft ON topics(tree_id, lft)"
+  },
+  "idx_mg_taraf": {
+    "type": "index",
+    "tbl": "meaning_groups",
+    "root": 378053,
+    "sql": "CREATE INDEX idx_mg_taraf ON meaning_groups(taraf_id)"
+  },
+  "sqlite_stat1": {
+    "type": "table",
+    "tbl": "sqlite_stat1",
+    "root": 378105,
+    "sql": "CREATE TABLE sqlite_stat1(tbl,idx,stat)"
+  },
+  "group_embedding": {
+    "type": "table",
+    "tbl": "group_embedding",
+    "root": 378149,
+    "sql": "CREATE TABLE group_embedding (\n    group_id INTEGER NOT NULL,\n    model    TEXT NOT NULL,\n    dim      INTEGER NOT NULL,\n    vector   BLOB NOT NULL,          -- float32 array, little-endian\n    PRIMARY KEY (group_id, model, dim)\n  )"
+  },
+  "sqlite_autoindex_group_embedding_1": {
+    "type": "index",
+    "tbl": "group_embedding",
+    "root": 378150,
+    "sql": null
+  }
+}

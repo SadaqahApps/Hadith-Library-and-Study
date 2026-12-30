@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.local.model.LibraryProgressStats
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
+import com.sadaqahapps.hadithlibrary.ui.components.AcademicStudiesIcon
 import com.sadaqahapps.hadithlibrary.ui.components.BookmarkDuotoneIcon
 import com.sadaqahapps.hadithlibrary.ui.components.MemoriseMindIcon
 import com.sadaqahapps.hadithlibrary.ui.components.QuizRosetteIcon
@@ -183,6 +184,7 @@ private fun MetricRow(label: String, value: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreScreen(
+    onAdvancedStudiesClick: () -> Unit,
     onBookmarksClick: () -> Unit,
     onMemoriseClick: () -> Unit,
     onQuizClick: () -> Unit,
@@ -218,6 +220,22 @@ fun MoreScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = colors.cardIvory,
+                border = BorderStroke(1.2.dp, colors.cardBorderGold),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                MoreMenuRow(
+                    title = "Advanced Studies | الدراسات المتقدمة",
+                    subtitle = "Hadith KG databases, Sanad Explorer & Jarḥ wa Taʿdīl",
+                    testTag = "more_advanced_studies_row",
+                    onClick = onAdvancedStudiesClick
+                ) {
+                    AcademicStudiesIcon(size = 24.dp, tint = SadaqahColors.ForestGreen)
+                }
+            }
+
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = colors.cardIvory,

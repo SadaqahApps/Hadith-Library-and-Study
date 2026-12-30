@@ -1,0 +1,262 @@
+{
+  "aggregates": {
+    "movable_metal_type": {
+      "sample_count": 7,
+      "avg_char_raw_pct": 61.62,
+      "avg_char_normalized_pct": 65.88,
+      "avg_word_normalized_pct": 31.26
+    },
+    "lithograph_multi_column_with_marginalia": {
+      "sample_count": 1,
+      "avg_char_raw_pct": 48.84,
+      "avg_char_normalized_pct": 51.16,
+      "avg_word_normalized_pct": 38.46
+    },
+    "lithograph_with_interlinear_glosses": {
+      "sample_count": 1,
+      "avg_char_raw_pct": 28.7,
+      "avg_char_normalized_pct": 30.43,
+      "avg_word_normalized_pct": 4.76
+    },
+    "lithograph_single_column": {
+      "sample_count": 1,
+      "avg_char_raw_pct": 26.96,
+      "avg_char_normalized_pct": 31.3,
+      "avg_word_normalized_pct": 0.0
+    },
+    "movable_metal_type_critical_ed": {
+      "sample_count": 1,
+      "avg_char_raw_pct": 76.86,
+      "avg_char_normalized_pct": 80.35,
+      "avg_word_normalized_pct": 50.0
+    }
+  },
+  "samples": [
+    {
+      "sample_id": "T1_tahdhib_1907_v2_p264",
+      "work": "Tahdhib al-Tahdhib",
+      "edition": "1907 Hyderabad (AAlexandrina-144997)",
+      "print_type": "movable_metal_type",
+      "leaf": 783,
+      "printed_page": "Vol 2, p. 264",
+      "scan_file": "scans/tahdhib_v12_leaf783_jabir.jpg",
+      "ground_truth": "وعمر بن الخطاب ولم يدركهم وعن ثوبان وعمار بن ياسر وأبي هريرة وعثمان ابن أبي العاص ومعقل بن سنان ولم يسمع منهم وعن عثمان وعلي وأبي موسى",
+      "ocr_text": "ومر بنا خطاب وید رکې موعن لو بانوع)ار :نيا رواب ھر رة وعان‎ 1 ابن ابي الا صو ممق بن سنان ولمع منم وعن‌عڅان وع واو سی",
+      "error_notes": [
+        "letter drop (الخطاب -> ا طاب)",
+        "missing dots/broken chars",
+        "preserves 'ولم يدركهم' and 'ولم يسمع منهم' qualifiers partially"
+      ],
+      "gt_chars": 134,
+      "ocr_chars": 116,
+      "char_accuracy_raw_pct": 61.94,
+      "char_accuracy_normalized_pct": 67.16,
+      "word_accuracy_normalized_pct": 14.81
+    },
+    {
+      "sample_id": "T2_tahdhib_1907_v3_p479",
+      "work": "Tahdhib al-Tahdhib",
+      "edition": "1907 Hyderabad (AAlexandrina-144998)",
+      "print_type": "movable_metal_type",
+      "leaf": 482,
+      "printed_page": "Vol 3, p. 479 (entry 894)",
+      "scan_file": "scans/tahdhib_v34_leaf482_sad.jpg",
+      "ground_truth": "ع - سعد بن مالك بن سنان (٢) بن عبيد بن ثعلبة بن عبيد بن الأبجر وهو خدرة",
+      "ocr_text": "سعد وين مالك بن ستان(۲ )بن يبد بن ثملبة بن يدبن الاجر (AY وهوخد ر ة بن عوف بن المارث ین ۱ ",
+      "error_notes": [
+        "siglum artifact merged into بن (بن -> وين)",
+        "dot errors (سنان -> ستان, ثعلبة -> ثملبة)",
+        "broken letters (عبيد -> يبد/يد, الأبجر -> الاجر)"
+      ],
+      "gt_chars": 71,
+      "ocr_chars": 90,
+      "char_accuracy_raw_pct": 46.07,
+      "char_accuracy_normalized_pct": 47.19,
+      "word_accuracy_normalized_pct": 38.89
+    },
+    {
+      "sample_id": "T3_tahdhib_1907_v3_p481",
+      "work": "Tahdhib al-Tahdhib",
+      "edition": "1907 Hyderabad (AAlexandrina-144998)",
+      "print_type": "movable_metal_type",
+      "leaf": 484,
+      "printed_page": "Vol 3, p. 481 (end of 894)",
+      "scan_file": "scans/tahdhib_v34_leaf484_sad_end.jpg",
+      "ground_truth": "قال الواقدي وابن نمير وابن بكير مات سنة (٧٤) وقيل مات سنة ٦٤ وهو ابن (٧٤) سنة وفي ذلك نظر . قلت . وقال أبو الحسن المدائني مات سنة (٦٣) وقال العسكري مات سنة (٦٥)",
+      "ocr_text": "فال الراقدیواینء یر وان بکرمات NE‏ )وهو ابن( ۷٤‏ ) سنة ونيذ لك ثظر قلت وقال اوسن ن آذ انی مات سنةر ٦۳‏ )و قال | السکری مات سنةء ةة )",
+      "error_notes": [
+        "digit/glyph corruption (٧٤ -> NE, ٦٥ -> ء ةة)",
+        "dot substitutions (قال الواقدي -> فال الراقدی)",
+        "merged words (ابنمير)"
+      ],
+      "gt_chars": 160,
+      "ocr_chars": 132,
+      "char_accuracy_raw_pct": 52.5,
+      "char_accuracy_normalized_pct": 57.5,
+      "word_accuracy_normalized_pct": 14.29
+    },
+    {
+      "sample_id": "T4_tahdhib_1907_v11_p70",
+      "work": "Tahdhib al-Tahdhib",
+      "edition": "1909 Hyderabad (AAlexandrina-145002)",
+      "print_type": "movable_metal_type",
+      "leaf": 73,
+      "printed_page": "Vol 11, p. 70 (entry 109)",
+      "scan_file": "scans/tahdhib_v1112_leaf73_hannad.jpg",
+      "ground_truth": "من اسمه هناد خ م د - هناد بن السري (١) بن مصعب بن أبي بكر بن شبر بن صعفوق بن عمرو بن زرارة بن عدس بن زائدة بن عبد الله بن دارم التميمي الدارمي أبو السري الكوفي",
+      "ocr_text": "من اسمه هناد 6 ۰ ف څ مد هناد چچ بن‌السری(۱ ) بن صہ ب بن‌اب بكر بن‌شبر امف صعفوق ین مرون ز رارة بن مد س بن ز دة بن مدان بن دارمالقیی الدارمي ابو السرى الكونى ر وی عن عبد اارجن‌ین‌ابي‌ااز نادو هشم ( رال",
+      "error_notes": [
+        "ornamental bracket artifact (چچ)",
+        "merged بن السري (بنالسری)",
+        "Persian glyph substitution (مصعب -> صہ ب)",
+        "broken word (عدس -> مد س, التميمي -> القيي)"
+      ],
+      "gt_chars": 159,
+      "ocr_chars": 200,
+      "char_accuracy_raw_pct": 53.5,
+      "char_accuracy_normalized_pct": 56.7,
+      "word_accuracy_normalized_pct": 36.84
+    },
+    {
+      "sample_id": "T5_tahdhib_1907_v5_p126",
+      "work": "Tahdhib al-Tahdhib",
+      "edition": "1907 Hyderabad (AAlexandrina-144999)",
+      "print_type": "movable_metal_type",
+      "leaf": 129,
+      "printed_page": "Vol 5, p. 126 (entry 220)",
+      "scan_file": "scans/tahdhib_v56_leaf129_abbas.jpg",
+      "ground_truth": "ق - عباس بن الفضل الأنصاري الواقفي (١) أبو الفضل البصري نزيل الموصل . روى عن قرة بن خالد السدوسي ويونس بن عبيد وداود بن أبي هند وخالد الحذاء وعوف الأعرابي وأبي المقدام وغيرهم",
+      "ocr_text": "ق - عباس بن الفضلالا تصاریالواقنی (ا) ابوالفضل البصری | نز یلا موصل * رویعن قرةین خالرالسدوسی و لو نس بن‌عبید وداود بن :ابي هند وخال دا جذاء وعوف‌الاعرای‌ وای المقداموغررهم",
+      "error_notes": [
+        "merged words (الأنصاري الواقفي -> الاتصاریالواقنی, نزيل الموصل -> نزیلا موصل)",
+        "dot swap (يونس -> لونس, قرة بن -> قرةین, الحذاء -> جذاء)"
+      ],
+      "gt_chars": 174,
+      "ocr_chars": 172,
+      "char_accuracy_raw_pct": 73.56,
+      "char_accuracy_normalized_pct": 81.61,
+      "word_accuracy_normalized_pct": 23.53
+    },
+    {
+      "sample_id": "Q1_taqrib_1937_p523",
+      "work": "Taqrib al-Tahdhib",
+      "edition": "1937 Lucknow Nawalkishur (AAlexandrina-138043)",
+      "print_type": "lithograph_multi_column_with_marginalia",
+      "leaf": 545,
+      "printed_page": "p. 523",
+      "scan_file": "scans/taqrib_1937_leaf545_wahb.jpg",
+      "ground_truth": "وهب (م د س) بن بقية بن عثمان الواسطي أبو محمد يقال له وهبان ثقة من العاشرة مات سنة تسع وثلاثين وله خمس وست وتسعون سنة",
+      "ocr_text": "وهب مد بن بقیة بنحٹان الواسطی بون يقال له وهبان تة من |لىاش ةمات سنة لسع وتلثين وخسن وست وعو وھب رن ن بیان الواسطلل بود افه زی مم ",
+      "error_notes": [
+        "3rd-column marginalia interleaved immediately prior",
+        "Urdu/Persian glyph (عثمان -> حٹان)",
+        "critical evaluation mangled (ثقة -> تة, العاشرة -> لىاشرة, تسع -> لسع)"
+      ],
+      "gt_chars": 117,
+      "ocr_chars": 130,
+      "char_accuracy_raw_pct": 48.84,
+      "char_accuracy_normalized_pct": 51.16,
+      "word_accuracy_normalized_pct": 38.46
+    },
+    {
+      "sample_id": "Q2_taqrib_1308_p232",
+      "work": "Taqrib al-Tahdhib",
+      "edition": "1308 AH Lithograph (AAlexandrina-088456)",
+      "print_type": "lithograph_with_interlinear_glosses",
+      "leaf": 250,
+      "printed_page": "p. 232",
+      "scan_file": "scans/taqrib_1308_leaf250_sample.jpg",
+      "ground_truth": "عبد العزيز بن عبد الله بن عبد الله بن عمر العدوي المدني ثقة من السادسة وهو والد عبد الله الزاهد العمري",
+      "ocr_text": "ع داه بن بداد نکر لمکا الک ةمس السا دة وهودالرعبد ته ازم عب ھر نھ بے بجو نای سعد وای واا تة ارامات . عب لعز ریه ییا",
+      "error_notes": [
+        "catastrophic interlinear-gloss intrusion",
+        "dropped letters across ligatures (عبد الله -> ع داه, العدوي -> نکر لمکا, السادسة -> السا دة)"
+      ],
+      "gt_chars": 102,
+      "ocr_chars": 115,
+      "char_accuracy_raw_pct": 28.7,
+      "char_accuracy_normalized_pct": 30.43,
+      "word_accuracy_normalized_pct": 4.76
+    },
+    {
+      "sample_id": "M1_mizan_1301_p5",
+      "work": "Mizan al-Itidal",
+      "edition": "1301 AH Lucknow (AAlexandrina-128227)",
+      "print_type": "lithograph_single_column",
+      "leaf": 8,
+      "printed_page": "Vol 1, p. 5",
+      "scan_file": "scans/mizan_1301_leaf8.jpg",
+      "ground_truth": "أبان بن جبلة الكوفي أبو عبد الرحمن روى عن أبي إسحاق السبيعي ضعفه الدارقطني وغيره وقال خ منكر الحديث",
+      "ocr_text": "بان برجم ل الکو کے اوعدائزھر ونال اسو ا ضعفهالارقطۓ ویر د وتال منک لی ں ٹا رنقل ا الشطا ناي اسنا ری فال کر یں تلت ن",
+      "error_notes": [
+        "handwritten calligraphic lithograph corruption (أبان بن جبلة -> بان برجم ل, الدارقطني -> الارقطۓ, البخاري/خ -> م)"
+      ],
+      "gt_chars": 99,
+      "ocr_chars": 115,
+      "char_accuracy_raw_pct": 26.96,
+      "char_accuracy_normalized_pct": 31.3,
+      "word_accuracy_normalized_pct": 0.0
+    },
+    {
+      "sample_id": "M2_mizan_1325_p2",
+      "work": "Mizan al-Itidal",
+      "edition": "1325 AH Cairo Saadah (AAlexandrina-104289)",
+      "print_type": "movable_metal_type",
+      "leaf": 4,
+      "printed_page": "Vol 2, p. 2 (entries 2-3)",
+      "scan_file": "scans/mizan_1325_v23_leaf4.jpg",
+      "ground_truth": "٢ [عاصم بن رجاء د ت ق] بن حيوة الكندي عن أبيه ووهب وعنه وكيع والجزري وجماعة قال أبو زرعة لا بأس به وقال ابن معين صويلح ويقال تكلم فيه قتيبة ٣ [عاصم بن سليمان صح ع] الأحول البصري الحافظ الثقة",
+      "ocr_text": "عاصم بن وجاء د ت ق ] بت حبوة الکندي عن بيه ووهب وعنه وکر واظزی‌وجاءة قال أبو زرعة لابأس به وقال أبن معين صويلح وبقال تكلم فبه قثببة 1۳ ماصم بن سلبان ع ] الاحول البصري اطافظ النقة",
+      "error_notes": [
+        "minor dot/letter errors (رجاء -> وجاء, قتيبة -> قثببة, الثقة -> النقة, سليمان -> سلبان)",
+        "bracket/digit noise (3 -> 1۳)"
+      ],
+      "gt_chars": 190,
+      "ocr_chars": 178,
+      "char_accuracy_raw_pct": 80.0,
+      "char_accuracy_normalized_pct": 82.63,
+      "word_accuracy_normalized_pct": 46.34
+    },
+    {
+      "sample_id": "M3_mizan_1325_p286",
+      "work": "Mizan al-Itidal",
+      "edition": "1325 AH Cairo Saadah (AAlexandrina-104289)",
+      "print_type": "movable_metal_type",
+      "leaf": 288,
+      "printed_page": "Vol 2, p. 286 (entry 2273)",
+      "scan_file": "scans/mizan_1325_leaf288_amr.jpg",
+      "ground_truth": "٢٢٧٣ [عمرو بن خالد] أبو يوسف ويقال أبو حفص الأعشى عن هشام بن عروة والأعمش كوفي ضعيف قال ابن عدي حدثنا محمد بن جعفر بن يزيد حدثنا أحمد بن حازم حدثنا عمرو بن خالد",
+      "ocr_text": "[ عمرو بن خالد ] أو يوسف ويقال آبو حفص الاعثى عن «شام بن ءروة والاعش کونی ضعیف قال ابن عدی حدٹنا خد ن جعفر إن بزید دنا جد ن حازم حدنا عمرو إن خالد أبو جعفرالاعثي عن الاعمش عن ",
+      "error_notes": [
+        "dropped leading digits (٢٢٧٣ -> ٣)",
+        "name distortion (محمد -> خد, أحمد -> جد, هشام -> «شام, الأعشى -> الاعثى)"
+      ],
+      "gt_chars": 160,
+      "ocr_chars": 175,
+      "char_accuracy_raw_pct": 63.79,
+      "char_accuracy_normalized_pct": 68.39,
+      "word_accuracy_normalized_pct": 44.12
+    },
+    {
+      "sample_id": "M4_mizan_bajawi_v4_p4",
+      "work": "Mizan al-Itidal",
+      "edition": "1963 Cairo/Beirut al-Bajawi (AAlexandrina-146399)",
+      "print_type": "movable_metal_type_critical_ed",
+      "leaf": 5,
+      "printed_page": "Vol 4, p. 4 (entry 8051)",
+      "scan_file": "scans/mizan_146399_leaf5.jpg",
+      "ground_truth": "٨٠٥١ – محمد بن الفرج الأزرق . معروف ، وله جزء سمعناه . يروي عن حجاج بن محمد ، وجماعة . وهو صدوق ، تكلم فيه الحاكم لمجرد صحبته الحسين الكرابيسي ؛ وهذا تعنت زائد ، مع أنه يروي عن الدارقطني أنه قال لا بأس به ، فطعن عليه في اعتقاده .",
+      "ocr_text": "تمد ن افرح الأزرق . معروف »۰ وله جزء مناه ٠‏ روی عن حجاج بن تمد وجامة . وهو صدوق » تكلم فيه الماك جرد حبته األلسين الكرايسى ؛ وهذاتنت | زائد » مع أنه وی عن الدارقطنی آنه قال لا باس رب » فطمن عليه نی اعتقاده .",
+      "error_notes": [
+        "entry number dropped",
+        "name distortions (محمد -> تمد, الفرج -> افرح, الحاكم -> الماك, الكرابيسي -> الكرايسى)",
+        "footnote digits/sigla kept"
+      ],
+      "gt_chars": 229,
+      "ocr_chars": 208,
+      "char_accuracy_raw_pct": 76.86,
+      "char_accuracy_normalized_pct": 80.35,
+      "word_accuracy_normalized_pct": 50.0
+    }
+  ]
+}

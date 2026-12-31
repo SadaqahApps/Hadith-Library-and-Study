@@ -10,7 +10,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.aistudio.hadithlibrary.sqhmka"
+        applicationId = "com.sadaqahapps.hadithlibrary"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

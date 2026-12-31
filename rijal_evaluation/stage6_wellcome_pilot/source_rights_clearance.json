@@ -1,0 +1,185 @@
+{
+  "generatedDate": "2026-12-31",
+  "stage": "Stage 6 — Classical Rijāl Source Acquisition, Rights Clearance & First Scholarly Database Population",
+  "newlyClearedSources": [
+    {
+      "sourceKey": "wellcome_ibnsad_v5_1905",
+      "workTitleArabic": "الطبقات الكبير (الجزء الخامس)",
+      "workTitleTransliteration": "Kitāb al-Ṭabaqāt al-Kabīr, Vol. 5 (Biographien der Nachfolger in Medina)",
+      "authorArabic": "محمد بن سعد بن منيع",
+      "authorDeathYear": 230,
+      "publisher": "E. J. Brill",
+      "publicationLocation": "Leiden",
+      "edition": "Sachau ed., Vol. 5, ed. K. V. Zetterstéen",
+      "publicationYear": "1905",
+      "volumeCount": 9,
+      "sourceInstitution": "Wellcome Collection (London)",
+      "catalogueUrl": "https://wellcomecollection.org/works/h4u5wmee",
+      "digitalEditionUrl": "https://iiif.wellcomecollection.org/presentation/v2/b31366272_0005",
+      "copyrightStatus": "PUBLIC_DOMAIN_MARK_1_0",
+      "redistributionPermissionStatus": "CLEARED",
+      "attributionRequirements": "Wellcome Collection — Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/). Cite printed ed.: Ibn Saʿd, Kitāb al-Ṭabaqāt al-Kabīr, Vol. 5, ed. K. V. Zetterstéen (Leiden: E. J. Brill, 1905).",
+      "notes": "Title page visually verified from Wellcome scan ibnsad_v5_p006.jpg: Leiden, E. J. Brill, 1905; ed. K. V. Zetterstéen (d. 1953, EU/UK/SE life+70 expired 2024-01-01), gen. ed. E. Sachau (d. 1930). Pre-1929 US public domain. Wellcome IIIF manifest declares license http://creativecommons.org/publicdomain/mark/1.0/ (588 canvases). Discrepancy note: older Internet Archive mirror b31366272_0005 carries a stale automated InC/1.0 tag; Wellcome's authoritative API/IIIF manifest governs and declares PDM 1.0.",
+      "rights": {
+        "originalWorkCopyright": "PUBLIC_DOMAIN",
+        "editionCopyright": "PUBLIC_DOMAIN (1905; ed. Zetterstéen d. 1953, gen. ed. Sachau d. 1930)",
+        "digitalScanReuse": "CLEARED",
+        "transcriptionReuse": "CLEARED",
+        "databaseStoragePermission": "CLEARED",
+        "apkRedistributionPermission": "CLEARED",
+        "commercialDistributionPermission": "CLEARED",
+        "attributionRequirements": "Wellcome Collection (PDM 1.0); printed ed. K. V. Zetterstéen, Leiden: Brill, 1905.",
+        "permissionDocumentReference": "https://iiif.wellcomecollection.org/presentation/v2/b31366272_0005 (license: http://creativecommons.org/publicdomain/mark/1.0/)",
+        "rightsHolderOrInstitution": "Wellcome Collection (London)",
+        "verificationDate": "2026-12-31",
+        "restrictionsAndExpiry": "No copyright restrictions declared under CC Public Domain Mark 1.0. Note: IA mirror b31366272_0005 displays a stale automated InC/1.0 label; clearance is grounded in Wellcome Collection's authoritative IIIF manifest and pre-1929/life+70 status."
+      },
+      "titlePageEvidence": {
+        "localFile": "rijal_evaluation/wellcome_pdm_audit/ibnsad_v5_p006.jpg",
+        "manifestFile": "rijal_evaluation/wellcome_pdm_audit/manifest_b31366272_0005.json",
+        "canvasCount": 588,
+        "printedPageFormula": "scan_idx = 570 - printed_page (verified across pp. 117–133)"
+      }
+    },
+    {
+      "sourceKey": "wellcome_nawawi_tahdhib_asma_1847",
+      "workTitleArabic": "تهذيب الأسماء واللغات (القسم الأول: تهذيب الأسماء)",
+      "workTitleTransliteration": "Tahdhīb al-Asmāʾ wa-al-Lughāt, Part 1 (Tahdhīb al-Asmāʾ)",
+      "authorArabic": "محيي الدين يحيى بن شرف النووي",
+      "authorDeathYear": 676,
+      "publisher": "Society for the Publication of Oriental Texts / Dieterich",
+      "publicationLocation": "Göttingen / London",
+      "edition": "Ferdinand Wüstenfeld ed. (collated from Göttingen and Leiden MSS)",
+      "publicationYear": "1842-1847",
+      "volumeCount": 1,
+      "sourceInstitution": "Wellcome Collection (London)",
+      "catalogueUrl": "https://wellcomecollection.org/works/appx8nsc",
+      "digitalEditionUrl": "https://iiif.wellcomecollection.org/presentation/v2/b30092966",
+      "copyrightStatus": "PUBLIC_DOMAIN_MARK_1_0",
+      "redistributionPermissionStatus": "CLEARED",
+      "attributionRequirements": "Wellcome Collection — Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/). Cite printed ed.: al-Nawawī, Tahdhīb al-Asmāʾ, ed. F. Wüstenfeld (Göttingen, 1842–1847).",
+      "notes": "English title page visually verified from nawawi_front_004.jpg and Arabic colophon from nawawi_p006.jpg: Göttingen, printed for the London Society for the Publication of Oriental Texts, 1842–1847, ed. Ferdinand Wüstenfeld (d. 1899). Uncontested worldwide public domain (179+ years since publication). Wellcome IIIF manifest declares CC Public Domain Mark 1.0 (888 canvases; 838 printed pages). Sample Arabic page p. 784 inspected (nawawi_p100.jpg); no pilot passages extracted from al-Nawawī in this first Ibn Saʿd-focused batch.",
+      "rights": {
+        "originalWorkCopyright": "PUBLIC_DOMAIN",
+        "editionCopyright": "PUBLIC_DOMAIN (1842-1847; ed. Wüstenfeld d. 1899)",
+        "digitalScanReuse": "CLEARED",
+        "transcriptionReuse": "CLEARED",
+        "databaseStoragePermission": "CLEARED",
+        "apkRedistributionPermission": "CLEARED",
+        "commercialDistributionPermission": "CLEARED",
+        "attributionRequirements": "Wellcome Collection (PDM 1.0); printed ed. F. Wüstenfeld, Göttingen, 1842–1847.",
+        "permissionDocumentReference": "https://iiif.wellcomecollection.org/presentation/v2/b30092966 (license: http://creativecommons.org/publicdomain/mark/1.0/)",
+        "rightsHolderOrInstitution": "Wellcome Collection (London)",
+        "verificationDate": "2026-12-31",
+        "restrictionsAndExpiry": "No copyright restrictions declared under CC Public Domain Mark 1.0 (1842–1847 edition, worldwide PD)."
+      },
+      "titlePageEvidence": {
+        "localFile": "rijal_evaluation/wellcome_pdm_audit/nawawi_front_004.jpg",
+        "colophonFile": "rijal_evaluation/wellcome_pdm_audit/nawawi_p006.jpg",
+        "sampleTextPage": "rijal_evaluation/wellcome_pdm_audit/nawawi_p100.jpg",
+        "manifestFile": "rijal_evaluation/wellcome_pdm_audit/manifest_b30092966.json",
+        "canvasCount": 888
+      }
+    }
+  ],
+  "originalCanonicalSourcesBlocked": [
+    {
+      "workTitleArabic": "تهذيب التهذيب",
+      "transliteration": "Tahdhīb al-Tahdhīb",
+      "author": "ابن حجر العسقلاني (d. 852)",
+      "status": "NOT_CLEARED",
+      "reason": "No verified rights-cleared pre-1929/PDM digital edition cleared for APK redistribution in this stage."
+    },
+    {
+      "workTitleArabic": "تقريب التهذيب",
+      "transliteration": "Taqrīb al-Tahdhīb",
+      "author": "ابن حجر العسقلاني (d. 852)",
+      "status": "NOT_CLEARED",
+      "reason": "Available digital corpora (OpenITI/Shamela) are modern editions or CC BY-NC-SA 4.0."
+    },
+    {
+      "workTitleArabic": "ميزان الاعتدال في نقد الرجال",
+      "transliteration": "Mīzān al-Iʿtidāl fī Naqd al-Rijāl",
+      "author": "الذهبي (d. 748)",
+      "status": "NOT_CLEARED",
+      "reason": "ACO Columbia 1325 AH/1907–08 scan redistribution status remains NOT CLEARED; OpenITI text is CC BY-NC-SA 4.0."
+    },
+    {
+      "workTitleArabic": "الجرح والتعديل",
+      "transliteration": "al-Jarḥ wa-al-Taʿdīl",
+      "author": "ابن أبي حاتم الرازي (d. 327)",
+      "status": "NOT_CLEARED",
+      "reason": "ACO NYU 1952–53 Hyderabad edition by al-Muʿallimī (d. 1966) is post-1929 and NOT CLEARED."
+    },
+    {
+      "workTitleArabic": "لسان الميزان",
+      "transliteration": "Lisān al-Mīzān",
+      "author": "ابن حجر العسقلاني (d. 852)",
+      "status": "NOT_CLEARED",
+      "reason": "User-uploaded IA items mislabel death year as publication year; no institutional PDM edition verified."
+    },
+    {
+      "workTitleArabic": "الثقات",
+      "transliteration": "al-Thiqāt",
+      "author": "ابن حبان البستي (d. 354)",
+      "status": "NOT_CLEARED",
+      "reason": "No institutional PDM edition verified; OpenITI version is CC BY-NC-SA 4.0."
+    },
+    {
+      "workTitleArabic": "الكامل في ضعفاء الرجال",
+      "transliteration": "al-Kāmil fī Ḍuʿafāʾ al-Rijāl",
+      "author": "ابن عدي الجرجاني (d. 365)",
+      "status": "NOT_CLEARED",
+      "reason": "No institutional PDM edition verified; OpenITI version is CC BY-NC-SA 4.0."
+    },
+    {
+      "workTitleArabic": "تهذيب الكمال في أسماء الرجال",
+      "transliteration": "Tahdhīb al-Kamāl fī Asmāʾ al-Rijāl",
+      "author": "المزي (d. 742)",
+      "status": "NOT_CLEARED",
+      "reason": "No institutional PDM edition verified; Wikisource page contains corrupted unrelated text; IA user uploads untrustworthy."
+    }
+  ],
+  "auditedSecondaryDatasets": [
+    {
+      "name": "OpenITI Corpus (KITAB)",
+      "status": "BLOCKED BY RIGHTS",
+      "detail": "CC BY-NC-SA 4.0 non-commercial license; mostly derived from modern copyrighted Shamela editions."
+    },
+    {
+      "name": "Itqan / AR-Sanad 280K",
+      "status": "BLOCKED BY RIGHTS",
+      "detail": "Code is MIT, but narrator data mixes hatemben/hadithdb (no license = all rights reserved) and 22 OpenITI CC BY-NC-SA 4.0 texts."
+    },
+    {
+      "name": "hatemben/hadithdb",
+      "status": "BLOCKED BY RIGHTS",
+      "detail": "GitHub API returned 404 for LICENSE file (all rights reserved by default)."
+    },
+    {
+      "name": "SemanticHadith KG V2",
+      "status": "BLOCKED BY RIGHTS / NO NEW CONTENT",
+      "detail": "Repo LICENSE says CC0, ontology header declares CC BY-SA 4.0 (license conflict); mirrors islamicurdubooks/Hadith-KG with zero narrative biographies or Jarḥ wa-Taʿdīl evaluations."
+    },
+    {
+      "name": "abdullahansara/riwayat-corpus",
+      "status": "BLOCKED BY RIGHTS",
+      "detail": "Aggregator wrapper is CC0 but instructs users to respect upstream licenses (OpenITI, Shamela, hadith-kg, SemanticHadith V2)."
+    },
+    {
+      "name": "Arabic Collections Online (ACO)",
+      "status": "BLOCKED BY RIGHTS",
+      "detail": "Covers only 2/8 canonical works; Mīzān redistribution unclear and al-Jarḥ (1952–53) is post-1929."
+    },
+    {
+      "name": "Arabic Wikisource",
+      "status": "UNVERIFIED / RATE-LIMITED",
+      "detail": "Contains unverified transcriptions without edition rights clearance; Tahdhīb al-Kamāl contains corrupted unrelated text."
+    },
+    {
+      "name": "Wikimedia Commons (dli.granth.*)",
+      "status": "UNVERIFIED",
+      "detail": "Commons metadata contains erroneous dates (e.g. '1714' for Tadhkirat al-Ḥuffāẓ; IA item is_dark=true)."
+    }
+  ]
+}

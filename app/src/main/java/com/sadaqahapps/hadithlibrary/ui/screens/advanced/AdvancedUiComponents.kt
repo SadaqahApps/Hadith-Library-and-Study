@@ -47,8 +47,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.kg.ArabicOrdinals
+import com.sadaqahapps.hadithlibrary.data.kg.SanadNodeKind
+import com.sadaqahapps.hadithlibrary.data.kg.SanadStructuralGuards
 import com.sadaqahapps.hadithlibrary.data.local.model.AqwalDisplayItem
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorFullProfile
+import com.sadaqahapps.hadithlibrary.data.local.model.SanadChainDetail
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadNarratorLink
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
@@ -349,17 +352,38 @@ fun ExpandableNarratorChainCard(
     onOpenFullProfile: () -> Unit
 ) {
     val colors = LocalSadaqahColors.current
-    val posLabelEn = ArabicOrdinals.englishLabel(narrator.sequenceNumber)
-    val posLabelAr = ArabicOrdinals.arabicLabel(narrator.sequenceNumber)
+    val isCompiler = narrator.isCompilerAuthor || narrator.nodeKind == SanadNodeKind.COMPILER_AUTHOR
+    val displayNumber = narrator.transmitterNumber ?: narrator.sequenceNumber
+    val posLabelEn = if (isCompiler) {
+        "Collection Author / Compiler"
+    } else {
+        ArabicOrdinals.englishLabel(displayNumber)
+    }
+    val posLabelAr = if (isCompiler) {
+        "المصنف / صاحب الكتاب"
+    } else {
+        ArabicOrdinals.arabicLabel(displayNumber)
+    }
 
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = palette.containerFor(colors.isDark),
-        border = BorderStroke(if (isExpanded) 1.8.dp else 1.2.dp, palette.accent.copy(alpha = if (isExpanded) 0.9f else 0.6f)),
+        color = if (isCompiler) {
+            if (colors.isDark) colors.cardIvory else SadaqahColors.SageSurface
+        } else {
+            palette.containerFor(colors.isDark)
+        },
+        border = BorderStroke(
+            if (isExpanded) 1.8.dp else 1.2.dp,
+            if (isCompiler) {
+                SadaqahColors.MutedGold.copy(alpha = if (isExpanded) 0.95f else 0.72f)
+            } else {
+                palette.accent.copy(alpha = if (isExpanded) 0.9f else 0.6f)
+            }
+        ),
         shadowElevation = if (isExpanded) 3.dp else 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("sanad_narrator_node_${narrator.sequenceNumber}")
+            .testTag(if (isCompiler) "sanad_compiler_author_node" else "sanad_narrator_node_$displayNumber")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Summary header — always visible, tap to expand/collapse inline
@@ -372,15 +396,15 @@ fun ExpandableNarratorChainCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = CircleShape,
-                    color = palette.badgeBg,
+                    shape = if (isCompiler) RoundedCornerShape(10.dp) else CircleShape,
+                    color = if (isCompiler) SadaqahColors.ForestGreen else palette.badgeBg,
                     modifier = Modifier.size(36.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = narrator.sequenceNumber.toString(),
-                            color = palette.badgeText,
-                            fontFamily = LoraFontFamily,
+                            text = if (isCompiler) "م" else displayNumber.toString(),
+                            color = if (isCompiler) SadaqahColors.WarmIvory else palette.badgeText,
+                            fontFamily = if (isCompiler) NotoNaskhArabicFontFamily else LoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp
                         )
@@ -402,7 +426,11 @@ fun ExpandableNarratorChainCard(
                             text = posLabelEn,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = palette.accent
+                            color = if (isCompiler) {
+                                if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen
+                            } else {
+                                palette.accent
+                            }
                         )
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Text(
@@ -410,7 +438,11 @@ fun ExpandableNarratorChainCard(
                                 fontFamily = NotoNaskhArabicFontFamily,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = palette.accent
+                                color = if (isCompiler) {
+                                    if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen
+                                } else {
+                                    palette.accent
+                                }
                             )
                         }
                     }
@@ -439,6 +471,21 @@ fun ExpandableNarratorChainCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        if (isCompiler) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = SadaqahColors.MutedGold.copy(alpha = 0.22f),
+                                border = BorderStroke(0.6.dp, SadaqahColors.MutedGold.copy(alpha = 0.7f))
+                            ) {
+                                Text(
+                                    text = "Not numbered as transmitter (pos 0)",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreenDeep,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                         if (narrator.isUnmatched || narrator.isStub) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),

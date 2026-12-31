@@ -177,7 +177,7 @@ fun SearchScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Arabic, English, Hadith #, or Narrator") },
+                label = { Text("Arabic, EN/FR, Bukhari 3456, Hadith #, or Narrator") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {

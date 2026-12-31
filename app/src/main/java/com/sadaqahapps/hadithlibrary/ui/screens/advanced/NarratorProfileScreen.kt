@@ -30,6 +30,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -41,11 +43,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -54,12 +60,18 @@ import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.local.model.AssociatedHadithSanadItem
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorFullProfile
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorRelationItem
+import com.sadaqahapps.hadithlibrary.data.local.model.RijalStagingStatusSummary
+import com.sadaqahapps.hadithlibrary.data.local.model.VerifiedClassicalBiographyDto
+import com.sadaqahapps.hadithlibrary.data.local.model.VerifiedClassicalEvaluationDto
+import com.sadaqahapps.hadithlibrary.data.local.model.VerifiedDocumentedRelationshipDto
 import com.sadaqahapps.hadithlibrary.data.repository.AdvancedStudiesRepository
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.SadaqahColors
+import kotlinx.coroutines.launch
 
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NarratorProfileScreen(
@@ -72,12 +84,18 @@ fun NarratorProfileScreen(
     onAssociatedSanadClick: (databaseId: Long, hadithExternalId: String, sanadExternalId: String) -> Unit
 ) {
     val colors = LocalSadaqahColors.current
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val isOnlineSource = remember(databaseId) { repository.isOnlineDatabaseId(databaseId) }
     var profile by remember(databaseId, rawiExternalId) { mutableStateOf<NarratorFullProfile?>(null) }
     var isLoading by remember(databaseId, rawiExternalId) { mutableStateOf(true) }
     var loadError by remember(databaseId, rawiExternalId) { mutableStateOf<String?>(null) }
     var retryTick by remember(databaseId, rawiExternalId) { mutableIntStateOf(0) }
     var showGlossaryDialog by remember { mutableStateOf(false) }
+    var activeReportTarget by remember(databaseId, rawiExternalId) { mutableStateOf<ActiveReportTarget?>(null) }
+    var isSubmittingReport by remember(databaseId, rawiExternalId) { mutableStateOf(false) }
 
     // Progressive-disclosure expansion states
     var expandIdentity by remember { mutableStateOf(true) }
@@ -88,6 +106,7 @@ fun NarratorProfileScreen(
     var expandAqwal by remember { mutableStateOf(true) }
     var expandAssociated by remember { mutableStateOf(false) }
     var expandExtraFields by remember { mutableStateOf(false) }
+    var expandSources by remember { mutableStateOf(false) }
 
     LaunchedEffect(databaseId, rawiExternalId, retryTick) {
         isLoading = true
@@ -96,8 +115,33 @@ fun NarratorProfileScreen(
             .onSuccess { loaded ->
                 profile = loaded
                 if (loaded != null) {
-                    expandBio = !loaded.biographyArabic.isNullOrBlank() || !loaded.biographyEnglish.isNullOrBlank()
-                    expandAqwal = loaded.aqwal.isNotEmpty()
+                    val research = loaded.sourceBackedResearch
+                    val hasSuppBio = loaded.supplementaryData?.verifiedBiographies.orEmpty().any {
+                        it.verificationStatus == "VERIFIED" && it.rightsCleared && it.biographyArabic.isNotBlank()
+                    }
+                    expandBio = !loaded.biographyArabic.isNullOrBlank() ||
+                        !loaded.biographyEnglish.isNullOrBlank() ||
+                        hasSuppBio ||
+                        research?.biographies?.isNotEmpty() == true ||
+                        research?.urwaAddendum != null
+                    val hasSuppEvals = loaded.supplementaryData?.verifiedEvaluations.orEmpty().any {
+                        it.verificationStatus == "VERIFIED" && it.rightsCleared && it.evaluationArabic.isNotBlank()
+                    }
+                    expandAqwal = loaded.aqwal.isNotEmpty() ||
+                        hasSuppEvals ||
+                        research?.evaluations?.isNotEmpty() == true
+                    val hasSuppTeachers = loaded.supplementaryData?.verifiedTeachers.orEmpty().any {
+                        it.verificationStatus == "VERIFIED" && it.rightsCleared && it.exactArabicWording.isNotBlank()
+                    }
+                    val hasSuppStudents = loaded.supplementaryData?.verifiedStudents.orEmpty().any {
+                        it.verificationStatus == "VERIFIED" && it.rightsCleared && it.exactArabicWording.isNotBlank()
+                    }
+                    expandTeachers = loaded.teachers.isNotEmpty() ||
+                        hasSuppTeachers ||
+                        research?.teachers?.isNotEmpty() == true
+                    expandStudents = loaded.students.isNotEmpty() ||
+                        hasSuppStudents ||
+                        research?.students?.isNotEmpty() == true
                 }
             }
             .onFailure { err ->
@@ -109,6 +153,7 @@ fun NarratorProfileScreen(
 
     Scaffold(
         containerColor = colors.canvasBackground,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -210,7 +255,8 @@ fun NarratorProfileScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 840.dp),
+                            .widthIn(max = 840.dp)
+                            .testTag("narrator_profile_list"),
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -286,9 +332,42 @@ fun NarratorProfileScreen(
                                                 )
                                             }
                                         }
+                                        loaded.sourceBackedResearch?.let { research ->
+                                            EvidenceClassificationBadge(research.summaryClassification)
+                                        }
                                     }
                                 }
                             }
+                        }
+
+                        // Report / Share / Copy Actions
+                        item {
+                            RecordActionsBar(
+                                testTagPrefix = "narrator",
+                                onReportClick = {
+                                    activeReportTarget = ActiveReportTarget(
+                                        targetType = RecordReportTargetType.NARRATOR,
+                                        databaseId = databaseId,
+                                        targetExternalId = loaded.externalId,
+                                        recordTitle = loaded.fullNameArabic
+                                    )
+                                },
+                                onShareClick = {
+                                    shareRecordText(
+                                        context = context,
+                                        subject = loaded.nameEnglish ?: loaded.fullNameArabic,
+                                        body = RecordExportFormatter.formatNarratorText(loaded)
+                                    )
+                                },
+                                onCopyClick = {
+                                    clipboardManager.setText(
+                                        AnnotatedString(RecordExportFormatter.formatNarratorText(loaded))
+                                    )
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Narrator biography & IDs copied to clipboard.")
+                                    }
+                                }
+                            )
                         }
 
                         // Beginner help chips
@@ -338,15 +417,54 @@ fun NarratorProfileScreen(
                             }
                         }
 
-                        // 2. Biography
+                        // 2. Classical Biography | الترجمة
                         item {
+                            val verifiedBios = loaded.supplementaryData?.verifiedBiographies.orEmpty().filter {
+                                it.verificationStatus == "VERIFIED" && it.rightsCleared &&
+                                    it.sourceTitleArabic.isNotBlank() && it.biographyArabic.isNotBlank()
+                            }
+                            val researchBios = loaded.sourceBackedResearch?.biographies.orEmpty()
+                            val urwaAddendum = loaded.sourceBackedResearch?.urwaAddendum
+                            val bioCount = verifiedBios.size + researchBios.size
                             ExpandableResearchSection(
-                                title = "Biography | الترجمة",
-                                subtitle = "Original Arabic text & verified English if available",
+                                title = "Classical Biography | الترجمة",
+                                subtitle = when {
+                                    verifiedBios.isNotEmpty() || researchBios.isNotEmpty() ->
+                                        "Classical source biographies ($bioCount)"
+                                    else -> "Original Arabic text & English translation if available"
+                                },
+                                badgeText = if (bioCount > 0) bioCount.toString() else null,
                                 expanded = expandBio,
                                 onToggle = { expandBio = !expandBio },
                                 testTag = "narrator_section_bio"
                             ) {
+                                if (verifiedBios.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        verifiedBios.forEach { bio ->
+                                            VerifiedClassicalBioCard(bio = bio)
+                                        }
+                                    }
+                                    HorizontalDivider(
+                                        color = colors.cardBorder.copy(alpha = 0.6f),
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+
+                                if (researchBios.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        researchBios.forEach { sbBio ->
+                                            SourceBackedBiographyCard(item = sbBio)
+                                        }
+                                        if (urwaAddendum != null) {
+                                            UrwaContinuationAddendumCard(addendum = urwaAddendum)
+                                        }
+                                    }
+                                    HorizontalDivider(
+                                        color = colors.cardBorder.copy(alpha = 0.6f),
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+
                                 if (!loaded.biographyArabic.isNullOrBlank()) {
                                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                         Text(
@@ -358,13 +476,19 @@ fun NarratorProfileScreen(
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }
-                                } else {
+                                } else if (verifiedBios.isEmpty() && researchBios.isEmpty()) {
                                     Text(
                                         text = "No narrative biography (tarjama) column exists in Hadith KG. All structured biographical fields recorded for this narrator are shown in Identity & Names above.",
                                         fontSize = 12.5.sp,
                                         lineHeight = 18.sp,
                                         color = colors.textMuted
                                     )
+                                }
+                                loaded.rijalStatus?.let { st ->
+                                    if (st.hasUnresolvedIdentity) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        RijalStatusNoticeBanner(status = st)
+                                    }
                                 }
                                 HorizontalDivider(color = colors.cardBorder.copy(alpha = 0.6f))
                                 if (!loaded.biographyEnglish.isNullOrBlank()) {
@@ -385,41 +509,167 @@ fun NarratorProfileScreen(
                             }
                         }
 
-                        // 3. Teachers
+                        // 3. Teachers | الشيوخ
                         item {
+                            val verifiedTeachers = loaded.supplementaryData?.verifiedTeachers.orEmpty().filter {
+                                it.verificationStatus == "VERIFIED" && it.rightsCleared &&
+                                    it.exactArabicWording.isNotBlank()
+                            }
+                            val researchTeachers = loaded.sourceBackedResearch?.teachers.orEmpty()
+                            val totalTeachers = loaded.teachers.size + verifiedTeachers.size + researchTeachers.size
                             ExpandableResearchSection(
                                 title = "Teachers | الشيوخ",
-                                subtitle = "Narrators this person transmitted from",
-                                badgeText = loaded.teachers.size.toString(),
+                                subtitle = "Explicitly source-documented transmission (riwāyah / samāʿ)",
+                                badgeText = totalTeachers.toString(),
                                 expanded = expandTeachers,
                                 onToggle = { expandTeachers = !expandTeachers },
                                 testTag = "narrator_section_teachers"
                             ) {
-                                RelationsListBody(
-                                    items = loaded.teachers,
-                                    databaseId = loaded.databaseId,
-                                    emptyMessage = "Not available in Hadith KG. The database has no structured teacher/student table, and relationships are never inferred from sanad chains.",
-                                    onNarratorClick = onRelatedNarratorClick
-                                )
+                                if (verifiedTeachers.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "Verified Teachers from Classical Sources:",
+                                            fontFamily = LoraFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.5.sp,
+                                            color = SadaqahColors.ForestGreen
+                                        )
+                                        verifiedTeachers.forEach { rel ->
+                                            VerifiedRelationshipRow(
+                                                rel = rel,
+                                                databaseId = loaded.databaseId,
+                                                onNarratorClick = onRelatedNarratorClick
+                                            )
+                                        }
+                                    }
+                                    if (researchTeachers.isNotEmpty() || loaded.teachers.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                    }
+                                }
+
+                                if (researchTeachers.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "Source-Documented Teachers (Explicit Classical Wording):",
+                                            fontFamily = LoraFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen
+                                        )
+                                        researchTeachers.forEach { rel ->
+                                            SourceBackedRelationshipRow(
+                                                item = rel,
+                                                onClick = {
+                                                    onRelatedNarratorClick(
+                                                        loaded.databaseId,
+                                                        rel.relatedRawiId.toString(),
+                                                        rel.relatedRawiNameArabic
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+                                    if (loaded.teachers.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                    }
+                                }
+
+                                if (loaded.teachers.isNotEmpty()) {
+                                    RelationsListBody(
+                                        items = loaded.teachers,
+                                        databaseId = loaded.databaseId,
+                                        emptyMessage = "",
+                                        onNarratorClick = onRelatedNarratorClick
+                                    )
+                                } else if (verifiedTeachers.isEmpty() && researchTeachers.isEmpty()) {
+                                    Text(
+                                        text = "Not available in Hadith KG. The database has no structured teacher/student table, and relationships are never inferred from sanad chains.",
+                                        fontSize = 12.sp,
+                                        color = colors.textMuted
+                                    )
+                                }
                             }
                         }
 
-                        // 4. Students
+                        // 4. Students | التلاميذ
                         item {
+                            val verifiedStudents = loaded.supplementaryData?.verifiedStudents.orEmpty().filter {
+                                it.verificationStatus == "VERIFIED" && it.rightsCleared &&
+                                    it.exactArabicWording.isNotBlank()
+                            }
+                            val researchStudents = loaded.sourceBackedResearch?.students.orEmpty()
+                            val totalStudents = loaded.students.size + verifiedStudents.size + researchStudents.size
                             ExpandableResearchSection(
                                 title = "Students | التلاميذ",
-                                subtitle = "Narrators who transmitted from this person",
-                                badgeText = loaded.students.size.toString(),
+                                subtitle = "Narrators documented in classical sources as transmitting from this person",
+                                badgeText = totalStudents.toString(),
                                 expanded = expandStudents,
                                 onToggle = { expandStudents = !expandStudents },
                                 testTag = "narrator_section_students"
                             ) {
-                                RelationsListBody(
-                                    items = loaded.students,
-                                    databaseId = loaded.databaseId,
-                                    emptyMessage = "Not available in Hadith KG. The database has no structured teacher/student table, and relationships are never inferred from sanad chains.",
-                                    onNarratorClick = onRelatedNarratorClick
-                                )
+                                if (verifiedStudents.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "Verified Students from Classical Sources:",
+                                            fontFamily = LoraFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.5.sp,
+                                            color = SadaqahColors.ForestGreen
+                                        )
+                                        verifiedStudents.forEach { rel ->
+                                            VerifiedRelationshipRow(
+                                                rel = rel,
+                                                databaseId = loaded.databaseId,
+                                                onNarratorClick = onRelatedNarratorClick
+                                            )
+                                        }
+                                    }
+                                    if (researchStudents.isNotEmpty() || loaded.students.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                    }
+                                }
+
+                                if (researchStudents.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "Source-Documented Students (Cited in Classical Biographies):",
+                                            fontFamily = LoraFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen
+                                        )
+                                        researchStudents.forEach { rel ->
+                                            SourceBackedRelationshipRow(
+                                                item = rel,
+                                                onClick = {
+                                                    onRelatedNarratorClick(
+                                                        loaded.databaseId,
+                                                        rel.relatedRawiId.toString(),
+                                                        rel.relatedRawiNameArabic
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+                                    if (loaded.students.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                    }
+                                }
+
+                                if (loaded.students.isNotEmpty()) {
+                                    RelationsListBody(
+                                        items = loaded.students,
+                                        databaseId = loaded.databaseId,
+                                        emptyMessage = "",
+                                        onNarratorClick = onRelatedNarratorClick
+                                    )
+                                } else if (verifiedStudents.isEmpty() && researchStudents.isEmpty()) {
+                                    Text(
+                                        text = "Not available in Hadith KG. The database has no structured teacher/student table, and relationships are never inferred from sanad chains.",
+                                        fontSize = 12.sp,
+                                        color = colors.textMuted
+                                    )
+                                }
                             }
                         }
 
@@ -456,12 +706,18 @@ fun NarratorProfileScreen(
                             }
                         }
 
-                        // 6. Scholarly Evaluations (Aqwāl)
+                        // 6. Scholarly Evaluations (Aqwal & Supplementary Jarh wa Ta'dil)
                         item {
+                            val verifiedEvals = loaded.supplementaryData?.verifiedEvaluations.orEmpty().filter {
+                                it.verificationStatus == "VERIFIED" && it.rightsCleared &&
+                                    it.criticNameArabic.isNotBlank() && it.evaluationArabic.isNotBlank()
+                            }
+                            val researchEvals = loaded.sourceBackedResearch?.evaluations.orEmpty()
+                            val totalEvals = loaded.aqwal.size + verifiedEvals.size + researchEvals.size
                             ExpandableResearchSection(
                                 title = "Scholarly Evaluations | أقوال العلماء",
-                                subtitle = "Individual Jarḥ wa Taʿdīl statements preserved verbatim",
-                                badgeText = loaded.aqwal.size.toString(),
+                                subtitle = "Individual Jarḥ wa Taʿdīl statements preserved separately without averaging",
+                                badgeText = totalEvals.toString(),
                                 expanded = expandAqwal,
                                 onToggle = { expandAqwal = !expandAqwal },
                                 testTag = "narrator_section_aqwal"
@@ -483,16 +739,47 @@ fun NarratorProfileScreen(
                                     }
                                 }
 
-                                if (loaded.aqwal.isEmpty()) {
-                                    Text(
-                                        text = "No individual scholarly statements (Aqwāl) are recorded for this narrator in the loaded source.",
-                                        fontSize = 12.5.sp,
-                                        color = colors.textMuted
-                                    )
-                                } else {
-                                    val missingSourceRefs = loaded.aqwal.all { it.sourceReference.isNullOrBlank() }
+                                if (verifiedEvals.isNotEmpty() || researchEvals.isNotEmpty() || loaded.aqwal.isNotEmpty()) {
                                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        if (missingSourceRefs) {
+                                        if (verifiedEvals.isNotEmpty()) {
+                                            Text(
+                                                text = "Verified Classical Evaluations (Jarḥ wa-Taʿdīl):",
+                                                fontFamily = LoraFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 12.5.sp,
+                                                color = SadaqahColors.ForestGreen
+                                            )
+                                            verifiedEvals.forEach { ev ->
+                                                VerifiedEvaluationCard(eval = ev)
+                                            }
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                        }
+
+                                        if (researchEvals.isNotEmpty()) {
+                                            Text(
+                                                text = "Source-Attributed Classical Evaluations (Individual Critics Preserved):",
+                                                fontFamily = LoraFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 12.sp,
+                                                color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen
+                                            )
+                                            researchEvals.firstOrNull()?.preserveDifferenceNote?.let { diffNote ->
+                                                Text(
+                                                    text = diffNote,
+                                                    fontSize = 11.sp,
+                                                    color = colors.textSecondary
+                                                )
+                                            }
+                                            researchEvals.forEach { sbEval ->
+                                                SourceBackedEvaluationCard(item = sbEval)
+                                            }
+                                            if (loaded.aqwal.isNotEmpty()) {
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                            }
+                                        }
+
+                                        val missingSourceRefs = loaded.aqwal.all { it.sourceReference.isNullOrBlank() }
+                                        if (missingSourceRefs && loaded.aqwal.isNotEmpty()) {
                                             Text(
                                                 text = "Critic names are resolved from the original source scholars table (alems). Per-statement book/page citations are not recorded in Hadith KG.",
                                                 fontSize = 11.5.sp,
@@ -510,6 +797,12 @@ fun NarratorProfileScreen(
                                         }
                                         loaded.aqwal.forEach { AqwalStatementCard(it) }
                                     }
+                                } else {
+                                    Text(
+                                        text = "No individual scholarly statements (Aqwāl) are recorded for this narrator in the loaded source.",
+                                        fontSize = 12.5.sp,
+                                        color = colors.textMuted
+                                    )
                                 }
                             }
                         }
@@ -578,6 +871,17 @@ fun NarratorProfileScreen(
                             }
                         }
 
+                        // 9. Classical Sources Registry | المصادر
+                        loaded.sourceBackedResearch?.sourcesOverview?.let { sourcesOverview ->
+                            item {
+                                ClassicalSourcesSectionCard(
+                                    overview = sourcesOverview,
+                                    expanded = expandSources,
+                                    onToggle = { expandSources = !expandSources }
+                                )
+                            }
+                        }
+
                         item { Spacer(modifier = Modifier.height(24.dp)) }
                     }
                 }
@@ -587,6 +891,35 @@ fun NarratorProfileScreen(
 
     if (showGlossaryDialog) {
         FullGlossaryDialog(onDismiss = { showGlossaryDialog = false })
+    }
+
+    activeReportTarget?.let { target ->
+        ReportIssueDialog(
+            target = target,
+            isSubmitting = isSubmittingReport,
+            onDismiss = { activeReportTarget = null },
+            onSubmit = { category, notes ->
+                scope.launch {
+                    isSubmittingReport = true
+                    runCatching {
+                        repository.submitIssueReport(
+                            targetType = target.targetType.storageKey,
+                            databaseId = target.databaseId,
+                            targetExternalId = target.targetExternalId,
+                            recordTitle = target.recordTitle,
+                            category = category.label,
+                            notes = notes
+                        )
+                    }.onSuccess {
+                        activeReportTarget = null
+                        snackbarHostState.showSnackbar("Issue report saved locally. Thank you.")
+                    }.onFailure { err ->
+                        snackbarHostState.showSnackbar(err.localizedMessage ?: "Failed to save report.")
+                    }
+                    isSubmittingReport = false
+                }
+            }
+        )
     }
 }
 
@@ -738,3 +1071,234 @@ private fun AssociatedHadithRow(
         }
     }
 }
+
+@Composable
+fun VerifiedClassicalBioCard(bio: VerifiedClassicalBiographyDto) {
+    if (bio.verificationStatus != "VERIFIED" || !bio.rightsCleared || bio.biographyArabic.isBlank()) return
+    val colors = LocalSadaqahColors.current
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = colors.cardIvory,
+        border = BorderStroke(1.dp, SadaqahColors.ForestGreen.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${bio.sourceTitleArabic} (${bio.authorArabic})",
+                    fontFamily = LoraFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = SadaqahColors.ForestGreen
+                )
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = SadaqahColors.ForestGreen.copy(alpha = 0.15f)
+                ) {
+                    Text(
+                        text = "Classical Source",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = SadaqahColors.ForestGreen,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            val refParts = buildList {
+                bio.edition?.takeIf { it.isNotBlank() }?.let { add("Ed.: $it") }
+                if (!bio.volume.isNullOrBlank() || !bio.printedPage.isNullOrBlank()) {
+                    add("Printed: Vol. ${bio.volume ?: "-"}, p. ${bio.printedPage ?: "-"}")
+                }
+                bio.digitalPageOrLeaf?.takeIf { it.isNotBlank() }?.let { add("Scan leaf: $it") }
+                bio.entryNumber?.takeIf { it.isNotBlank() }?.let { add("Entry: $it") }
+            }
+            if (refParts.isNotEmpty()) {
+                Text(
+                    text = refParts.joinToString(" · "),
+                    fontSize = 11.sp,
+                    color = colors.textMuted
+                )
+            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    text = bio.biographyArabic,
+                    fontFamily = NotoNaskhArabicFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 24.sp,
+                    color = colors.arabicText
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun VerifiedEvaluationCard(eval: VerifiedClassicalEvaluationDto) {
+    if (eval.verificationStatus != "VERIFIED" || !eval.rightsCleared || eval.evaluationArabic.isBlank()) return
+    val colors = LocalSadaqahColors.current
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = colors.cardIvory,
+        border = BorderStroke(1.dp, SadaqahColors.ForestGreen.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Critic: ${eval.criticNameArabic}",
+                    fontFamily = NotoNaskhArabicFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = SadaqahColors.ForestGreen
+                )
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = SadaqahColors.ForestGreen.copy(alpha = 0.15f)
+                ) {
+                    Text(
+                        text = "Classical Source",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = SadaqahColors.ForestGreen,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            val srcParts = buildList {
+                add("Source: ${eval.sourceTitleArabic}")
+                if (!eval.volume.isNullOrBlank() || !eval.printedPage.isNullOrBlank()) {
+                    add("Vol. ${eval.volume ?: "-"}, p. ${eval.printedPage ?: "-"}")
+                }
+                eval.digitalPageOrLeaf?.takeIf { it.isNotBlank() }?.let { add("Scan leaf: $it") }
+            }
+            Text(
+                text = srcParts.joinToString(" · "),
+                fontSize = 11.5.sp,
+                color = colors.textMuted
+            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    text = eval.evaluationArabic,
+                    fontFamily = NotoNaskhArabicFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 24.sp,
+                    color = colors.arabicText
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun VerifiedRelationshipRow(
+    rel: VerifiedDocumentedRelationshipDto,
+    databaseId: Long,
+    onNarratorClick: (Long, String, String) -> Unit
+) {
+    if (rel.verificationStatus != "VERIFIED" || !rel.rightsCleared || rel.exactArabicWording.isBlank()) return
+    val colors = LocalSadaqahColors.current
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = colors.cardIvory,
+        border = BorderStroke(1.dp, SadaqahColors.ForestGreen.copy(alpha = 0.3f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clickable {
+                onNarratorClick(databaseId, rel.relatedRawiId.toString(), rel.relatedRawiNameArabic ?: "Narrator")
+            }
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(10.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = rel.relatedRawiNameArabic ?: "Rawi #${rel.relatedRawiId}",
+                    fontFamily = NotoNaskhArabicFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = colors.textPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Term: ${rel.exactArabicWording}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = SadaqahColors.ForestGreen
+                    )
+                    val srcMeta = buildList {
+                        add(rel.sourceTitleArabic)
+                        if (!rel.volume.isNullOrBlank() || !rel.printedPage.isNullOrBlank()) {
+                            add("Vol. ${rel.volume ?: "-"}, p. ${rel.printedPage ?: "-"}")
+                        }
+                        rel.digitalPageOrLeaf?.takeIf { it.isNotBlank() }?.let { add("Leaf $it") }
+                    }.joinToString(" · ")
+                    Text(
+                        text = "• $srcMeta",
+                        fontSize = 11.sp,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (!rel.qualificationNotes.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = rel.qualificationNotes,
+                        fontSize = 11.sp,
+                        color = colors.textMuted
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "View",
+                tint = SadaqahColors.ForestGreen
+            )
+        }
+    }
+}
+
+@Composable
+private fun RijalStatusNoticeBanner(
+    status: RijalStagingStatusSummary
+) {
+    if (!status.hasUnresolvedIdentity) return
+    val colors = LocalSadaqahColors.current
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("rijal_staging_status_banner")
+    ) {
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = SadaqahColors.SemanticWarning.copy(alpha = 0.14f),
+            border = BorderStroke(0.8.dp, SadaqahColors.SemanticWarning.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Identity unresolved (${status.unresolvedIdentityCount}): A candidate classical entry matches this name, but homonyms or conflicting historical dates prevent reliable linking to this narrator.",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = colors.textPrimary,
+                modifier = Modifier.padding(10.dp)
+            )
+        }
+    }
+}
+
+

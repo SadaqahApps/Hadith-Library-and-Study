@@ -24,6 +24,7 @@ enum class IdentityReviewOutcome {
 enum class RightsStatus {
     CLEARED,
     NOT_CLEARED,
+    PROHIBITED,
     PENDING,
     RESTRICTED,
     UNKNOWN
@@ -36,6 +37,19 @@ enum class BiographyVerificationStatus {
     VERIFIED,
     UNDER_REVIEW,
     QUARANTINED,
+    REJECTED
+}
+
+/**
+ * Verification status for critics, evaluations (Jarh wa Ta'dil), and narrator relationships.
+ * Defaults must always be non-authoritative (PENDING / UNDER_REVIEW); VERIFIED requires
+ * an explicit documented review decision.
+ */
+enum class RecordVerificationStatus {
+    PENDING,
+    UNDER_REVIEW,
+    VERIFIED,
+    DISPUTED,
     REJECTED
 }
 

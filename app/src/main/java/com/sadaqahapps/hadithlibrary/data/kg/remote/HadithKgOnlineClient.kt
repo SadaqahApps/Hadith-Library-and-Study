@@ -1,9 +1,12 @@
 package com.sadaqahapps.hadithlibrary.data.kg.remote
 
 import com.sadaqahapps.hadithlibrary.data.kg.NarratorIdentityGuards
+import com.sadaqahapps.hadithlibrary.data.kg.SanadStructuralGuards
 import com.sadaqahapps.hadithlibrary.data.local.HadithDatabase
+import com.sadaqahapps.hadithlibrary.data.local.model.AdditionalCollectionReference
 import com.sadaqahapps.hadithlibrary.data.local.model.AqwalDisplayItem
 import com.sadaqahapps.hadithlibrary.data.local.model.AssociatedHadithSanadItem
+import com.sadaqahapps.hadithlibrary.data.local.model.HadithReferenceInfo
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithSummary
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithWithSanads
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorFullProfile
@@ -17,6 +20,8 @@ import com.sadaqahapps.hadithlibrary.data.local.model.SanadChainDetail
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadNarratorLink
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadSummaryItem
 import com.sadaqahapps.hadithlibrary.data.local.model.SchemaTableInfo
+import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
+import com.sadaqahapps.hadithlibrary.data.search.MultilingualHadithQueryEngine
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -37,8 +42,18 @@ class HadithKgOnlineClient(
 ) {
     private val reader = RemoteSqliteBTreeReader(byteRangeSource)
 
+    private data class BookMeta(
+        val id: String,
+        val arabicName: String,
+        val englishName: String?,
+        val editionNote: String?
+    )
+
     @Volatile
     private var cachedCollections: Map<String, String>? = null
+
+    @Volatile
+    private var cachedBookMeta: Map<String, BookMeta>? = null
 
     private data class ScholarInfo(
         val nameArabic: String,
@@ -239,8 +254,64 @@ class HadithKgOnlineClient(
             )
         }
 
-        // 2. Full-corpus Arabic/English indexed search via hadith-app.db FTS5 B-tree over HTTP Range
-        val ftsResult = fts5Search.searchHadithIds(trimmed, limit = limit)
+        // 2. Multilingual & Citation query analysis
+        val plan = MultilingualHadithQueryEngine.analyzeQuery(trimmed)
+        val citation = plan.parsedCitation
+        if (citation?.matchedCollection != null &&
+            citation.hadithNumber != null &&
+            cols.collIdCol != null &&
+            cols.numCol != null
+        ) {
+            val targetEntry = citation.matchedCollection
+            val targetNum = citation.hadithNumber
+            val bookMeta = cachedBookMeta.orEmpty()
+            val candidateBookIds = bookMeta.values
+                .filter { meta ->
+                    meta.id == targetEntry.bookId ||
+                        ArabicTextNormalizer.normalizeForSearch(meta.arabicName)
+                            .contains(ArabicTextNormalizer.normalizeForSearch(targetEntry.arabicName))
+                }
+                .map { it.id }
+                .ifEmpty { listOf(targetEntry.bookId) }
+                .distinct()
+
+            val matchedRows = mutableListOf<SqliteRow>()
+            for (bid in candidateBookIds) {
+                val rows = runCatching {
+                    reader.findRowsByCompositeIndex(
+                        table = hTable,
+                        columnNames = listOf(cols.collIdCol, cols.numCol),
+                        targetValues = listOf(bid, targetNum),
+                        maxRows = limit
+                    )
+                }.getOrNull()
+                if (!rows.isNullOrEmpty()) {
+                    matchedRows.addAll(rows)
+                }
+            }
+            if (matchedRows.isNotEmpty()) {
+                val items = matchedRows.distinctBy { it.rowId }.map { row -> rowToSummary(row, cols, collections) }
+                return@withContext OnlineHadithPage(
+                    items = items,
+                    nextAfterRowId = null,
+                    reachedEnd = true,
+                    statusNote = "Indexed citation lookup for ${targetEntry.englishName} #$targetNum (${items.size} match(es)).",
+                    bytesFetchedTotal = bytesFetched,
+                    requestCountTotal = requestCount,
+                    searchStatus = OnlineSearchStatus.MATCH_FOUND
+                )
+            }
+        }
+
+        // 3. Full-corpus Arabic/English/French/transliteration indexed search via hadith-app.db FTS5 B-tree
+        val ftsResult = if (plan.ftsArabicGroups.size > 1) {
+            fts5Search.searchHadithIdsForGroups(plan.ftsArabicGroups, limit = limit)
+        } else if (plan.ftsArabicGroups.size == 1) {
+            fts5Search.searchHadithIds(plan.ftsArabicGroups.first().joinToString(" "), limit = limit)
+        } else {
+            fts5Search.searchHadithIds(trimmed, limit = limit)
+        }
+
         if (ftsResult.status != OnlineSearchStatus.MATCH_FOUND) {
             return@withContext OnlineHadithPage(
                 items = emptyList(),
@@ -253,7 +324,7 @@ class HadithKgOnlineClient(
             )
         }
 
-        // 3. Fetch authoritative full records from hadith-kg.db for every matched hadith_id
+        // 4. Fetch authoritative full records from hadith-kg.db for every matched hadith_id
         val items = mutableListOf<KgHadithSummary>()
         var fetchFailure: Throwable? = null
         for (hadithId in ftsResult.hadithIds) {
@@ -317,6 +388,13 @@ class HadithKgOnlineClient(
             val bookCol = findCol(hTable, "book_title", "chapter", "bab", "kitab", "type")
             val chapterCol = findCol(hTable, "chapter_title", "chapter", "bab")
             val refCol = findCol(hTable, "takhrij", "source_ref", "reference", "ref", "url")
+            val pageCol = findCol(hTable, "page_no", "page", "page_number")
+            val typeCol = findCol(hTable, "type", "hadith_type")
+            val takhrijCol = findCol(hTable, "takhrij")
+            val groupCol = findCol(hTable, "group_id", "meaning_group_id")
+            val inBookCol = findCol(hTable, "in_book_ref", "in_book_reference")
+            val uscCol = findCol(hTable, "usc_msa_ref", "usc_msa_reference")
+            val urlCol = findCol(hTable, "sunnah_url", "verified_url", "url", "source_url")
 
             val hadithRow = if (cols.idCol != null) {
                 reader.findRowsByIndexedColumn(hTable, cols.idCol, hadithExternalId, maxRows = 1)?.firstOrNull()
@@ -326,9 +404,85 @@ class HadithKgOnlineClient(
             } ?: return@withContext null
 
             val collections = loadCollectionsIfNeeded()
+            val bookMeta = cachedBookMeta.orEmpty()
             val rowValues = hadithRow.values
+            val collId = cols.collIdCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val meta = collId?.let { bookMeta[it] }
             val collName = cols.collNameCol?.let { rowValues[it] }?.takeIf { it.isNotBlank() }
-                ?: cols.collIdCol?.let { cid -> rowValues[cid]?.let { collections[it] } }
+                ?: collId?.let { collections[it] }
+            val collEn = meta?.englishName ?: MultilingualHadithQueryEngine.englishNameForCollection(collName, collId)
+            val hadithNum = cols.numCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val pageNo = pageCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val typeLabel = typeCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val takhrijId = takhrijCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val groupId = groupCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val inBookRef = inBookCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val uscMsaRef = uscCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val rawRef = refCol?.let { rowValues[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            val verifiedUrl = MultilingualHadithQueryEngine.extractVerifiedUrl(
+                urlCol?.let { rowValues[it] },
+                rawRef
+            )
+
+            // Fetch parallel collection references in the same meaning group (`group_id` index)
+            val additionalRefs = mutableListOf<AdditionalCollectionReference>()
+            val seenKeys = mutableSetOf<String>()
+            if (groupCol != null && !groupId.isNullOrBlank()) {
+                val parallelRows = runCatching {
+                    reader.findRowsByIndexedColumn(hTable, groupCol, groupId, maxRows = 12)
+                }.getOrNull().orEmpty()
+                for (pRow in parallelRows) {
+                    val pExtId = cols.idCol?.let { pRow.values[it]?.trim() } ?: pRow.rowId.toString()
+                    if (pExtId == hadithExternalId) continue
+                    val pCid = cols.collIdCol?.let { pRow.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                    val pMeta = pCid?.let { bookMeta[it] }
+                    val pAr = cols.collNameCol?.let { pRow.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                        ?: pCid?.let { collections[it] }
+                    val pEn = pMeta?.englishName ?: MultilingualHadithQueryEngine.englishNameForCollection(pAr, pCid)
+                    val pNum = cols.numCol?.let { pRow.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                    val key = "${pCid.orEmpty()}|${pAr.orEmpty()}|${pNum.orEmpty()}|$pExtId"
+                    if (seenKeys.add(key)) {
+                        additionalRefs.add(
+                            AdditionalCollectionReference(
+                                collectionArabic = pAr,
+                                collectionEnglish = pEn,
+                                hadithNumber = pNum,
+                                hadithExternalId = pExtId,
+                                bookId = pCid,
+                                inBookReference = inBookCol?.let { pRow.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                                uscMsaReference = uscCol?.let { pRow.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                                verifiedSunnahUrl = MultilingualHadithQueryEngine.extractVerifiedUrl(urlCol?.let { pRow.values[it] }),
+                                takhrijId = takhrijCol?.let { pRow.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                            )
+                        )
+                    }
+                }
+            }
+
+            val referenceInfo = HadithReferenceInfo(
+                primaryReferenceLabel = MultilingualHadithQueryEngine.buildPrimaryReferenceLabel(
+                    collectionArabic = collName,
+                    collectionEnglish = collEn,
+                    hadithNumber = hadithNum,
+                    bookId = collId
+                ),
+                verifiedSunnahUrl = verifiedUrl,
+                inBookReference = inBookRef,
+                uscMsaReference = uscMsaRef,
+                originalHadithId = hadithExternalId,
+                originalBookId = collId,
+                originalPageNumber = pageNo,
+                originalEditionNote = meta?.editionNote,
+                takhrijId = takhrijId,
+                meaningGroupId = groupId,
+                hadithTypeLabel = typeLabel,
+                additionalSourceIdentifiers = listOfNotNull(
+                    takhrijId?.let { "Takhrij cluster: $it" },
+                    groupId?.let { "Meaning group: $it" },
+                    rawRef?.takeIf { it != takhrijId && it != verifiedUrl }?.let { "Source ref: $it" }
+                ).distinct(),
+                additionalCollectionReferences = additionalRefs
+            )
 
             val chains = loadSanadsForHadith(hadithExternalId)
 
@@ -336,8 +490,8 @@ class HadithKgOnlineClient(
                 databaseId = ONLINE_DATABASE_ID,
                 hadithExternalId = hadithExternalId,
                 collectionArabic = collName,
-                collectionEnglish = null,
-                hadithNumber = cols.numCol?.let { rowValues[it] },
+                collectionEnglish = collEn,
+                hadithNumber = hadithNum,
                 bookTitle = bookCol?.let { rowValues[it] },
                 chapterTitle = chapterCol?.let { rowValues[it] },
                 matnArabic = extractHadithArabicText(rowValues, cols),
@@ -345,8 +499,9 @@ class HadithKgOnlineClient(
                 hadithGrading = cols.gradeCol?.let { rowValues[it] }?.takeIf { it.isNotBlank() },
                 hadithGradingScholar = gradeScholarCol?.let { rowValues[it] },
                 hadithGradingSource = gradeSourceCol?.let { rowValues[it] },
-                sourceReference = refCol?.let { rowValues[it] },
-                chains = chains
+                sourceReference = rawRef,
+                chains = chains,
+                referenceInfo = referenceInfo
             )
         }
 
@@ -572,9 +727,48 @@ class HadithKgOnlineClient(
                     nextAfterRowId = null,
                     reachedEnd = true,
                     statusNote = "Exact online narrator ID lookup (#$trimmed).",
-                    bytesFetchedTotal = reader.bytesFetched,
-                    requestCountTotal = reader.requestCount
+                    bytesFetchedTotal = bytesFetched,
+                    requestCountTotal = requestCount
                 )
+            }
+        }
+
+        val plan = if (trimmed.isNotEmpty()) MultilingualHadithQueryEngine.analyzeQuery(trimmed) else null
+
+        // Fast O(log N) Arabic prefix lookup via companion hadith-app.db `rawis.name` / `rawis.nickname` index
+        if (trimmed.isNotEmpty() && afterRowId == null && plan != null) {
+            val prefixCandidates = buildList {
+                if (trimmed.any { it in '\u0600'..'\u06FF' }) add(trimmed)
+                addAll(plan.arabicNarratorNames)
+                addAll(plan.arabicKeywords)
+            }.distinct().take(6)
+
+            if (prefixCandidates.isNotEmpty()) {
+                val matchedIds = fts5Search.searchRawiIdsByArabicPrefix(prefixCandidates, limit = limit)
+                if (matchedIds.isNotEmpty()) {
+                    val fetchedRows = matchedIds.mapNotNull { rid ->
+                        if (idCol != null && reader.isIntegerPrimaryKey(rTable, idCol)) {
+                            reader.getRowByRowId(rTable, rid)
+                        } else if (idCol != null) {
+                            reader.findRowsByIndexedColumn(rTable, idCol, rid.toString(), maxRows = 1)?.firstOrNull()
+                        } else {
+                            reader.getRowByRowId(rTable, rid)
+                        }
+                    }
+                    if (fetchedRows.isNotEmpty()) {
+                        val items = fetchedRows.map { row ->
+                            rawiRowToSummary(row, idCol, nameArCol, nameEnCol, altCol, kunyahCol, lineageCol, birthCol, deathCol, tabaqaCol, gradeCol, stubCol)
+                        }
+                        return@withContext OnlinePageResult(
+                            items = items,
+                            nextAfterRowId = null,
+                            reachedEnd = true,
+                            statusNote = "Indexed multilingual narrator lookup (${items.size} match(es)).",
+                            bytesFetchedTotal = bytesFetched,
+                            requestCountTotal = requestCount
+                        )
+                    }
+                }
             }
         }
 
@@ -586,17 +780,12 @@ class HadithKgOnlineClient(
         ) { row ->
             if (trimmed.isEmpty()) true else {
                 val extId = idCol?.let { row.values[it] } ?: row.rowId.toString()
-                val nameAr = row.values[nameArCol].orEmpty()
-                val nameEn = nameEnCol?.let { row.values[it] }.orEmpty()
-                val alt = altCol?.let { row.values[it] }.orEmpty()
-                val kunyah = kunyahCol?.let { row.values[it] }.orEmpty()
-                val lineage = lineageCol?.let { row.values[it] }.orEmpty()
-                extId == trimmed ||
-                    nameAr.contains(trimmed, ignoreCase = true) ||
-                    nameEn.contains(trimmed, ignoreCase = true) ||
-                    alt.contains(trimmed, ignoreCase = true) ||
-                    kunyah.contains(trimmed, ignoreCase = true) ||
-                    lineage.contains(trimmed, ignoreCase = true)
+                val nameAr = row.values[nameArCol]
+                val nameEn = nameEnCol?.let { row.values[it] }
+                val alt = altCol?.let { row.values[it] }
+                val kunyah = kunyahCol?.let { row.values[it] }
+                val lineage = lineageCol?.let { row.values[it] }
+                extId == trimmed || (plan != null && MultilingualHadithQueryEngine.matchesFields(plan, extId, nameAr, nameEn, alt, kunyah, lineage))
             }
         }
 
@@ -613,8 +802,8 @@ class HadithKgOnlineClient(
             nextAfterRowId = scan.nextAfterRowId,
             reachedEnd = scan.reachedEnd,
             statusNote = note,
-            bytesFetchedTotal = reader.bytesFetched,
-            requestCountTotal = reader.requestCount
+            bytesFetchedTotal = bytesFetched,
+            requestCountTotal = requestCount
         )
     }
 
@@ -648,20 +837,105 @@ class HadithKgOnlineClient(
         val rNameArCol = rTable?.let { findCol(it, "full_name", "name_ar", "arabic_name", "name") }
 
         val collections = loadCollectionsIfNeeded()
+        val bookMeta = cachedBookMeta.orEmpty()
         val trimmed = query.trim()
+        val plan = if (trimmed.isNotEmpty()) MultilingualHadithQueryEngine.analyzeQuery(trimmed) else null
 
-        val sanadRows: List<SqliteRow>
-        val nextCursor: Long?
-        val reachedEnd: Boolean
-        val note: String
+        var sanadRows: List<SqliteRow> = emptyList()
+        var nextCursor: Long? = null
+        var reachedEnd = true
+        var note = ""
 
         if (trimmed.isNotEmpty() && trimmed.all { it.isDigit() } && afterRowId == null) {
             val byHadith = reader.findRowsByIndexedColumn(sTable, sHadithFk, trimmed, maxRows = limit).orEmpty()
             val bySanad = if (sIdCol != null) reader.findRowsByIndexedColumn(sTable, sIdCol, trimmed, maxRows = 3).orEmpty() else emptyList()
             sanadRows = (bySanad + byHadith).distinctBy { it.rowId }
-            nextCursor = null
-            reachedEnd = true
             note = "Exact online lookup for chain / hadith ID #$trimmed (${sanadRows.size} chain(s))."
+        } else if (trimmed.isNotEmpty() && afterRowId == null && plan != null) {
+            val resolvedSanadRows = linkedMapOf<Long, SqliteRow>()
+
+            // A. Citation match (e.g. "Sahih al-Bukhari 3456", "Boukhari 123") -> composite index on hadiths -> sanads
+            val citation = plan.parsedCitation
+            if (citation?.matchedCollection != null && citation.hadithNumber != null &&
+                hTable != null && hCollIdCol != null && hNumCol != null
+            ) {
+                val targetEntry = citation.matchedCollection
+                val candidateBookIds = bookMeta.values
+                    .filter { meta ->
+                        meta.id == targetEntry.bookId ||
+                            ArabicTextNormalizer.normalizeForSearch(meta.arabicName)
+                                .contains(ArabicTextNormalizer.normalizeForSearch(targetEntry.arabicName))
+                    }
+                    .map { it.id }
+                    .ifEmpty { listOf(targetEntry.bookId) }
+                    .distinct()
+                for (bid in candidateBookIds) {
+                    val hRows = runCatching {
+                        reader.findRowsByCompositeIndex(hTable, listOf(hCollIdCol, hNumCol), listOf(bid, citation.hadithNumber), maxRows = 5)
+                    }.getOrNull().orEmpty()
+                    for (hRow in hRows) {
+                        val hid = hIdCol?.let { hRow.values[it] } ?: hRow.rowId.toString()
+                        reader.findRowsByIndexedColumn(sTable, sHadithFk, hid, maxRows = limit)
+                            .orEmpty()
+                            .forEach { sr -> resolvedSanadRows.putIfAbsent(sr.rowId, sr) }
+                    }
+                }
+            }
+
+            // B. Narrator name / transliteration -> companion rawis index -> sanad_rawis -> sanads
+            val rawiPrefixes = buildList {
+                if (trimmed.any { it in '\u0600'..'\u06FF' }) add(trimmed)
+                addAll(plan.arabicNarratorNames)
+            }.distinct().take(5)
+            if (rawiPrefixes.isNotEmpty() && srRawiFk != null && srSanadFk != null && resolvedSanadRows.size < limit) {
+                val matchedRawiIds = fts5Search.searchRawiIdsByArabicPrefix(rawiPrefixes, limit = 10)
+                for (rid in matchedRawiIds) {
+                    if (resolvedSanadRows.size >= limit) break
+                    val links = reader.findRowsByIndexedColumn(srTable, srRawiFk, rid.toString(), maxRows = 8).orEmpty()
+                    for (lnk in links) {
+                        if (resolvedSanadRows.size >= limit) break
+                        val sid = lnk.values[srSanadFk] ?: continue
+                        val sRow = if (sIdCol != null) {
+                            reader.findRowsByIndexedColumn(sTable, sIdCol, sid, maxRows = 1)?.firstOrNull()
+                        } else {
+                            sid.toLongOrNull()?.let { reader.getRowByRowId(sTable, it) }
+                        }
+                        if (sRow != null) resolvedSanadRows.putIfAbsent(sRow.rowId, sRow)
+                    }
+                }
+            }
+
+            // C. Concept / text keyword -> companion FTS5 hadith IDs -> sanads
+            if (resolvedSanadRows.size < limit && plan.ftsArabicGroups.isNotEmpty()) {
+                val ftsRes = fts5Search.searchHadithIdsForGroups(plan.ftsArabicGroups, limit = 10)
+                for (hid in ftsRes.hadithIds) {
+                    if (resolvedSanadRows.size >= limit) break
+                    reader.findRowsByIndexedColumn(sTable, sHadithFk, hid.toString(), maxRows = 3)
+                        .orEmpty()
+                        .forEach { sr -> resolvedSanadRows.putIfAbsent(sr.rowId, sr) }
+                }
+            }
+
+            if (resolvedSanadRows.isNotEmpty()) {
+                sanadRows = resolvedSanadRows.values.take(limit)
+                note = "Indexed online chain search found ${sanadRows.size} chain(s) for \"$trimmed\"."
+            } else {
+                val scan = reader.scanTablePage(
+                    table = sTable,
+                    afterRowId = afterRowId,
+                    limit = limit,
+                    maxLeafPages = 20
+                ) { row ->
+                    val sId = sIdCol?.let { row.values[it] } ?: row.rowId.toString()
+                    val hId = row.values[sHadithFk].orEmpty()
+                    val label = sLabelCol?.let { row.values[it] }.orEmpty()
+                    sId == trimmed || hId == trimmed || MultilingualHadithQueryEngine.matchesFields(plan, sId, hId, label)
+                }
+                sanadRows = scan.rows
+                nextCursor = scan.nextAfterRowId
+                reachedEnd = scan.reachedEnd
+                note = "Searched ${scan.pagesVisited} online chain B-tree pages for \"$trimmed\"."
+            }
         } else {
             val scan = reader.scanTablePage(
                 table = sTable,
@@ -682,7 +956,7 @@ class HadithKgOnlineClient(
             note = if (trimmed.isEmpty()) {
                 "Showing ${sanadRows.size} live transmission chain(s) directly from Hadith KG."
             } else {
-                "Online chain search matches exact IDs/labels within ${scan.pagesVisited} B-tree pages. Download the complete database to search chains by narrator name across all 577,024 sanads."
+                "Searched ${scan.pagesVisited} B-tree pages for \"$trimmed\"."
             }
         }
 
@@ -716,8 +990,12 @@ class HadithKgOnlineClient(
                 val hRow = reader.findRowsByIndexedColumn(hTable, hIdCol, hadithId, maxRows = 1)?.firstOrNull()
                 if (hRow != null) {
                     hadithNum = hNumCol?.let { hRow.values[it] }
-                    collName = hCollNameCol?.let { hRow.values[it] }?.takeIf { it.isNotBlank() }
-                        ?: hCollIdCol?.let { cid -> hRow.values[cid]?.let { collections[it] } }
+                    val cid = hCollIdCol?.let { hRow.values[it] }
+                    val ar = hCollNameCol?.let { hRow.values[it] }?.takeIf { it.isNotBlank() }
+                        ?: cid?.let { collections[it] }
+                    val en = cid?.let { bookMeta[it]?.englishName }
+                        ?: MultilingualHadithQueryEngine.englishNameForCollection(ar, cid)
+                    collName = listOfNotNull(en, ar?.takeIf { it != en }).joinToString(" | ").takeIf { it.isNotBlank() }
                 }
             }
 
@@ -740,8 +1018,8 @@ class HadithKgOnlineClient(
             nextAfterRowId = nextCursor,
             reachedEnd = reachedEnd,
             statusNote = note,
-            bytesFetchedTotal = reader.bytesFetched,
-            requestCountTotal = reader.requestCount
+            bytesFetchedTotal = bytesFetched,
+            requestCountTotal = requestCount
         )
     }
 
@@ -859,7 +1137,9 @@ class HadithKgOnlineClient(
         val sIdCol = findCol(sTable, "id", "sanad_id")
         val sHadithFk = findCol(sTable, "hadith_id", "hadith_uid") ?: return emptyList()
         val sMaxRankCol = findCol(sTable, "max_rank", "length", "chain_length")
-        val sLabelCol = findCol(sTable, "hukum", "label", "name", "type", "matn")
+        val sGradeCol = findCol(sTable, "matn", "grade", "label")
+        val sHukumCol = findCol(sTable, "hukum", "assessment", "description")
+        val sLabelCol = findCol(sTable, "label", "name", "type", "matn", "hukum")
 
         val srSanadFk = findCol(srTable, "sanad_id", "chain_id", "isnad_id") ?: return emptyList()
         val srRawiFk = findCol(srTable, "rawi_id", "narrator_id", "rawis_id")
@@ -880,7 +1160,9 @@ class HadithKgOnlineClient(
         for (sRow in sanadRows) {
             val sanadId = sIdCol?.let { sRow.values[it] } ?: sRow.rowId.toString()
             val maxRank = sMaxRankCol?.let { sRow.values[it]?.toIntOrNull() }
-            val label = sLabelCol?.let { sRow.values[it] }
+            val chainGrade = sGradeCol?.let { sRow.values[it] }?.takeIf { it.isNotBlank() }
+            val chainHukum = sHukumCol?.let { sRow.values[it] }?.takeIf { it.isNotBlank() }
+            val label = sLabelCol?.let { sRow.values[it] }?.takeIf { it.isNotBlank() } ?: chainGrade ?: chainHukum
 
             val linkRows = reader.findRowsByIndexedColumn(srTable, srSanadFk, sanadId, maxRows = 64)
                 .orEmpty()
@@ -888,7 +1170,7 @@ class HadithKgOnlineClient(
                     srPosCol?.let { link.values[it]?.toIntOrNull() } ?: link.rowId.toInt()
                 }
 
-            val links = linkRows.mapIndexed { idx, srRow ->
+            val rawLinks = linkRows.mapIndexed { idx, srRow ->
                 val pos = srPosCol?.let { srRow.values[it]?.toIntOrNull() } ?: idx
                 val rawiExtId = srRawiFk?.let { srRow.values[it] }?.takeIf { NarratorIdentityGuards.isValidSourceIdentifier(it) }
                 var nameAr = srNameCol?.let { srRow.values[it] }
@@ -921,6 +1203,8 @@ class HadithKgOnlineClient(
                     aqwalCount = 0 // Loaded live inside Narrator Profile to minimize initial bytes
                 )
             }
+            val annotatedLinks = SanadStructuralGuards.annotateChainNodes(rawLinks)
+            val structuralNote = SanadStructuralGuards.buildStructuralNote(annotatedLinks, chainHukum)
 
             chains.add(
                 SanadChainDetail(
@@ -929,7 +1213,10 @@ class HadithKgOnlineClient(
                     label = label,
                     recordedDirectionNote = "Ordered strictly by recorded database position (${srPosCol ?: "rowid"} ascending; in Hadith KG pos = 0 is the compiler/author).",
                     maxRank = maxRank,
-                    narrators = links
+                    narrators = annotatedLinks,
+                    chainGradeLabel = chainGrade,
+                    chainAssessmentArabic = chainHukum,
+                    structuralNote = structuralNote
                 )
             )
         }
@@ -1077,14 +1364,28 @@ class HadithKgOnlineClient(
         val cTable = reader.findTable("collections", "collection", "books", "sources") ?: return emptyMap()
         val idCol = findCol(cTable, "id", "collection_id", "book_id") ?: return emptyMap()
         val nameCol = findCol(cTable, "name_ar", "name", "title_ar", "title", "collection_name") ?: return emptyMap()
+        val nameEnCol = findCol(cTable, "name_en", "english_name", "title_en")
+        val cityCol = findCol(cTable, "city")
+        val darCol = findCol(cTable, "dar")
+        val tabaaCol = findCol(cTable, "tabaa")
         val scan = reader.scanTablePage(cTable, afterRowId = null, limit = 1000, maxLeafPages = 32)
         val map = mutableMapOf<String, String>()
+        val metaMap = mutableMapOf<String, BookMeta>()
         for (row in scan.rows) {
-            val k = row.values[idCol] ?: continue
-            val v = row.values[nameCol] ?: continue
-            map[k] = v
+            val k = row.values[idCol]?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            val ar = row.values[nameCol]?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            val en = nameEnCol?.let { row.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                ?: MultilingualHadithQueryEngine.englishNameForCollection(ar, k)
+            val edition = listOfNotNull(
+                cityCol?.let { row.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                darCol?.let { row.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                tabaaCol?.let { row.values[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            ).joinToString(" · ").takeIf { it.isNotBlank() }
+            map[k] = ar
+            metaMap[k] = BookMeta(id = k, arabicName = ar, englishName = en, editionNote = edition)
         }
         cachedCollections = map
+        cachedBookMeta = metaMap
         return map
     }
 
@@ -1198,11 +1499,13 @@ class HadithKgOnlineClient(
         val collId = cols.collIdCol?.let { row.values[it] }
         val collName = cols.collNameCol?.let { row.values[it] }?.takeIf { it.isNotBlank() }
             ?: collId?.let { collections[it] }
+        val collEn = collId?.let { cachedBookMeta?.get(it)?.englishName }
+            ?: MultilingualHadithQueryEngine.englishNameForCollection(collName, collId)
         return KgHadithSummary(
             databaseId = ONLINE_DATABASE_ID,
             hadithExternalId = extId,
             collectionArabic = collName,
-            collectionEnglish = null,
+            collectionEnglish = collEn,
             hadithNumber = cols.numCol?.let { row.values[it] },
             matnArabic = extractHadithArabicText(row.values, cols),
             matnEnglish = cols.matnEnCol?.let { row.values[it] },
@@ -1225,6 +1528,50 @@ class HadithKgOnlineClient(
 
     private fun findCol(table: ParsedTableMeta, vararg candidates: String): String? =
         reader.findColumn(table, *candidates)
+
+    /**
+     * Authoritative online existence check for a Hadith-KG `rawi_id` using HTTP 206 byte-range
+     * B-tree index traversal. Fails closed: returns [RawiLookupResult.Unavailable] if the table/column
+     * lacks an index or if any network/parse error occurs.
+     */
+    suspend fun rawiExists(rawiExternalId: String): com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult =
+        withContext(Dispatchers.IO) {
+            val trimmed = rawiExternalId.trim()
+            val asLong = trimmed.toLongOrNull()
+            if (asLong == null || asLong <= 0L) {
+                return@withContext com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.InvalidId(asLong ?: -1L)
+            }
+            try {
+                reader.ensureInitialized()
+                val rTable = findRawisTable()
+                    ?: return@withContext com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                        "No rawis table discovered in remote Hadith KG database."
+                    )
+                val idCol = findCol(rTable, "id", "rawi_id", "narrator_id", "uid")
+                    ?: return@withContext com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                        "No rawi_id column discovered in remote table '${rTable.name}'."
+                    )
+                val rows = reader.findRowsByIndexedColumn(rTable, idCol, trimmed, maxRows = 1)
+                    ?: return@withContext com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                        "Remote '${rTable.name}.$idCol' has no B-tree index for exact rawi_id validation."
+                    )
+                if (rows.isNotEmpty()) {
+                    com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Exists(ONLINE_SOURCE_ATTRIBUTION)
+                } else {
+                    com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.NotFound(
+                        "Completed exact online B-tree lookup — rawi_id $trimmed does not exist in remote hadith-kg.db."
+                    )
+                }
+            } catch (e: IOException) {
+                com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                    "Online Hadith KG lookup failed: ${e.localizedMessage ?: "network error"}."
+                )
+            } catch (e: Exception) {
+                com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                    "Online Hadith KG validation error: ${e.localizedMessage ?: e.javaClass.simpleName}."
+                )
+            }
+        }
 
     companion object {
         const val ONLINE_DATABASE_ID = -100L

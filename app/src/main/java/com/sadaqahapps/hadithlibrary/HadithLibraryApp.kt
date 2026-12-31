@@ -2,8 +2,15 @@ package com.sadaqahapps.hadithlibrary
 
 import android.app.Application
 import com.sadaqahapps.hadithlibrary.data.importexport.HadithDatasetImporter
+import com.sadaqahapps.hadithlibrary.data.kg.HadithKgExternalSqliteReader
 import com.sadaqahapps.hadithlibrary.data.kg.HadithKgImporter
+import com.sadaqahapps.hadithlibrary.data.kg.HadithKgRawiValidator
+import com.sadaqahapps.hadithlibrary.data.kg.remote.HadithKgOnlineClient
 import com.sadaqahapps.hadithlibrary.data.local.HadithDatabase
+import com.sadaqahapps.hadithlibrary.data.local.rijal.RijalDatabase
+import com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RijalSupplementRepository
+import com.sadaqahapps.hadithlibrary.data.local.rijal.seed.Stage7ReviewMetadataLoader
+import com.sadaqahapps.hadithlibrary.data.local.rijal.seed.WellcomePdmPilotSeeder
 import com.sadaqahapps.hadithlibrary.data.repository.AdvancedStudiesRepository
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
 
@@ -11,18 +18,31 @@ class HadithLibraryApp : Application() {
     val database: HadithDatabase by lazy { HadithDatabase.getInstance(this) }
     val repository: HadithRepository by lazy { HadithRepository(database) }
     val datasetImporter: HadithDatasetImporter by lazy { HadithDatasetImporter(this, database) }
-    val advancedStudiesRepository: AdvancedStudiesRepository by lazy { AdvancedStudiesRepository(database) }
-    val hadithKgImporter: HadithKgImporter by lazy { HadithKgImporter(this, database) }
-    val rijalDatabase: com.sadaqahapps.hadithlibrary.data.local.rijal.RijalDatabase by lazy {
-        com.sadaqahapps.hadithlibrary.data.local.rijal.RijalDatabase.getInstance(this)
-    }
-    val rijalSupplementRepository: com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RijalSupplementRepository by lazy {
-        com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RijalSupplementRepository(
-            rijalDao = rijalDatabase.rijalDao(),
-            rawiExistenceChecker = { rawiId ->
-                // Check if rawiId exists in Hadith-KG external SQLite or database
-                rawiId > 0
-            }
+    private val kgSqliteReader: HadithKgExternalSqliteReader by lazy { HadithKgExternalSqliteReader() }
+    private val kgOnlineClient: HadithKgOnlineClient by lazy { HadithKgOnlineClient() }
+    private val rawiValidator: HadithKgRawiValidator by lazy {
+        HadithKgRawiValidator(
+            database = database,
+            sqliteReader = kgSqliteReader,
+            onlineClient = kgOnlineClient
         )
     }
+    val rijalDatabase: RijalDatabase by lazy { RijalDatabase.getInstance(this) }
+    val rijalSupplementRepository: RijalSupplementRepository by lazy {
+        RijalSupplementRepository(
+            rijalDao = rijalDatabase.rijalDao(),
+            rawiLookup = { rawiId -> rawiValidator.verifyRawiExists(rawiId) },
+            onBeforeRead = { WellcomePdmPilotSeeder.seedIfNeeded(this, rijalDatabase) },
+            stage7MetadataProvider = { Stage7ReviewMetadataLoader.loadFromAssets(this) }
+        )
+    }
+    val advancedStudiesRepository: AdvancedStudiesRepository by lazy {
+        AdvancedStudiesRepository(
+            database = database,
+            rijalSupplementRepository = rijalSupplementRepository,
+            sqliteReader = kgSqliteReader,
+            onlineClient = kgOnlineClient
+        )
+    }
+    val hadithKgImporter: HadithKgImporter by lazy { HadithKgImporter(this, database) }
 }

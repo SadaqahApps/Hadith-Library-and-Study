@@ -80,6 +80,10 @@ interface HadithKgDao {
             OR COALESCE(collectionNameEnglish, '') LIKE '%' || :rawQuery || '%'
             OR COALESCE(collectionNameArabic, '') LIKE '%' || :rawQuery || '%'
             OR COALESCE(hadithNumber, '') LIKE '%' || :rawQuery || '%'
+            OR COALESCE(inBookReference, '') LIKE '%' || :rawQuery || '%'
+            OR COALESCE(uscMsaReference, '') LIKE '%' || :rawQuery || '%'
+            OR COALESCE(takhrijId, '') = :rawQuery
+            OR COALESCE(meaningGroupId, '') = :rawQuery
             OR externalId LIKE '%' || :rawQuery || '%'
             OR EXISTS (
                 SELECT 1 FROM kg_sanads s
@@ -102,6 +106,69 @@ interface HadithKgDao {
 
     @Query("SELECT * FROM kg_hadiths WHERE databaseId = :databaseId AND externalId = :externalId LIMIT 1")
     suspend fun getHadithByExternalId(databaseId: Long, externalId: String): KgHadithEntity?
+
+    @Query(
+        """
+        SELECT * FROM kg_hadiths
+        WHERE databaseId = :databaseId
+          AND meaningGroupId = :meaningGroupId
+          AND externalId != :excludeExternalId
+        ORDER BY id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun findHadithsByGroupId(
+        databaseId: Long,
+        meaningGroupId: String,
+        excludeExternalId: String,
+        limit: Int = 25
+    ): List<KgHadithEntity>
+
+    @Query(
+        """
+        SELECT * FROM kg_hadiths
+        WHERE databaseId = :databaseId
+          AND takhrijId = :takhrijId
+          AND externalId != :excludeExternalId
+        ORDER BY id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun findHadithsByTakhrijId(
+        databaseId: Long,
+        takhrijId: String,
+        excludeExternalId: String,
+        limit: Int = 25
+    ): List<KgHadithEntity>
+
+    @Query(
+        """
+        SELECT * FROM kg_hadiths
+        WHERE (:databaseId IS NULL OR databaseId = :databaseId)
+          AND (
+            COALESCE(hadithNumber, '') = :hadithNumber
+            OR externalId = :hadithNumber
+            OR COALESCE(inBookReference, '') LIKE '%' || :hadithNumber || '%'
+            OR COALESCE(uscMsaReference, '') LIKE '%' || :hadithNumber || '%'
+          )
+          AND (
+            :collectionArabic = ''
+            OR COALESCE(collectionNameArabic, '') LIKE '%' || :collectionArabic || '%'
+            OR COALESCE(collectionNameEnglish, '') LIKE '%' || :collectionEnglish || '%'
+            OR COALESCE(originalBookId, '') = :bookId
+          )
+        ORDER BY id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun findHadithsByCollectionAndNumber(
+        databaseId: Long?,
+        collectionArabic: String,
+        collectionEnglish: String,
+        bookId: String,
+        hadithNumber: String,
+        limit: Int = 50
+    ): List<KgHadithEntity>
 
     @Query("SELECT * FROM kg_sanads WHERE hadithId = :hadithId ORDER BY id ASC")
     suspend fun getSanadsForHadith(hadithId: Long): List<KgSanadEntity>
@@ -169,6 +236,7 @@ interface HadithKgDao {
                 WHERE sr.sanadId = kg_sanads.id
                   AND (
                     sr.displayNameArabic LIKE '%' || :rawQuery || '%'
+                    OR sr.displayNameArabic LIKE '%' || :normalizedQuery || '%'
                     OR COALESCE(sr.displayNameEnglish, '') LIKE '%' || :rawQuery || '%'
                   )
             )
@@ -180,6 +248,11 @@ interface HadithKgDao {
                     OR h.externalId = :rawQuery
                     OR COALESCE(h.collectionNameEnglish, '') LIKE '%' || :rawQuery || '%'
                     OR COALESCE(h.collectionNameArabic, '') LIKE '%' || :rawQuery || '%'
+                    OR COALESCE(h.inBookReference, '') LIKE '%' || :rawQuery || '%'
+                    OR COALESCE(h.uscMsaReference, '') LIKE '%' || :rawQuery || '%'
+                    OR h.matnArabic LIKE '%' || :rawQuery || '%'
+                    OR h.arabicTextNormalized LIKE '%' || :normalizedQuery || '%'
+                    OR COALESCE(h.matnEnglish, '') LIKE '%' || :rawQuery || '%'
                   )
             )
           )
@@ -190,6 +263,7 @@ interface HadithKgDao {
     suspend fun searchSanads(
         databaseId: Long?,
         rawQuery: String,
+        normalizedQuery: String = rawQuery,
         limit: Int = 50,
         offset: Int = 0
     ): List<KgSanadEntity>

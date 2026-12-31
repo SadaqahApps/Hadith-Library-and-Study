@@ -340,6 +340,8 @@ fun AboutSadaqahAppsScreen(
                 }
             }
 
+            ScholarlyDisclaimerCard()
+
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = colors.cardIvory,

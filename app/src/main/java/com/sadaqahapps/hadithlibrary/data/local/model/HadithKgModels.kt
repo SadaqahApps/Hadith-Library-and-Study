@@ -1,5 +1,8 @@
 package com.sadaqahapps.hadithlibrary.data.local.model
 
+import com.sadaqahapps.hadithlibrary.data.kg.SanadNodeKind
+import kotlinx.serialization.Serializable
+
 data class SchemaTableInfo(
     val tableName: String,
     val rowCount: Long,
@@ -28,7 +31,10 @@ data class SanadNarratorLink(
     val transmissionPhraseArabic: String?,
     val isStub: Boolean,
     val isUnmatched: Boolean,
-    val aqwalCount: Int
+    val aqwalCount: Int,
+    val nodeKind: SanadNodeKind = SanadNodeKind.NARRATOR,
+    val isCompilerAuthor: Boolean = false,
+    val transmitterNumber: Int? = null
 )
 
 data class SanadChainDetail(
@@ -37,7 +43,53 @@ data class SanadChainDetail(
     val label: String?,
     val recordedDirectionNote: String?,
     val maxRank: Int?,
-    val narrators: List<SanadNarratorLink>
+    val narrators: List<SanadNarratorLink>,
+    val chainGradeLabel: String? = null,
+    val chainAssessmentArabic: String? = null,
+    val structuralNote: String? = null
+)
+
+@Serializable
+data class AdditionalCollectionReference(
+    val collectionArabic: String? = null,
+    val collectionEnglish: String? = null,
+    val hadithNumber: String? = null,
+    val hadithExternalId: String? = null,
+    val bookId: String? = null,
+    val inBookReference: String? = null,
+    val uscMsaReference: String? = null,
+    val verifiedSunnahUrl: String? = null,
+    val takhrijId: String? = null
+) {
+    fun displayLabel(): String {
+        val name = listOfNotNull(
+            collectionEnglish?.takeIf { it.isNotBlank() },
+            collectionArabic?.takeIf { it.isNotBlank() && it != collectionEnglish }
+        ).joinToString(" | ")
+        return buildString {
+            append(name.ifBlank { "Collection #${bookId ?: "—"}" })
+            hadithNumber?.takeIf { it.isNotBlank() }?.let { append(" #$it") }
+            inBookReference?.takeIf { it.isNotBlank() }?.let { append(" ($it)") }
+            uscMsaReference?.takeIf { it.isNotBlank() }?.let { append(" · USC-MSA: $it") }
+            hadithExternalId?.takeIf { it.isNotBlank() }?.let { append(" · Hadith-KG ID #$it") }
+        }
+    }
+}
+
+data class HadithReferenceInfo(
+    val primaryReferenceLabel: String?,
+    val verifiedSunnahUrl: String? = null,
+    val inBookReference: String? = null,
+    val uscMsaReference: String? = null,
+    val originalHadithId: String,
+    val originalBookId: String? = null,
+    val originalPageNumber: String? = null,
+    val originalEditionNote: String? = null,
+    val takhrijId: String? = null,
+    val meaningGroupId: String? = null,
+    val hadithTypeLabel: String? = null,
+    val additionalSourceIdentifiers: List<String> = emptyList(),
+    val additionalCollectionReferences: List<AdditionalCollectionReference> = emptyList()
 )
 
 data class KgHadithWithSanads(
@@ -54,7 +106,8 @@ data class KgHadithWithSanads(
     val hadithGradingScholar: String?,
     val hadithGradingSource: String?,
     val sourceReference: String?,
-    val chains: List<SanadChainDetail>
+    val chains: List<SanadChainDetail>,
+    val referenceInfo: HadithReferenceInfo? = null
 )
 
 data class NarratorRelationItem(
@@ -146,7 +199,10 @@ data class NarratorFullProfile(
     val identityMatchBasis: String? = null,
     val sourceAttribution: String? = null,
     val aqwalTruncated: Boolean = false,
-    val associatedHadithsTruncated: Boolean = false
+    val associatedHadithsTruncated: Boolean = false,
+    val supplementaryData: SupplementaryNarratorData? = null,
+    val rijalStatus: RijalStagingStatusSummary? = null,
+    val sourceBackedResearch: SourceBackedNarratorResearchData? = null
 )
 
 data class OnlineConnectionInfo(

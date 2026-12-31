@@ -1,12 +1,20 @@
 package com.sadaqahapps.hadithlibrary.data.repository
 
+import com.sadaqahapps.hadithlibrary.data.kg.SanadStructuralGuards
+
 import com.sadaqahapps.hadithlibrary.data.kg.HadithKgExternalSqliteReader
 import com.sadaqahapps.hadithlibrary.data.kg.NarratorIdentityGuards
 import com.sadaqahapps.hadithlibrary.data.kg.remote.HadithKgOnlineClient
 import com.sadaqahapps.hadithlibrary.data.local.HadithDatabase
 import com.sadaqahapps.hadithlibrary.data.local.entity.AdvancedDatabaseEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.RecordIssueReportEntity
+import com.sadaqahapps.hadithlibrary.data.local.model.AdditionalCollectionReference
 import com.sadaqahapps.hadithlibrary.data.local.model.AqwalDisplayItem
 import com.sadaqahapps.hadithlibrary.data.local.model.AssociatedHadithSanadItem
+import com.sadaqahapps.hadithlibrary.data.local.model.ClassicalPassageSearchResult
+import com.sadaqahapps.hadithlibrary.data.local.model.ClassicalReviewTierFilter
+import com.sadaqahapps.hadithlibrary.data.local.model.ClassicalSourcesOverview
+import com.sadaqahapps.hadithlibrary.data.local.model.HadithReferenceInfo
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithSummary
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithWithSanads
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorFullProfile
@@ -19,16 +27,48 @@ import com.sadaqahapps.hadithlibrary.data.local.model.SanadChainDetail
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadNarratorLink
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadSummaryItem
 import com.sadaqahapps.hadithlibrary.data.local.model.SchemaTableInfo
+import com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RijalSupplementRepository
 import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
+import com.sadaqahapps.hadithlibrary.data.search.MultilingualHadithQueryEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
 
 class AdvancedStudiesRepository(
     private val database: HadithDatabase,
+    private val rijalSupplementRepository: RijalSupplementRepository? = null,
     private val sqliteReader: HadithKgExternalSqliteReader = HadithKgExternalSqliteReader(),
     val onlineClient: HadithKgOnlineClient = HadithKgOnlineClient()
 ) {
     private val kgDao = database.hadithKgDao()
+    private val reportDao = database.recordIssueReportDao()
+    private val refJson = Json { ignoreUnknownKeys = true }
+
+    suspend fun submitIssueReport(
+        targetType: String,
+        targetExternalId: String,
+        databaseId: Long,
+        recordTitle: String,
+        category: String,
+        notes: String
+    ): Long {
+        return reportDao.insertReport(
+            RecordIssueReportEntity(
+                targetType = targetType,
+                databaseId = databaseId,
+                targetExternalId = targetExternalId,
+                recordTitle = recordTitle.take(200),
+                issueCategory = category,
+                description = notes.trim()
+            )
+        )
+    }
+
+    fun observeAllReports(): Flow<List<RecordIssueReportEntity>> =
+        reportDao.observeAllReports()
+
+    suspend fun getReportsForRecord(targetType: String, targetExternalId: String): List<RecordIssueReportEntity> =
+        reportDao.getReportsForRecord(targetType, targetExternalId)
 
     fun isOnlineDatabaseId(databaseId: Long): Boolean =
         databaseId == HadithKgOnlineClient.ONLINE_DATABASE_ID
@@ -67,6 +107,15 @@ class AdvancedStudiesRepository(
     fun parseSchemaSummary(db: AdvancedDatabaseEntity): Pair<List<SchemaTableInfo>, List<Pair<String, String>>> =
         sqliteReader.parseSchemaSummary(db.schemaSummaryJson)
 
+    suspend fun searchClassicalPassages(
+        query: String = "",
+        tierFilter: ClassicalReviewTierFilter = ClassicalReviewTierFilter.ALL
+    ): List<ClassicalPassageSearchResult> =
+        rijalSupplementRepository?.searchClassicalPassages(query, tierFilter).orEmpty()
+
+    suspend fun getClassicalSourcesOverview(): ClassicalSourcesOverview =
+        rijalSupplementRepository?.getClassicalSourcesOverview() ?: ClassicalSourcesOverview()
+
     suspend fun searchHadiths(
         query: String,
         selectedDatabaseId: Long? = null,
@@ -80,25 +129,68 @@ class AdvancedStudiesRepository(
         }
         if (targets.isEmpty()) return emptyList()
 
-        val normalized = ArabicTextNormalizer.normalizeForSearch(query.trim())
+        val trimmed = query.trim()
+        val normalized = ArabicTextNormalizer.normalizeForSearch(trimmed)
+        val plan = if (trimmed.isNotEmpty()) MultilingualHadithQueryEngine.analyzeQuery(trimmed) else null
         val allResults = mutableListOf<KgHadithSummary>()
+        val seenKeys = mutableSetOf<String>()
 
         for (db in targets) {
             if (db.storageMode == "EXTERNAL_SQLITE" && !db.localFilePath.isNullOrBlank()) {
-                allResults.addAll(
-                    sqliteReader.searchHadiths(db.localFilePath, db.id, query, limit = limit)
-                )
+                sqliteReader.searchHadiths(db.localFilePath, db.id, trimmed, limit = limit).forEach { item ->
+                    if (seenKeys.add("${item.databaseId}:${item.hadithExternalId}")) {
+                        allResults.add(item)
+                    }
+                }
             } else {
-                val roomRows = kgDao.searchHadiths(db.id, query.trim(), normalized, limit = limit)
-                for (row in roomRows) {
+                val roomRows = linkedMapOf<String, com.sadaqahapps.hadithlibrary.data.local.entity.KgHadithEntity>()
+                if (trimmed.isEmpty()) {
+                    kgDao.searchHadiths(db.id, "", "", limit = limit).forEach { roomRows.putIfAbsent(it.externalId, it) }
+                } else {
+                    kgDao.searchHadiths(db.id, trimmed, normalized, limit = limit)
+                        .forEach { roomRows.putIfAbsent(it.externalId, it) }
+
+                    val citation = plan?.parsedCitation
+                    if (citation?.matchedCollection != null && citation.hadithNumber != null && roomRows.size < limit) {
+                        val col = citation.matchedCollection
+                        kgDao.findHadithsByCollectionAndNumber(
+                            databaseId = db.id,
+                            collectionArabic = col.arabicName,
+                            collectionEnglish = col.englishName,
+                            bookId = col.bookId,
+                            hadithNumber = citation.hadithNumber,
+                            limit = limit
+                        ).forEach { roomRows.putIfAbsent(it.externalId, it) }
+                    }
+
+                    val extraTerms = ((plan?.arabicKeywords ?: emptyList()) + (plan?.latinVariants ?: emptyList()))
+                        .map { it.trim() }
+                        .filter { it.length >= 2 && it != trimmed }
+                        .distinct()
+                        .take(8)
+                    for (term in extraTerms) {
+                        if (roomRows.size >= limit) break
+                        kgDao.searchHadiths(
+                            databaseId = db.id,
+                            rawQuery = term,
+                            normalizedQuery = ArabicTextNormalizer.normalizeForSearch(term),
+                            limit = limit - roomRows.size
+                        ).forEach { roomRows.putIfAbsent(it.externalId, it) }
+                    }
+                }
+
+                for (row in roomRows.values) {
+                    if (!seenKeys.add("${row.databaseId}:${row.externalId}")) continue
                     val sanads = kgDao.getSanadsForHadith(row.id)
                     val maxLen = sanads.maxOfOrNull { it.chainLength } ?: 0
+                    val collEn = row.collectionNameEnglish
+                        ?: MultilingualHadithQueryEngine.englishNameForCollection(row.collectionNameArabic, row.originalBookId)
                     allResults.add(
                         KgHadithSummary(
                             databaseId = row.databaseId,
                             hadithExternalId = row.externalId,
                             collectionArabic = row.collectionNameArabic,
-                            collectionEnglish = row.collectionNameEnglish,
+                            collectionEnglish = collEn,
                             hadithNumber = row.hadithNumber,
                             matnArabic = row.matnArabic,
                             matnEnglish = row.matnEnglish,
@@ -128,30 +220,53 @@ class AdvancedStudiesRepository(
 
         val trimmed = query.trim()
         val normalized = ArabicTextNormalizer.normalizeForSearch(trimmed)
+        val plan = if (trimmed.isNotEmpty()) MultilingualHadithQueryEngine.analyzeQuery(trimmed) else null
         val out = mutableListOf<NarratorSummaryItem>()
+        val seenKeys = mutableSetOf<String>()
+
         for (db in targets) {
             if (db.storageMode == "EXTERNAL_SQLITE" && !db.localFilePath.isNullOrBlank()) {
-                out.addAll(sqliteReader.searchNarrators(db.localFilePath, db.id, trimmed, limit = limit))
+                sqliteReader.searchNarrators(db.localFilePath, db.id, trimmed, limit = limit).forEach { item ->
+                    if (seenKeys.add("${item.databaseId}:${item.externalId}")) out.add(item)
+                }
             } else {
-                val rows = kgDao.searchRawis(db.id, trimmed, normalized, limit = limit)
-                out.addAll(
-                    rows.map { r ->
-                        NarratorSummaryItem(
-                            databaseId = r.databaseId,
-                            externalId = r.externalId,
-                            fullNameArabic = r.fullNameArabic,
-                            nameEnglish = r.nameEnglish,
-                            kunyah = r.kunyah,
-                            lineage = r.lineage,
-                            birthDate = NarratorIdentityGuards.sanitizeRecordedYear(r.birthDate),
-                            deathDate = NarratorIdentityGuards.sanitizeRecordedYear(r.deathDate),
-                            generationTabaqa = r.generationTabaqa,
-                            recordedGrade = r.recordedGrade,
-                            isStub = r.isStub,
-                            alternativeNames = r.alternativeNames
+                val collected = linkedMapOf<String, com.sadaqahapps.hadithlibrary.data.local.entity.KgRawiEntity>()
+                kgDao.searchRawis(db.id, trimmed, normalized, limit = limit)
+                    .forEach { collected.putIfAbsent(it.externalId, it) }
+
+                if (trimmed.isNotEmpty() && plan != null) {
+                    val terms = (plan.arabicNarratorNames + plan.arabicKeywords + plan.latinVariants)
+                        .map { it.trim() }
+                        .filter { it.length >= 2 && it != trimmed }
+                        .distinct()
+                        .take(8)
+                    for (term in terms) {
+                        if (collected.size >= limit) break
+                        kgDao.searchRawis(db.id, term, ArabicTextNormalizer.normalizeForSearch(term), limit = limit - collected.size)
+                            .forEach { collected.putIfAbsent(it.externalId, it) }
+                    }
+                }
+
+                collected.values.forEach { r ->
+                    if (seenKeys.add("${r.databaseId}:${r.externalId}")) {
+                        out.add(
+                            NarratorSummaryItem(
+                                databaseId = r.databaseId,
+                                externalId = r.externalId,
+                                fullNameArabic = r.fullNameArabic,
+                                nameEnglish = r.nameEnglish,
+                                kunyah = r.kunyah,
+                                lineage = r.lineage,
+                                birthDate = NarratorIdentityGuards.sanitizeRecordedYear(r.birthDate),
+                                deathDate = NarratorIdentityGuards.sanitizeRecordedYear(r.deathDate),
+                                generationTabaqa = r.generationTabaqa,
+                                recordedGrade = r.recordedGrade,
+                                isStub = r.isStub,
+                                alternativeNames = r.alternativeNames
+                            )
                         )
                     }
-                )
+                }
             }
         }
         return out
@@ -171,22 +286,68 @@ class AdvancedStudiesRepository(
         if (targets.isEmpty()) return emptyList()
 
         val trimmed = query.trim()
+        val normalized = ArabicTextNormalizer.normalizeForSearch(trimmed)
+        val plan = if (trimmed.isNotEmpty()) MultilingualHadithQueryEngine.analyzeQuery(trimmed) else null
         val out = mutableListOf<SanadSummaryItem>()
+        val seenKeys = mutableSetOf<String>()
+
         for (db in targets) {
             if (db.storageMode == "EXTERNAL_SQLITE" && !db.localFilePath.isNullOrBlank()) {
-                out.addAll(sqliteReader.searchSanads(db.localFilePath, db.id, trimmed, limit = limit))
+                sqliteReader.searchSanads(db.localFilePath, db.id, trimmed, limit = limit).forEach { item ->
+                    if (seenKeys.add("${item.databaseId}:${item.sanadExternalId}")) out.add(item)
+                }
             } else {
-                val sanads = kgDao.searchSanads(db.id, trimmed, limit = limit)
-                for (s in sanads) {
+                val collected = linkedMapOf<String, com.sadaqahapps.hadithlibrary.data.local.entity.KgSanadEntity>()
+                kgDao.searchSanads(db.id, trimmed, normalized, limit = limit)
+                    .forEach { collected.putIfAbsent(it.externalId, it) }
+
+                if (trimmed.isNotEmpty() && plan != null) {
+                    val citation = plan.parsedCitation
+                    if (citation?.matchedCollection != null && citation.hadithNumber != null && collected.size < limit) {
+                        val col = citation.matchedCollection
+                        val matchedHadiths = kgDao.findHadithsByCollectionAndNumber(
+                            databaseId = db.id,
+                            collectionArabic = col.arabicName,
+                            collectionEnglish = col.englishName,
+                            bookId = col.bookId,
+                            hadithNumber = citation.hadithNumber,
+                            limit = 10
+                        )
+                        for (h in matchedHadiths) {
+                            kgDao.getSanadsForHadith(h.id).forEach { s ->
+                                collected.putIfAbsent(s.externalId, s)
+                            }
+                        }
+                    }
+
+                    val terms = (plan.arabicNarratorNames + plan.arabicKeywords + plan.latinVariants)
+                        .map { it.trim() }
+                        .filter { it.length >= 2 && it != trimmed }
+                        .distinct()
+                        .take(8)
+                    for (term in terms) {
+                        if (collected.size >= limit) break
+                        kgDao.searchSanads(db.id, term, ArabicTextNormalizer.normalizeForSearch(term), limit = limit - collected.size)
+                            .forEach { collected.putIfAbsent(it.externalId, it) }
+                    }
+                }
+
+                for (s in collected.values) {
+                    if (!seenKeys.add("${s.databaseId}:${s.externalId}")) continue
                     val hadith = kgDao.getHadithById(s.hadithId) ?: continue
                     val links = kgDao.getSanadLinks(s.id)
+                    val en = hadith.collectionNameEnglish
+                        ?: MultilingualHadithQueryEngine.englishNameForCollection(hadith.collectionNameArabic, hadith.originalBookId)
+                    val collLabel = listOfNotNull(en, hadith.collectionNameArabic?.takeIf { it != en })
+                        .joinToString(" | ")
+                        .takeIf { it.isNotBlank() }
                     out.add(
                         SanadSummaryItem(
                             databaseId = s.databaseId,
                             sanadExternalId = s.externalId,
                             hadithExternalId = hadith.externalId,
                             label = s.label,
-                            collectionName = hadith.collectionNameEnglish ?: hadith.collectionNameArabic,
+                            collectionName = collLabel,
                             hadithNumber = hadith.hadithNumber,
                             chainLength = links.size,
                             narratorPreviewArabic = links.take(4).map { it.displayNameArabic }
@@ -213,36 +374,106 @@ class AdvancedStudiesRepository(
         val sanadEntities = kgDao.getSanadsForHadith(hadith.id)
         val chains = sanadEntities.map { s ->
             val links = kgDao.getSanadLinks(s.id)
+            val rawLinks = links.mapIndexed { idx, link ->
+                val rawi = link.rawiExternalId?.let { kgDao.getRawiByExternalId(databaseId, it) }
+                val aqwalCount = link.rawiExternalId?.let { kgDao.countAqwalForRawi(databaseId, it) } ?: 0
+                SanadNarratorLink(
+                    position = link.position,
+                    sequenceNumber = idx + 1,
+                    rawiExternalId = link.rawiExternalId,
+                    nameArabic = rawi?.fullNameArabic ?: link.displayNameArabic,
+                    nameEnglish = rawi?.nameEnglish ?: link.displayNameEnglish,
+                    transmissionPhraseArabic = link.transmissionPhraseArabic,
+                    isStub = rawi?.isStub ?: false,
+                    isUnmatched = link.isUnmatched || rawi == null,
+                    aqwalCount = aqwalCount
+                )
+            }
+            val annotatedLinks = SanadStructuralGuards.annotateChainNodes(rawLinks)
+            val structuralNote = SanadStructuralGuards.buildStructuralNote(annotatedLinks, s.label)
             SanadChainDetail(
                 databaseId = databaseId,
                 sanadExternalId = s.externalId,
                 label = s.label,
                 recordedDirectionNote = s.recordedDirectionNote
-                    ?: "Ordered strictly by recorded database position ascending.",
+                    ?: "Ordered strictly by recorded database position ascending (pos = 0 is compiler/author in Hadith KG).",
                 maxRank = s.maxRank,
-                narrators = links.mapIndexed { idx, link ->
-                    val rawi = link.rawiExternalId?.let { kgDao.getRawiByExternalId(databaseId, it) }
-                    val aqwalCount = link.rawiExternalId?.let { kgDao.countAqwalForRawi(databaseId, it) } ?: 0
-                    SanadNarratorLink(
-                        position = link.position,
-                        sequenceNumber = idx + 1,
-                        rawiExternalId = link.rawiExternalId,
-                        nameArabic = rawi?.fullNameArabic ?: link.displayNameArabic,
-                        nameEnglish = rawi?.nameEnglish ?: link.displayNameEnglish,
-                        transmissionPhraseArabic = link.transmissionPhraseArabic,
-                        isStub = rawi?.isStub ?: false,
-                        isUnmatched = link.isUnmatched || rawi == null,
-                        aqwalCount = aqwalCount
-                    )
-                }
+                narrators = annotatedLinks,
+                chainGradeLabel = s.label?.takeIf { it.length <= 24 },
+                chainAssessmentArabic = s.label?.takeIf { it.length > 24 },
+                structuralNote = structuralNote
             )
         }
+
+        val collEn = hadith.collectionNameEnglish
+            ?: MultilingualHadithQueryEngine.englishNameForCollection(hadith.collectionNameArabic, hadith.originalBookId)
+
+        val decodedJsonRefs = hadith.additionalReferencesJson?.takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { refJson.decodeFromString<List<AdditionalCollectionReference>>(raw) }.getOrDefault(emptyList())
+        }.orEmpty()
+
+        val siblingEntities = buildList {
+            hadith.meaningGroupId?.takeIf { it.isNotBlank() }?.let { gid ->
+                addAll(kgDao.findHadithsByGroupId(databaseId, gid, hadith.externalId))
+            }
+            hadith.takhrijId?.takeIf { it.isNotBlank() }?.let { tid ->
+                addAll(kgDao.findHadithsByTakhrijId(databaseId, tid, hadith.externalId))
+            }
+        }
+        val siblingRefs = siblingEntities.map { sib ->
+            AdditionalCollectionReference(
+                collectionArabic = sib.collectionNameArabic,
+                collectionEnglish = sib.collectionNameEnglish
+                    ?: MultilingualHadithQueryEngine.englishNameForCollection(sib.collectionNameArabic, sib.originalBookId),
+                hadithNumber = sib.hadithNumber,
+                hadithExternalId = sib.externalId,
+                bookId = sib.originalBookId,
+                inBookReference = sib.inBookReference,
+                uscMsaReference = sib.uscMsaReference,
+                verifiedSunnahUrl = MultilingualHadithQueryEngine.extractVerifiedUrl(sib.verifiedSunnahUrl, sib.sourceReference),
+                takhrijId = sib.takhrijId
+            )
+        }
+
+        val combinedAdditionalRefs = (decodedJsonRefs + siblingRefs).distinctBy { ref ->
+            "${ref.bookId.orEmpty()}|${ref.collectionArabic.orEmpty()}|${ref.collectionEnglish.orEmpty()}|${ref.hadithNumber.orEmpty()}|${ref.hadithExternalId.orEmpty()}"
+        }
+
+        val verifiedUrl = MultilingualHadithQueryEngine.extractVerifiedUrl(
+            hadith.verifiedSunnahUrl,
+            hadith.sourceReference
+        )
+
+        val referenceInfo = HadithReferenceInfo(
+            primaryReferenceLabel = MultilingualHadithQueryEngine.buildPrimaryReferenceLabel(
+                collectionArabic = hadith.collectionNameArabic,
+                collectionEnglish = collEn,
+                hadithNumber = hadith.hadithNumber,
+                bookId = hadith.originalBookId
+            ),
+            verifiedSunnahUrl = verifiedUrl,
+            inBookReference = hadith.inBookReference,
+            uscMsaReference = hadith.uscMsaReference,
+            originalHadithId = hadith.externalId,
+            originalBookId = hadith.originalBookId,
+            originalPageNumber = hadith.pageNumber,
+            originalEditionNote = hadith.editionNote,
+            takhrijId = hadith.takhrijId,
+            meaningGroupId = hadith.meaningGroupId,
+            hadithTypeLabel = hadith.hadithTypeLabel,
+            additionalSourceIdentifiers = listOfNotNull(
+                hadith.takhrijId?.let { "Takhrij cluster: $it" },
+                hadith.meaningGroupId?.let { "Meaning group: $it" },
+                hadith.sourceReference?.takeIf { it != verifiedUrl && it != hadith.takhrijId }?.let { "Source ref: $it" }
+            ).distinct(),
+            additionalCollectionReferences = combinedAdditionalRefs
+        )
 
         return KgHadithWithSanads(
             databaseId = databaseId,
             hadithExternalId = hadith.externalId,
             collectionArabic = hadith.collectionNameArabic,
-            collectionEnglish = hadith.collectionNameEnglish,
+            collectionEnglish = collEn,
             hadithNumber = hadith.hadithNumber,
             bookTitle = hadith.bookTitle,
             chapterTitle = hadith.chapterTitle,
@@ -252,7 +483,8 @@ class AdvancedStudiesRepository(
             hadithGradingScholar = hadith.hadithGradingScholar,
             hadithGradingSource = hadith.hadithGradingSource,
             sourceReference = hadith.sourceReference,
-            chains = chains
+            chains = chains,
+            referenceInfo = referenceInfo
         )
     }
 
@@ -262,13 +494,57 @@ class AdvancedStudiesRepository(
         fallbackNameArabic: String = ""
     ): NarratorFullProfile? {
         if (isOnlineDatabaseId(databaseId)) {
-            return onlineClient.getNarratorProfile(rawiExternalId, fallbackNameArabic)
+            val onlineProfile = runCatching {
+                onlineClient.getNarratorProfile(rawiExternalId, fallbackNameArabic)
+            }.getOrNull()
+            if (onlineProfile != null) {
+                return attachSupplementaryDataIfAvailable(onlineProfile)
+            }
+            val numericId = rawiExternalId.toLongOrNull()
+            if (numericId != null && numericId > 0L && rijalSupplementRepository != null) {
+                val fallbackProfile = NarratorFullProfile(
+                    databaseId = databaseId,
+                    externalId = rawiExternalId,
+                    fullNameArabic = fallbackNameArabic.ifBlank { "Narrator #$rawiExternalId" },
+                    nameEnglish = null,
+                    alternativeNames = null,
+                    kunyah = null,
+                    lineage = null,
+                    birthDate = null,
+                    deathDate = null,
+                    generationTabaqa = null,
+                    locationPlaces = null,
+                    biographyArabic = null,
+                    biographyEnglish = null,
+                    familyInfo = null,
+                    recordedGrade = null,
+                    tadlisFlag = null,
+                    ikhtilatFlag = null,
+                    isStub = true,
+                    isUnmatched = false,
+                    sourceReference = null,
+                    additionalFields = emptyList(),
+                    teachers = emptyList(),
+                    students = emptyList(),
+                    familyMembers = emptyList(),
+                    aqwal = emptyList(),
+                    associatedHadiths = emptyList(),
+                    availabilityNote = "Hadith-KG online lookup is unavailable right now; displaying local classical Rijāl research evidence only.",
+                    identityMatchBasis = "Hadith-KG rawi_id #$rawiExternalId (online KG unreachable; offline classical Rijāl supplement active)",
+                    sourceAttribution = "Classical Rijāl Supplement (Offline)"
+                )
+                val enriched = attachSupplementaryDataIfAvailable(fallbackProfile)
+                if (enriched?.sourceBackedResearch?.hasAnyContent == true || enriched?.supplementaryData != null) {
+                    return enriched
+                }
+            }
+            return null
         }
         val db = kgDao.getDatabaseById(databaseId) ?: return null
         if (!db.isInstalled) return null
 
         if (!NarratorIdentityGuards.isValidSourceIdentifier(rawiExternalId)) {
-            return NarratorFullProfile(
+            val unmatchedProfile = NarratorFullProfile(
                 databaseId = databaseId,
                 externalId = rawiExternalId,
                 fullNameArabic = fallbackNameArabic.ifBlank { "Unmatched narrator" },
@@ -304,10 +580,12 @@ class AdvancedStudiesRepository(
                 ),
                 sourceAttribution = db.authorAttribution
             )
+            return attachSupplementaryDataIfAvailable(unmatchedProfile)
         }
 
         if (db.storageMode == "EXTERNAL_SQLITE" && !db.localFilePath.isNullOrBlank()) {
-            return sqliteReader.getNarratorProfile(db.localFilePath, db.id, rawiExternalId, fallbackNameArabic)
+            val sqliteP = sqliteReader.getNarratorProfile(db.localFilePath, db.id, rawiExternalId, fallbackNameArabic)
+            return attachSupplementaryDataIfAvailable(sqliteP)
         }
 
         val rawi = kgDao.getRawiByExternalId(databaseId, rawiExternalId)
@@ -364,7 +642,7 @@ class AdvancedStudiesRepository(
         }
 
         if (rawi == null) {
-            return NarratorFullProfile(
+            val stubP = NarratorFullProfile(
                 databaseId = databaseId,
                 externalId = rawiExternalId,
                 fullNameArabic = fallbackNameArabic.ifBlank { "Unmatched narrator (#$rawiExternalId)" },
@@ -399,9 +677,10 @@ class AdvancedStudiesRepository(
                 ),
                 sourceAttribution = db.authorAttribution
             )
+            return attachSupplementaryDataIfAvailable(stubP)
         }
 
-        return NarratorFullProfile(
+        val roomP = NarratorFullProfile(
             databaseId = databaseId,
             externalId = rawi.externalId,
             fullNameArabic = rawi.fullNameArabic,
@@ -435,6 +714,30 @@ class AdvancedStudiesRepository(
                 sourceLabel = db.nameEnglish
             ),
             sourceAttribution = db.authorAttribution
+        )
+        return attachSupplementaryDataIfAvailable(roomP)
+    }
+
+    private suspend fun attachSupplementaryDataIfAvailable(profile: NarratorFullProfile?): NarratorFullProfile? {
+        if (profile == null || rijalSupplementRepository == null) return profile
+        val rawiId = profile.externalId.toLongOrNull() ?: return profile
+        if (rawiId <= 0) return profile
+
+        val nameLookup: suspend (Long) -> String? = { otherId ->
+            if (profile.databaseId > 0L) {
+                kgDao.getRawiByExternalId(profile.databaseId, otherId.toString())?.fullNameArabic
+            } else {
+                null
+            }
+        }
+
+        val supp = rijalSupplementRepository.getSupplementaryNarratorData(rawiId, nameLookup)
+        val status = rijalSupplementRepository.getStagingStatusForRawi(rawiId)
+        val sourceBacked = rijalSupplementRepository.getSourceBackedResearchData(rawiId, nameLookup)
+        return profile.copy(
+            supplementaryData = supp?.takeIf { !it.isEmpty },
+            rijalStatus = status,
+            sourceBackedResearch = sourceBacked?.takeIf { it.hasAnyContent }
         )
     }
 }

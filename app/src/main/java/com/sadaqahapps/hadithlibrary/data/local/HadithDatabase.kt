@@ -9,6 +9,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.sadaqahapps.hadithlibrary.data.local.dao.HadithDao
 import com.sadaqahapps.hadithlibrary.data.local.dao.HadithKgDao
 import com.sadaqahapps.hadithlibrary.data.local.dao.StudyDao
+import com.sadaqahapps.hadithlibrary.data.local.entity.RecordIssueReportDao
+import com.sadaqahapps.hadithlibrary.data.local.entity.RecordIssueReportEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.AdvancedDatabaseEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.BookEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.BookmarkEntity
@@ -51,15 +53,17 @@ import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
         KgSanadEntity::class,
         KgSanadRawiEntity::class,
         KgAqwalEntity::class,
-        KgRawiRelationEntity::class
+        KgRawiRelationEntity::class,
+        RecordIssueReportEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = true
 )
 abstract class HadithDatabase : RoomDatabase() {
     abstract fun hadithDao(): HadithDao
     abstract fun studyDao(): StudyDao
     abstract fun hadithKgDao(): HadithKgDao
+    abstract fun recordIssueReportDao(): RecordIssueReportDao
 
     companion object {
         const val HADITH_KG_SLUG = "emadjumaah-hadith-kg"
@@ -252,14 +256,63 @@ abstract class HadithDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATIONS = arrayOf(MIGRATION_1_2)
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `user_preferences` ADD COLUMN `hasAcknowledgedScholarlyDisclaimer` INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE `user_preferences` ADD COLUMN `scholarlyDisclaimerAcknowledgedAtEpochMs` INTEGER"
+                )
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `record_issue_reports` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `targetType` TEXT NOT NULL,
+                        `databaseId` INTEGER NOT NULL,
+                        `targetExternalId` TEXT NOT NULL,
+                        `secondaryExternalId` TEXT,
+                        `recordTitle` TEXT NOT NULL,
+                        `issueCategory` TEXT NOT NULL,
+                        `description` TEXT NOT NULL,
+                        `submittedAtEpochMs` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_record_issue_reports_targetType` ON `record_issue_reports` (`targetType`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_record_issue_reports_targetExternalId` ON `record_issue_reports` (`targetExternalId`)")
+
+                val nullableCols = listOf(
+                    "originalBookId",
+                    "pageNumber",
+                    "editionNote",
+                    "takhrijId",
+                    "meaningGroupId",
+                    "hadithTypeLabel",
+                    "inBookReference",
+                    "uscMsaReference",
+                    "verifiedSunnahUrl",
+                    "additionalReferencesJson"
+                )
+                nullableCols.forEach { col ->
+                    db.execSQL("ALTER TABLE `kg_hadiths` ADD COLUMN `$col` TEXT DEFAULT NULL")
+                }
+            }
+        }
+
+        private val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         private fun ensureCatalogSeeded(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
                 INSERT OR IGNORE INTO user_preferences
-                (id, arabicFontSizeSp, englishFontSizeSp, arabicFontChoice, themePreference, showArabicDiacritics, readingLayout)
-                VALUES (1, 22.0, 15.5, 'CLASSIC_NASKH', 'LIGHT', 1, 'STACKED')
+                (id, arabicFontSizeSp, englishFontSizeSp, arabicFontChoice, themePreference, showArabicDiacritics, readingLayout, hasAcknowledgedScholarlyDisclaimer, scholarlyDisclaimerAcknowledgedAtEpochMs)
+                VALUES (1, 22.0, 15.5, 'CLASSIC_NASKH', 'LIGHT', 1, 'STACKED', 0, NULL)
                 """.trimIndent()
             )
             // Register Hadith KG repository metadata ONLY (uninstalled, zero fabricated records).

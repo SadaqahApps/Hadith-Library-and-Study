@@ -55,7 +55,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.kg.NarratorIdentityGuards
+import com.sadaqahapps.hadithlibrary.data.kg.remote.HadithKgOnlineClient
 import com.sadaqahapps.hadithlibrary.data.local.entity.AdvancedDatabaseEntity
+import com.sadaqahapps.hadithlibrary.data.local.model.ClassicalPassageSearchResult
+import com.sadaqahapps.hadithlibrary.data.local.model.ClassicalReviewTier
+import com.sadaqahapps.hadithlibrary.data.local.model.ClassicalReviewTierFilter
+import com.sadaqahapps.hadithlibrary.data.local.model.ClassicalUserFacingText
+import com.sadaqahapps.hadithlibrary.data.local.model.EvidenceClassification
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorSummaryItem
 import com.sadaqahapps.hadithlibrary.data.repository.AdvancedStudiesRepository
 import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
@@ -64,6 +70,11 @@ import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.SadaqahColors
 import kotlinx.coroutines.launch
+
+private enum class NarratorSearchScope(val label: String) {
+    KG_NARRATORS("Hadith-KG Narrators"),
+    CLASSICAL_PASSAGES("Classical Rijāl Passages")
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -79,11 +90,13 @@ fun SearchNarratorsScreen(
     val scope = rememberCoroutineScope()
     val installedDatabases = remember(databases) { databases.filter { it.isInstalled } }
 
+    var searchScope by remember { mutableStateOf(NarratorSearchScope.KG_NARRATORS) }
     var isOnlineMode by remember(initialOnlineMode) {
         mutableStateOf(initialOnlineMode || installedDatabases.isEmpty())
     }
     var searchQuery by remember { mutableStateOf("") }
     var selectedDbFilterId by remember { mutableStateOf<Long?>(null) }
+    var selectedTierFilter by remember { mutableStateOf(ClassicalReviewTierFilter.ALL) }
     var isLoadingList by remember { mutableStateOf(false) }
     var isLoadingMore by remember { mutableStateOf(false) }
     var listError by remember { mutableStateOf<String?>(null) }
@@ -93,10 +106,37 @@ fun SearchNarratorsScreen(
     var onlineBytesTotal by remember { mutableStateOf(repository.onlineBytesFetched()) }
     var onlineRequestsTotal by remember { mutableStateOf(repository.onlineRequestCount()) }
     var results by remember { mutableStateOf<List<NarratorSummaryItem>>(emptyList()) }
+    var classicalResults by remember { mutableStateOf<List<ClassicalPassageSearchResult>>(emptyList()) }
+    var selectedPassageForDialog by remember { mutableStateOf<ClassicalPassageSearchResult?>(null) }
     var showGlossaryDialog by remember { mutableStateOf(false) }
+
+    val preferredProfileDbId = remember(selectedDbFilterId, installedDatabases, isOnlineMode) {
+        selectedDbFilterId
+            ?: installedDatabases.firstOrNull()?.id
+            ?: HadithKgOnlineClient.ONLINE_DATABASE_ID
+    }
 
     fun runSearch() {
         listError = null
+        if (searchScope == NarratorSearchScope.CLASSICAL_PASSAGES) {
+            scope.launch {
+                isLoadingList = true
+                runCatching {
+                    repository.searchClassicalPassages(
+                        query = searchQuery,
+                        tierFilter = selectedTierFilter
+                    )
+                }.onSuccess { list ->
+                    classicalResults = list
+                }.onFailure { err ->
+                    classicalResults = emptyList()
+                    listError = err.localizedMessage ?: "Unable to search classical passages."
+                }
+                isLoadingList = false
+            }
+            return
+        }
+
         if (isOnlineMode) {
             scope.launch {
                 isLoadingList = true
@@ -135,7 +175,7 @@ fun SearchNarratorsScreen(
 
     fun loadMoreOnline() {
         val cursor = onlineNextCursor ?: return
-        if (isLoadingMore || !isOnlineMode) return
+        if (isLoadingMore || !isOnlineMode || searchScope != NarratorSearchScope.KG_NARRATORS) return
         scope.launch {
             isLoadingMore = true
             listError = null
@@ -156,7 +196,7 @@ fun SearchNarratorsScreen(
         }
     }
 
-    LaunchedEffect(isOnlineMode, installedDatabases.size, selectedDbFilterId) {
+    LaunchedEffect(searchScope, isOnlineMode, installedDatabases.size, selectedDbFilterId, selectedTierFilter) {
         runSearch()
     }
 
@@ -175,7 +215,7 @@ fun SearchNarratorsScreen(
                         )
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Text(
-                                text = "البحث عن الرواة",
+                                text = "البحث عن الرواة والمصادر التراثية",
                                 fontFamily = NotoNaskhArabicFontFamily,
                                 fontSize = 12.5.sp,
                                 color = SadaqahColors.MutedGold
@@ -211,19 +251,6 @@ fun SearchNarratorsScreen(
             )
         }
     ) { padding ->
-        if (!isOnlineMode && installedDatabases.isEmpty()) {
-            OfflineEmptyPrompt(
-                title = "No Offline Library Downloaded",
-                description = "Switch to Online (Live) to browse narrators directly, or download the full library for offline search across all biographies.",
-                onSwitchOnline = { isOnlineMode = true },
-                onOpenDatabases = onOpenDatabasesClick,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            )
-            return@Scaffold
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -237,87 +264,151 @@ fun SearchNarratorsScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                AccessModeToggleBar(
-                    isOnlineMode = isOnlineMode,
-                    offlineCount = installedDatabases.size,
-                    onlineBytesTotal = onlineBytesTotal,
-                    onlineRequestsTotal = onlineRequestsTotal,
-                    onlineStatusNote = onlineStatusNote,
-                    testTagPrefix = "search_narrators",
-                    onSelectOnline = { isOnlineMode = it }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = {
-                            Text("Name, kunyah, lineage, or exact ID", fontSize = 13.sp)
-                        },
-                        singleLine = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("search_narrators_input")
+                    FilterChip(
+                        selected = searchScope == NarratorSearchScope.KG_NARRATORS,
+                        onClick = { searchScope = NarratorSearchScope.KG_NARRATORS },
+                        label = { Text("Hadith-KG Narrators", fontSize = 12.sp) },
+                        modifier = Modifier.testTag("search_scope_kg_narrators")
                     )
-                    Button(
-                        onClick = { runSearch() },
-                        colors = ButtonDefaults.buttonColors(containerColor = SadaqahColors.ForestGreen),
+                    FilterChip(
+                        selected = searchScope == NarratorSearchScope.CLASSICAL_PASSAGES,
+                        onClick = { searchScope = NarratorSearchScope.CLASSICAL_PASSAGES },
+                        label = { Text("Classical Passages (29)", fontSize = 12.sp) },
+                        modifier = Modifier.testTag("search_scope_classical_passages")
+                    )
+                }
+
+                if (searchScope == NarratorSearchScope.KG_NARRATORS) {
+                    AccessModeToggleBar(
+                        isOnlineMode = isOnlineMode,
+                        offlineCount = installedDatabases.size,
+                        onlineBytesTotal = onlineBytesTotal,
+                        onlineRequestsTotal = onlineRequestsTotal,
+                        onlineStatusNote = onlineStatusNote,
+                        testTagPrefix = "search_narrators",
+                        onSelectOnline = { isOnlineMode = it }
+                    )
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (colors.isDark) colors.collectionPrimary.copy(alpha = 0.25f) else SadaqahColors.SageSurface,
+                        border = BorderStroke(0.8.dp, SadaqahColors.ForestGreen.copy(alpha = 0.35f)),
                         modifier = Modifier
-                            .height(52.dp)
-                            .testTag("search_narrators_submit_button")
+                            .fillMaxWidth()
+                            .testTag("classical_passages_notice_banner")
                     ) {
-                        Icon(Icons.Default.Search, contentDescription = "Search narrators", tint = SadaqahColors.WarmIvory)
+                        Text(
+                            text = "Ibn Saʿd Vol. 5 (Wellcome Collection PDM 1.0) · Searchable offline with volume, page, and digital scan citations.",
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
                     }
                 }
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    TermHelpChip(label = "What is a Rawi?", termKey = "rawi")
-                    TermHelpChip(label = "Kunyah", termKey = "kunyah")
-                    TermHelpChip(label = "Ṭabaqah", termKey = "tabaqah")
+                if (searchScope == NarratorSearchScope.CLASSICAL_PASSAGES || isOnlineMode || installedDatabases.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = {
+                                searchQuery = it
+                                if (searchScope == NarratorSearchScope.CLASSICAL_PASSAGES) {
+                                    runSearch()
+                                }
+                            },
+                            placeholder = {
+                                Text(
+                                    text = if (searchScope == NarratorSearchScope.CLASSICAL_PASSAGES) {
+                                        "Arabic/EN/FR name, kunyah, page (134), or rawi_id"
+                                    } else {
+                                        "Arabic, EN/FR (Aïcha, Abu Hurairah), kunyah, or ID"
+                                    },
+                                    fontSize = 13.sp
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("search_narrators_input")
+                        )
+                        Button(
+                            onClick = { runSearch() },
+                            colors = ButtonDefaults.buttonColors(containerColor = SadaqahColors.ForestGreen),
+                            modifier = Modifier
+                                .height(52.dp)
+                                .testTag("search_narrators_submit_button")
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = "Search", tint = SadaqahColors.WarmIvory)
+                        }
+                    }
                 }
 
-                if (!isOnlineMode && installedDatabases.size > 1) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = selectedDbFilterId == null,
-                            onClick = { selectedDbFilterId = null },
-                            label = { Text("All Libraries") }
-                        )
-                        installedDatabases.forEach { db ->
+                if (searchScope == NarratorSearchScope.CLASSICAL_PASSAGES) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ClassicalReviewTierFilter.entries.forEach { filter ->
                             FilterChip(
-                                selected = selectedDbFilterId == db.id,
-                                onClick = { selectedDbFilterId = db.id },
-                                label = { Text(db.nameEnglish) }
+                                selected = selectedTierFilter == filter,
+                                onClick = { selectedTierFilter = filter },
+                                label = { Text(filter.displayLabel, fontSize = 11.5.sp) },
+                                modifier = Modifier.testTag("classical_tier_filter_${filter.name.lowercase()}")
                             )
+                        }
+                    }
+                } else {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        TermHelpChip(label = "What is a Rawi?", termKey = "rawi")
+                        TermHelpChip(label = "Kunyah", termKey = "kunyah")
+                        TermHelpChip(label = "Ṭabaqah", termKey = "tabaqah")
+                    }
+
+                    if (!isOnlineMode && installedDatabases.size > 1) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = selectedDbFilterId == null,
+                                onClick = { selectedDbFilterId = null },
+                                label = { Text("All Libraries") }
+                            )
+                            installedDatabases.forEach { db ->
+                                FilterChip(
+                                    selected = selectedDbFilterId == db.id,
+                                    onClick = { selectedDbFilterId = db.id },
+                                    label = { Text(db.nameEnglish) }
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            when {
-                isLoadingList -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = SadaqahColors.ForestGreen)
+            if (searchScope == NarratorSearchScope.CLASSICAL_PASSAGES) {
+                when {
+                    isLoadingList -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = SadaqahColors.ForestGreen)
+                        }
                     }
-                }
 
-                listError != null && results.isEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                    listError != null && classicalResults.isEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = listError!!,
@@ -325,99 +416,184 @@ fun SearchNarratorsScreen(
                                 color = SadaqahColors.SemanticDanger,
                                 textAlign = TextAlign.Center
                             )
-                            Button(
-                                onClick = { runSearch() },
-                                colors = ButtonDefaults.buttonColors(containerColor = SadaqahColors.ForestGreen)
-                            ) {
-                                Text("Retry", color = SadaqahColors.WarmIvory)
-                            }
                         }
                     }
-                }
 
-                results.isEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isOnlineMode) {
-                                "No matching narrators found in the scanned online pages. Try an exact narrator ID or download the library offline for full-text search."
-                            } else {
-                                "No matching narrators found."
-                            },
-                            fontSize = 13.5.sp,
-                            color = colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                else -> {
-                    val ambiguousNameKeys = remember(results) {
-                        NarratorIdentityGuards.findAmbiguousNameGroups(results)
-                    }
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 840.dp),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (ambiguousNameKeys.isNotEmpty()) {
-                            item(key = "ambiguous_name_notice") {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = SadaqahColors.SemanticWarning.copy(alpha = 0.12f),
-                                    border = BorderStroke(0.8.dp, SadaqahColors.SemanticWarning.copy(alpha = 0.55f)),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("narrator_ambiguous_name_banner")
-                                ) {
-                                    Text(
-                                        text = "Multiple distinct narrator records share the same Arabic name. They are kept separate by source ID — check nickname/laqab, kunyah, lineage, dates, and ṭabaqah before identifying.",
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 16.5.sp,
-                                        color = colors.textPrimary,
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        items(results, key = { "${it.databaseId}:${it.externalId}" }) { item ->
-                            val isAmbiguous = remember(item.fullNameArabic, ambiguousNameKeys) {
-                                ArabicTextNormalizer.normalizeForSearch(item.fullNameArabic).trim() in ambiguousNameKeys
-                            }
-                            NarratorDisambiguationCard(
-                                item = item,
-                                isAmbiguousName = isAmbiguous,
-                                onClick = {
-                                    onNarratorClick(item.databaseId, item.externalId, item.fullNameArabic)
-                                }
+                    classicalResults.isEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "No classical Rijāl passages matched your filter or query.",
+                                fontSize = 13.5.sp,
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center
                             )
                         }
+                    }
 
-                        if (isOnlineMode && !onlineReachedEnd && onlineNextCursor != null) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 8.dp),
-                                    contentAlignment = Alignment.Center
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 840.dp)
+                                .testTag("classical_passages_list"),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(classicalResults, key = { "classical_${it.passageId}" }) { item ->
+                                ClassicalPassageCard(
+                                    item = item,
+                                    onClick = {
+                                        if (item.rawiId != null &&
+                                            item.reviewTier != ClassicalReviewTier.TIER_3A_AMBIGUOUS &&
+                                            item.reviewTier != ClassicalReviewTier.TIER_3B_UNMATCHED
+                                        ) {
+                                            onNarratorClick(
+                                                preferredProfileDbId,
+                                                item.rawiId.toString(),
+                                                item.entryHeadingArabic
+                                            )
+                                        } else {
+                                            selectedPassageForDialog = item
+                                        }
+                                    },
+                                    onInspectSource = { selectedPassageForDialog = item }
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (!isOnlineMode && installedDatabases.isEmpty()) {
+                OfflineEmptyPrompt(
+                    title = "No Offline Library Downloaded",
+                    description = "Switch to Online (Live) or Classical Passages above, or download the full library for offline search across all biographies.",
+                    onSwitchOnline = { isOnlineMode = true },
+                    onOpenDatabases = onOpenDatabasesClick,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                when {
+                    isLoadingList -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = SadaqahColors.ForestGreen)
+                        }
+                    }
+
+                    listError != null && results.isEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = listError!!,
+                                    fontSize = 13.sp,
+                                    color = SadaqahColors.SemanticDanger,
+                                    textAlign = TextAlign.Center
+                                )
+                                Button(
+                                    onClick = { runSearch() },
+                                    colors = ButtonDefaults.buttonColors(containerColor = SadaqahColors.ForestGreen)
                                 ) {
-                                    Button(
-                                        onClick = { loadMoreOnline() },
-                                        enabled = !isLoadingMore,
-                                        colors = ButtonDefaults.buttonColors(containerColor = SadaqahColors.ForestGreen),
-                                        modifier = Modifier.testTag("search_narrators_load_more")
+                                    Text("Retry", color = SadaqahColors.WarmIvory)
+                                }
+                            }
+                        }
+                    }
+
+                    results.isEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isOnlineMode) {
+                                    "No matching narrators found in the scanned online pages. Try an exact narrator ID or switch to Classical Passages."
+                                } else {
+                                    "No matching narrators found."
+                                },
+                                fontSize = 13.5.sp,
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    else -> {
+                        val ambiguousNameKeys = remember(results) {
+                            NarratorIdentityGuards.findAmbiguousNameGroups(results)
+                        }
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 840.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (ambiguousNameKeys.isNotEmpty()) {
+                                item(key = "ambiguous_name_notice") {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = SadaqahColors.SemanticWarning.copy(alpha = 0.12f),
+                                        border = BorderStroke(0.8.dp, SadaqahColors.SemanticWarning.copy(alpha = 0.55f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("narrator_ambiguous_name_banner")
                                     ) {
                                         Text(
-                                            if (isLoadingMore) "Loading more…" else "Load More Online",
-                                            color = SadaqahColors.WarmIvory
+                                            text = "Multiple distinct narrator records share the same Arabic name. They are kept separate by source ID — check nickname/laqab, kunyah, lineage, dates, and ṭabaqah before identifying.",
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 16.5.sp,
+                                            color = colors.textPrimary,
+                                            modifier = Modifier.padding(12.dp)
                                         )
+                                    }
+                                }
+                            }
+
+                            items(results, key = { "${it.databaseId}:${it.externalId}" }) { item ->
+                                val isAmbiguous = remember(item.fullNameArabic, ambiguousNameKeys) {
+                                    ArabicTextNormalizer.normalizeForSearch(item.fullNameArabic).trim() in ambiguousNameKeys
+                                }
+                                NarratorDisambiguationCard(
+                                    item = item,
+                                    isAmbiguousName = isAmbiguous,
+                                    onClick = {
+                                        onNarratorClick(item.databaseId, item.externalId, item.fullNameArabic)
+                                    }
+                                )
+                            }
+
+                            if (isOnlineMode && !onlineReachedEnd && onlineNextCursor != null) {
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Button(
+                                            onClick = { loadMoreOnline() },
+                                            enabled = !isLoadingMore,
+                                            colors = ButtonDefaults.buttonColors(containerColor = SadaqahColors.ForestGreen),
+                                            modifier = Modifier.testTag("search_narrators_load_more")
+                                        ) {
+                                            Text(
+                                                if (isLoadingMore) "Loading more…" else "Load More Online",
+                                                color = SadaqahColors.WarmIvory
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -428,8 +604,134 @@ fun SearchNarratorsScreen(
         }
     }
 
+    selectedPassageForDialog?.let { passage ->
+        ClassicalPassageDetailDialog(
+            passage = passage,
+            targetDbId = preferredProfileDbId,
+            onOpenNarratorProfile = onNarratorClick,
+            onDismiss = { selectedPassageForDialog = null }
+        )
+    }
+
     if (showGlossaryDialog) {
         FullGlossaryDialog(onDismiss = { showGlossaryDialog = false })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ClassicalPassageCard(
+    item: ClassicalPassageSearchResult,
+    onClick: () -> Unit,
+    onInspectSource: () -> Unit
+) {
+    val colors = LocalSadaqahColors.current
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = colors.cardIvory,
+        border = BorderStroke(
+            width = if (item.evidenceClassification == EvidenceClassification.UNRESOLVED) 1.1.dp else 1.dp,
+            color = if (item.evidenceClassification == EvidenceClassification.UNRESOLVED) {
+                SadaqahColors.SemanticWarning.copy(alpha = 0.65f)
+            } else {
+                colors.cardBorder
+            }
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("classical_passage_card_${item.entryKey}")
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                EvidenceClassificationBadge(item.evidenceClassification)
+                if (item.reviewTier == ClassicalReviewTier.TIER_3A_AMBIGUOUS) {
+                    RecordIssueBadge("Identity Unresolved")
+                } else if (item.rawiId == null || item.reviewTier == ClassicalReviewTier.TIER_3B_UNMATCHED) {
+                    RecordIssueBadge("No Hadith-KG ID")
+                }
+                if (item.urwaAddendum != null && !item.urwaAddendum.biographyComplete) {
+                    RecordIssueBadge("Incomplete Passage")
+                }
+                if (hasTranscriptionIssue(item.transcriptionApprovalStatus)) {
+                    RecordIssueBadge("Transcription Issue")
+                }
+            }
+
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    text = item.entryHeadingArabic,
+                    fontFamily = NotoNaskhArabicFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    lineHeight = 26.sp,
+                    color = colors.arabicText,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Text(
+                text = "${item.sourceTitleArabic} · Vol. ${item.volume ?: "—"} p. ${item.printedPage ?: "—"} (${item.digitalPageOrLeaf ?: "—"})",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen
+            )
+
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                val excerpt = if (item.transcribedTextArabic.length > 220) {
+                    item.transcribedTextArabic.take(220) + "…"
+                } else {
+                    item.transcribedTextArabic
+                }
+                Text(
+                    text = excerpt,
+                    fontFamily = NotoNaskhArabicFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 23.sp,
+                    color = colors.textPrimary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            val formattedConflict = ClassicalUserFacingText.formatIssueNote(item.conflictingEvidence)
+            if (formattedConflict.isNotEmpty()) {
+                Text(
+                    text = "Source / Chronology Note: $formattedConflict",
+                    fontSize = 11.sp,
+                    lineHeight = 15.5.sp,
+                    color = SadaqahColors.SemanticWarning
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (item.rawiId != null) {
+                        "KG #${item.rawiId} · ${item.evaluationsCount} evals · ${item.teachersCount} teachers · ${item.studentsCount} students"
+                    } else {
+                        "Reference Only (No Hadith-KG ID)"
+                    },
+                    fontSize = 10.5.sp,
+                    color = colors.textMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                androidx.compose.material3.TextButton(
+                    onClick = onInspectSource,
+                    modifier = Modifier.testTag("classical_passage_inspect_${item.entryKey}")
+                ) {
+                    Text("Source & Scan", fontSize = 11.5.sp)
+                }
+            }
+        }
     }
 }
 

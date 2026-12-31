@@ -33,6 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,8 +52,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +64,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.kg.NarratorIdentityGuards
+import com.sadaqahapps.hadithlibrary.data.kg.SanadStructuralGuards
 import com.sadaqahapps.hadithlibrary.data.local.entity.AdvancedDatabaseEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithSummary
@@ -112,6 +118,7 @@ fun SearchHadithsScreen(
     var detailError by remember { mutableStateOf<String?>(null) }
     var selectedChainIdx by remember { mutableIntStateOf(0) }
     var showGlossaryDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val arabicFont = remember(preferences.arabicFontChoice) {
         runCatching { ArabicFontChoice.valueOf(preferences.arabicFontChoice) }
@@ -214,6 +221,7 @@ fun SearchHadithsScreen(
 
     Scaffold(
         containerColor = colors.canvasBackground,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -313,6 +321,7 @@ fun SearchHadithsScreen(
                     arabicFont = arabicFont,
                     repository = repository,
                     onNarratorClick = onNarratorClick,
+                    snackbarHostState = snackbarHostState,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
@@ -353,8 +362,8 @@ fun SearchHadithsScreen(
                                 onValueChange = { searchQuery = it },
                                 placeholder = {
                                     Text(
-                                        if (isOnlineMode) "Arabic/English keyword or exact Hadith ID"
-                                        else "Search hadith text, collection, or number",
+                                        if (isOnlineMode) "Arabic, EN/FR (Ramadan), Bukhari 3456, or ID"
+                                        else "Arabic, EN/FR, Bukhari 3456, or Hadith #",
                                         fontSize = 13.sp
                                     )
                                 },
@@ -471,14 +480,14 @@ fun SearchHadithsScreen(
                                             )
                                             OnlineSearchStatus.MATCH_FOUND, null -> Triple(
                                                 "Search did not return results",
-                                                onlineStatusNote ?: "Run a search with Arabic/English words or an exact Hadith ID.",
+                                                onlineStatusNote ?: "Try Arabic, English, French, transliteration (e.g. Ramadan), a citation (Bukhari 3456), or Hadith ID.",
                                                 true
                                             )
                                         }
                                     } else {
                                         Triple(
                                             "No matching hadiths found.",
-                                            "Try another keyword, collection name, or hadith number.",
+                                            "Try Arabic, English, French, transliteration, a collection citation (e.g. Bukhari 3456), or Hadith ID.",
                                             false
                                         )
                                     }
@@ -679,6 +688,7 @@ private fun HadithSearchResultCard(
     }
 }
 
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HadithWithInlineIsnadView(
@@ -688,9 +698,12 @@ fun HadithWithInlineIsnadView(
     arabicFont: ArabicFontChoice,
     repository: AdvancedStudiesRepository,
     onNarratorClick: (databaseId: Long, rawiExternalId: String, fallbackNameArabic: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val colors = LocalSadaqahColors.current
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val activeChain = detail.chains.getOrNull(selectedChainIdx.coerceIn(0, (detail.chains.size - 1).coerceAtLeast(0)))
     val identityColourMap = remember(activeChain?.sanadExternalId) { mutableMapOf<String, Int>() }
@@ -698,6 +711,8 @@ fun HadithWithInlineIsnadView(
     val loadedProfiles = remember(activeChain?.sanadExternalId) { mutableStateMapOf<String, NarratorFullProfile>() }
     val loadingKeys = remember(activeChain?.sanadExternalId) { mutableStateMapOf<String, Boolean>() }
     val errorKeys = remember(activeChain?.sanadExternalId) { mutableStateMapOf<String, String>() }
+    var activeReportTarget by remember(detail.hadithExternalId) { mutableStateOf<ActiveReportTarget?>(null) }
+    var isSubmittingReport by remember(detail.hadithExternalId) { mutableStateOf(false) }
 
     fun fetchInlineProfile(cacheKey: String, rawiId: String, fallbackName: String) {
         if (loadedProfiles.containsKey(cacheKey) || loadingKeys[cacheKey] == true) return
@@ -815,8 +830,47 @@ fun HadithWithInlineIsnadView(
                                 )
                             }
                         }
+
+                        RosetteDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                        RecordActionsBar(
+                            testTagPrefix = "hadith",
+                            onReportClick = {
+                                val title = detail.referenceInfo?.primaryReferenceLabel
+                                    ?: listOfNotNull(detail.collectionEnglish ?: detail.collectionArabic, detail.hadithNumber)
+                                        .joinToString(" ")
+                                        .ifBlank { "Hadith #${detail.hadithExternalId}" }
+                                activeReportTarget = ActiveReportTarget(
+                                    targetType = RecordReportTargetType.HADITH,
+                                    databaseId = detail.databaseId,
+                                    targetExternalId = detail.hadithExternalId,
+                                    recordTitle = title
+                                )
+                            },
+                            onShareClick = {
+                                val title = detail.referenceInfo?.primaryReferenceLabel
+                                    ?: "Hadith #${detail.hadithExternalId}"
+                                shareRecordText(
+                                    context = context,
+                                    subject = title,
+                                    body = RecordExportFormatter.formatHadithText(detail)
+                                )
+                            },
+                            onCopyClick = {
+                                clipboardManager.setText(AnnotatedString(RecordExportFormatter.formatHadithText(detail)))
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Hadith & references copied to clipboard.")
+                                }
+                            }
+                        )
                     }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // Visible Hadith References Section
+            item {
+                HadithReferencesSectionCard(detail = detail)
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
@@ -846,15 +900,58 @@ fun HadithWithInlineIsnadView(
                     }
 
                     if (detail.chains.size > 1) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             detail.chains.forEachIndexed { idx, chain ->
                                 FilterChip(
                                     selected = idx == selectedChainIdx,
                                     onClick = { onSelectChainIdx(idx) },
-                                    label = { Text(chain.label ?: "Chain ${idx + 1} (${chain.narrators.size})") }
+                                    label = {
+                                        Text(SanadStructuralGuards.formatChainChipLabel(idx, chain))
+                                    },
+                                    modifier = Modifier.testTag("hadith_chain_chip_${idx + 1}")
                                 )
                             }
                         }
+                    }
+
+                    if (activeChain != null) {
+                        ChainGradingSeparationCard(
+                            hadithGrading = detail.hadithGrading,
+                            hadithGradingScholar = detail.hadithGradingScholar,
+                            hadithGradingSource = detail.hadithGradingSource,
+                            activeChain = activeChain,
+                            routeIndex = selectedChainIdx,
+                            totalRoutes = detail.chains.size
+                        )
+                        RecordActionsBar(
+                            testTagPrefix = "hadith_sanad",
+                            onReportClick = {
+                                activeReportTarget = ActiveReportTarget(
+                                    targetType = RecordReportTargetType.SANAD,
+                                    databaseId = detail.databaseId,
+                                    targetExternalId = activeChain.sanadExternalId,
+                                    recordTitle = "Sanad #${activeChain.sanadExternalId} (Hadith #${detail.hadithExternalId})"
+                                )
+                            },
+                            onShareClick = {
+                                shareRecordText(
+                                    context = context,
+                                    subject = "Sanad #${activeChain.sanadExternalId}",
+                                    body = RecordExportFormatter.formatSanadText(detail, activeChain)
+                                )
+                            },
+                            onCopyClick = {
+                                clipboardManager.setText(
+                                    AnnotatedString(RecordExportFormatter.formatSanadText(detail, activeChain))
+                                )
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Sanad chain & IDs copied to clipboard.")
+                                }
+                            }
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -902,28 +999,36 @@ fun HadithWithInlineIsnadView(
                     }
                     val isExpanded = expandedKeys[nodeKey] == true
 
-                    ExpandableNarratorChainCard(
-                        narrator = narrator,
-                        palette = palette,
-                        isExpanded = isExpanded,
-                        isLoadingProfile = loadingKeys[nodeKey] == true,
-                        profile = loadedProfiles[nodeKey],
-                        loadError = errorKeys[nodeKey],
-                        onToggleExpand = {
-                            val next = !isExpanded
-                            expandedKeys[nodeKey] = next
-                            if (next) fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic)
-                        },
-                        onRetryLoad = { fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic) },
-                        onOpenFullProfile = {
-                            onNarratorClick(detail.databaseId, rawiLookupId, narrator.nameArabic)
-                        }
-                    )
+                    if (narrator.nodeKind.isStructuralPlaceholder) {
+                        SanadStructuralMarkerCard(narrator = narrator)
+                    } else {
+                        ExpandableNarratorChainCard(
+                            narrator = narrator,
+                            palette = palette,
+                            isExpanded = isExpanded,
+                            isLoadingProfile = loadingKeys[nodeKey] == true,
+                            profile = loadedProfiles[nodeKey],
+                            loadError = errorKeys[nodeKey],
+                            onToggleExpand = {
+                                val next = !isExpanded
+                                expandedKeys[nodeKey] = next
+                                if (next) fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic)
+                            },
+                            onRetryLoad = { fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic) },
+                            onOpenFullProfile = {
+                                onNarratorClick(detail.databaseId, rawiLookupId, narrator.nameArabic)
+                            }
+                        )
+                    }
 
                     if (idx < activeChain.narrators.lastIndex) {
                         SanadTransmissionConnector(
                             phraseArabic = narrator.transmissionPhraseArabic,
-                            lineColor = palette.accent.copy(alpha = 0.72f)
+                            lineColor = if (narrator.nodeKind.isStructuralPlaceholder) {
+                                SadaqahColors.SemanticWarning.copy(alpha = 0.72f)
+                            } else {
+                                palette.accent.copy(alpha = 0.72f)
+                            }
                         )
                     }
                 }
@@ -931,6 +1036,35 @@ fun HadithWithInlineIsnadView(
 
             item { Spacer(modifier = Modifier.height(28.dp)) }
         }
+    }
+
+    activeReportTarget?.let { target ->
+        ReportIssueDialog(
+            target = target,
+            isSubmitting = isSubmittingReport,
+            onDismiss = { activeReportTarget = null },
+            onSubmit = { category, notes ->
+                scope.launch {
+                    isSubmittingReport = true
+                    runCatching {
+                        repository.submitIssueReport(
+                            targetType = target.targetType.storageKey,
+                            databaseId = target.databaseId,
+                            targetExternalId = target.targetExternalId,
+                            recordTitle = target.recordTitle,
+                            category = category.label,
+                            notes = notes
+                        )
+                    }.onSuccess {
+                        activeReportTarget = null
+                        snackbarHostState.showSnackbar("Issue report saved locally. Thank you.")
+                    }.onFailure { err ->
+                        snackbarHostState.showSnackbar(err.localizedMessage ?: "Failed to save report.")
+                    }
+                    isSubmittingReport = false
+                }
+            }
+        )
     }
 }
 

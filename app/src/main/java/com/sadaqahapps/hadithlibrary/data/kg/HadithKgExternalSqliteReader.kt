@@ -2,8 +2,10 @@ package com.sadaqahapps.hadithlibrary.data.kg
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import com.sadaqahapps.hadithlibrary.data.local.model.AdditionalCollectionReference
 import com.sadaqahapps.hadithlibrary.data.local.model.AqwalDisplayItem
 import com.sadaqahapps.hadithlibrary.data.local.model.AssociatedHadithSanadItem
+import com.sadaqahapps.hadithlibrary.data.local.model.HadithReferenceInfo
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithSummary
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithWithSanads
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorFullProfile
@@ -13,6 +15,9 @@ import com.sadaqahapps.hadithlibrary.data.local.model.SanadChainDetail
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadNarratorLink
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadSummaryItem
 import com.sadaqahapps.hadithlibrary.data.local.model.SchemaTableInfo
+import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
+import com.sadaqahapps.hadithlibrary.data.search.MultilingualHadithQueryEngine
+import com.sadaqahapps.hadithlibrary.data.search.MultilingualQueryPlan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -564,56 +569,118 @@ class HadithKgExternalSqliteReader {
             val stubCol = pickCol(rCols, "is_stub", "stub")
 
             val trimmed = query.trim()
-            val whereClause: String
-            val args: Array<String>
             if (trimmed.isEmpty()) {
-                whereClause = ""
-                args = arrayOf(limit.toString(), offset.toString())
-            } else {
-                val pattern = "%$trimmed%"
-                val conds = mutableListOf<String>()
-                val condArgs = mutableListOf<String>()
-                conds.add("CAST(${quoteIdent(idCol)} AS TEXT) = ?")
-                condArgs.add(trimmed)
-                conds.add("${quoteIdent(nameArCol)} LIKE ?")
-                condArgs.add(pattern)
-                listOfNotNull(nameEnCol, altCol, kunyahCol, lineageCol).forEach { col ->
-                    conds.add("COALESCE(${quoteIdent(col)}, '') LIKE ?")
-                    condArgs.add(pattern)
+                val sql = "SELECT * FROM ${quoteIdent(rTable)} LIMIT ? OFFSET ?"
+                return@use db.rawQuery(sql, arrayOf(limit.toString(), offset.toString())).use { cursor ->
+                    readNarratorSummaries(cursor, databaseId, idCol, nameArCol, nameEnCol, altCol, kunyahCol, lineageCol, birthCol, deathCol, tabaqaCol, gradeCol, stubCol)
                 }
-                whereClause = "WHERE " + conds.joinToString(" OR ")
-                condArgs.add(limit.toString())
-                condArgs.add(offset.toString())
-                args = condArgs.toTypedArray()
             }
 
-            val sql = "SELECT * FROM ${quoteIdent(rTable)} $whereClause LIMIT ? OFFSET ?"
-            val items = mutableListOf<NarratorSummaryItem>()
-            db.rawQuery(sql, args).use { cursor ->
-                while (cursor.moveToNext()) {
-                    val row = cursorToMap(cursor)
-                    val extId = row[idCol] ?: continue
-                    val stubRaw = stubCol?.let { row[it] }
-                    items.add(
-                        NarratorSummaryItem(
-                            databaseId = databaseId,
-                            externalId = extId,
-                            fullNameArabic = row[nameArCol]?.takeIf { it.isNotBlank() } ?: "Unknown narrator (#$extId)",
-                            nameEnglish = nameEnCol?.let { row[it] }?.takeIf { it.isNotBlank() },
-                            kunyah = kunyahCol?.let { row[it] }?.takeIf { it.isNotBlank() },
-                            lineage = lineageCol?.let { row[it] }?.takeIf { it.isNotBlank() },
-                            birthDate = NarratorIdentityGuards.sanitizeRecordedYear(birthCol?.let { row[it] }),
-                            deathDate = NarratorIdentityGuards.sanitizeRecordedYear(deathCol?.let { row[it] }),
-                            generationTabaqa = tabaqaCol?.let { row[it] }?.takeIf { it.isNotBlank() },
-                            recordedGrade = gradeCol?.let { row[it] }?.takeIf { it.isNotBlank() },
-                            isStub = stubRaw == "1" || stubRaw.equals("true", ignoreCase = true),
-                            alternativeNames = altCol?.let { row[it] }?.takeIf { it.isNotBlank() }
-                        )
-                    )
+            val plan = MultilingualHadithQueryEngine.analyzeQuery(trimmed)
+            val terms = (listOf(trimmed) + plan.arabicNarratorNames + plan.arabicKeywords + plan.latinVariants)
+                .map { it.trim() }
+                .filter { it.length >= 2 }
+                .distinct()
+                .take(12)
+
+            val conds = mutableListOf<String>()
+            val condArgs = mutableListOf<String>()
+            conds.add("CAST(${quoteIdent(idCol)} AS TEXT) = ?")
+            condArgs.add(trimmed)
+            for (term in terms) {
+                val pat = "%$term%"
+                conds.add("${quoteIdent(nameArCol)} LIKE ?")
+                condArgs.add(pat)
+                listOfNotNull(nameEnCol, altCol, kunyahCol, lineageCol).forEach { col ->
+                    conds.add("COALESCE(${quoteIdent(col)}, '') LIKE ?")
+                    condArgs.add(pat)
                 }
             }
-            items
+
+            val whereClause = "WHERE " + conds.joinToString(" OR ")
+            val sql = "SELECT * FROM ${quoteIdent(rTable)} $whereClause LIMIT ? OFFSET ?"
+            condArgs.add(limit.toString())
+            condArgs.add(offset.toString())
+
+            val direct = db.rawQuery(sql, condArgs.toTypedArray()).use { cursor ->
+                readNarratorSummaries(cursor, databaseId, idCol, nameArCol, nameEnCol, altCol, kunyahCol, lineageCol, birthCol, deathCol, tabaqaCol, gradeCol, stubCol)
+            }
+            if (direct.isNotEmpty()) return@use direct
+
+            // Fallback normalized scan for Arabic diacritic / French-English spelling variants
+            val fallback = mutableListOf<NarratorSummaryItem>()
+            db.rawQuery("SELECT * FROM ${quoteIdent(rTable)} LIMIT 1500", null).use { cursor ->
+                while (cursor.moveToNext() && fallback.size < limit) {
+                    val row = cursorToMap(cursor)
+                    val extId = row[idCol] ?: continue
+                    val fullAr = row[nameArCol]
+                    val en = nameEnCol?.let { row[it] }
+                    val alt = altCol?.let { row[it] }
+                    val kunyah = kunyahCol?.let { row[it] }
+                    val lineage = lineageCol?.let { row[it] }
+                    if (extId == trimmed || MultilingualHadithQueryEngine.matchesFields(plan, extId, fullAr, en, alt, kunyah, lineage)) {
+                        val stubRaw = stubCol?.let { row[it] }
+                        fallback.add(
+                            NarratorSummaryItem(
+                                databaseId = databaseId,
+                                externalId = extId,
+                                fullNameArabic = fullAr?.takeIf { it.isNotBlank() } ?: "Unknown narrator (#$extId)",
+                                nameEnglish = en?.takeIf { it.isNotBlank() },
+                                kunyah = kunyah?.takeIf { it.isNotBlank() },
+                                lineage = lineage?.takeIf { it.isNotBlank() },
+                                birthDate = NarratorIdentityGuards.sanitizeRecordedYear(birthCol?.let { row[it] }),
+                                deathDate = NarratorIdentityGuards.sanitizeRecordedYear(deathCol?.let { row[it] }),
+                                generationTabaqa = tabaqaCol?.let { row[it] }?.takeIf { it.isNotBlank() },
+                                recordedGrade = gradeCol?.let { row[it] }?.takeIf { it.isNotBlank() },
+                                isStub = stubRaw == "1" || stubRaw.equals("true", ignoreCase = true),
+                                alternativeNames = alt?.takeIf { it.isNotBlank() }
+                            )
+                        )
+                    }
+                }
+            }
+            fallback
         }
+    }
+
+    private fun readNarratorSummaries(
+        cursor: Cursor,
+        databaseId: Long,
+        idCol: String,
+        nameArCol: String,
+        nameEnCol: String?,
+        altCol: String?,
+        kunyahCol: String?,
+        lineageCol: String?,
+        birthCol: String?,
+        deathCol: String?,
+        tabaqaCol: String?,
+        gradeCol: String?,
+        stubCol: String?
+    ): List<NarratorSummaryItem> {
+        val items = mutableListOf<NarratorSummaryItem>()
+        while (cursor.moveToNext()) {
+            val row = cursorToMap(cursor)
+            val extId = row[idCol] ?: continue
+            val stubRaw = stubCol?.let { row[it] }
+            items.add(
+                NarratorSummaryItem(
+                    databaseId = databaseId,
+                    externalId = extId,
+                    fullNameArabic = row[nameArCol]?.takeIf { it.isNotBlank() } ?: "Unknown narrator (#$extId)",
+                    nameEnglish = nameEnCol?.let { row[it] }?.takeIf { it.isNotBlank() },
+                    kunyah = kunyahCol?.let { row[it] }?.takeIf { it.isNotBlank() },
+                    lineage = lineageCol?.let { row[it] }?.takeIf { it.isNotBlank() },
+                    birthDate = NarratorIdentityGuards.sanitizeRecordedYear(birthCol?.let { row[it] }),
+                    deathDate = NarratorIdentityGuards.sanitizeRecordedYear(deathCol?.let { row[it] }),
+                    generationTabaqa = tabaqaCol?.let { row[it] }?.takeIf { it.isNotBlank() },
+                    recordedGrade = gradeCol?.let { row[it] }?.takeIf { it.isNotBlank() },
+                    isStub = stubRaw == "1" || stubRaw.equals("true", ignoreCase = true),
+                    alternativeNames = altCol?.let { row[it] }?.takeIf { it.isNotBlank() }
+                )
+            )
+        }
+        return items
     }
 
     suspend fun searchSanads(
@@ -645,26 +712,128 @@ class HadithKgExternalSqliteReader {
             val hNumCol = if (hTable != null) pickCol(hCols, "hadith_number", "number", "num", "hadith_no", "no_inbook") else null
             val hCollIdCol = if (hTable != null) pickCol(hCols, "collection_id", "book_id", "source_id") else null
             val hCollNameCol = if (hTable != null) pickCol(hCols, "collection_name", "collection", "book_name", "source") else null
-            val collections = loadCollectionNames(db, schema)
+            val hMatnCol = if (hTable != null) pickCol(hCols, "nass", "matn", "text_ar", "taraf_nass") else null
+            val hMatnEnCol = if (hTable != null) pickCol(hCols, "matn_en", "english_text", "translation_en", "text_en") else null
+            val collectionsMeta = loadCollectionMetadata(db, schema)
+            val collections = collectionsMeta.mapValues { it.value.arabicName }
 
             val trimmed = query.trim()
+            val plan = if (trimmed.isNotEmpty()) MultilingualHadithQueryEngine.analyzeQuery(trimmed) else null
+
             val matchingSanadIds: List<String>? = if (trimmed.isEmpty()) {
                 null
             } else {
                 val ids = linkedSetOf<String>()
-                // Exact sanad ID or hadith_id match
+                // 1. Exact sanad ID / hadith_id / label match
                 runCatching {
                     db.rawQuery(
-                        "SELECT CAST(${quoteIdent(sIdCol)} AS TEXT) FROM ${quoteIdent(sTable)} WHERE CAST(${quoteIdent(sIdCol)} AS TEXT) = ? OR CAST(${quoteIdent(sHadithFk)} AS TEXT) = ? LIMIT ?",
-                        arrayOf(trimmed, trimmed, limit.toString())
+                        "SELECT CAST(${quoteIdent(sIdCol)} AS TEXT) FROM ${quoteIdent(sTable)} WHERE CAST(${quoteIdent(sIdCol)} AS TEXT) = ? OR CAST(${quoteIdent(sHadithFk)} AS TEXT) = ? OR COALESCE(${quoteIdent(sLabelCol ?: sIdCol)}, '') LIKE ? LIMIT ?",
+                        arrayOf(trimmed, trimmed, "%$trimmed%", limit.toString())
                     ).use { c -> while (c.moveToNext()) c.getString(0)?.let { ids.add(it) } }
                 }
+
+                val searchTerms = (listOf(trimmed) + (plan?.arabicKeywords ?: emptyList()) + (plan?.latinVariants ?: emptyList()))
+                    .map { it.trim() }.filter { it.length >= 2 }.distinct().take(10)
+
+                // 2. Match narrator names in sanad_rawis
                 if (srNameCol != null && ids.size < limit) {
-                    runCatching {
-                        db.rawQuery(
-                            "SELECT DISTINCT CAST(${quoteIdent(srSanadFk)} AS TEXT) FROM ${quoteIdent(srTable)} WHERE COALESCE(${quoteIdent(srNameCol)}, '') LIKE ? LIMIT ?",
-                            arrayOf("%$trimmed%", (limit - ids.size).toString())
-                        ).use { c -> while (c.moveToNext()) c.getString(0)?.let { ids.add(it) } }
+                    for (term in searchTerms) {
+                        if (ids.size >= limit) break
+                        runCatching {
+                            db.rawQuery(
+                                "SELECT DISTINCT CAST(${quoteIdent(srSanadFk)} AS TEXT) FROM ${quoteIdent(srTable)} WHERE COALESCE(${quoteIdent(srNameCol)}, '') LIKE ? LIMIT ?",
+                                arrayOf("%$term%", (limit - ids.size).toString())
+                            ).use { c -> while (c.moveToNext()) c.getString(0)?.let { ids.add(it) } }
+                        }
+                    }
+                }
+
+                // 3. Match narrator names in rawis table linked via sanad_rawis.rawi_id
+                val rTable = schema.rawisTable
+                if (rTable != null && srRawiFk != null && ids.size < limit) {
+                    val rCols = schema.allTables[rTable].orEmpty()
+                    val rIdCol = pickCol(rCols, "id", "rawi_id", "narrator_id")
+                    val rNameArCol = pickCol(rCols, "full_name", "name_ar", "arabic_name", "name")
+                    val rNameEnCol = pickCol(rCols, "name_en", "english_name", "transliteration")
+                    if (rIdCol != null && rNameArCol != null) {
+                        val rConds = mutableListOf<String>()
+                        val rArgs = mutableListOf<String>()
+                        for (term in searchTerms) {
+                            rConds.add("r.${quoteIdent(rNameArCol)} LIKE ?")
+                            rArgs.add("%$term%")
+                            if (rNameEnCol != null) {
+                                rConds.add("COALESCE(r.${quoteIdent(rNameEnCol)}, '') LIKE ?")
+                                rArgs.add("%$term%")
+                            }
+                        }
+                        if (rConds.isNotEmpty()) {
+                            rArgs.add((limit - ids.size).toString())
+                            runCatching {
+                                db.rawQuery(
+                                    "SELECT DISTINCT CAST(sr.${quoteIdent(srSanadFk)} AS TEXT) FROM ${quoteIdent(srTable)} sr INNER JOIN ${quoteIdent(rTable)} r ON CAST(r.${quoteIdent(rIdCol)} AS TEXT) = CAST(sr.${quoteIdent(srRawiFk)} AS TEXT) WHERE ${rConds.joinToString(" OR ")} LIMIT ?",
+                                    rArgs.toTypedArray()
+                                ).use { c -> while (c.moveToNext()) c.getString(0)?.let { ids.add(it) } }
+                            }
+                        }
+                    }
+                }
+
+                // 4. Match linked hadiths (collection + number, or matn / matn_en keywords)
+                if (hTable != null && hIdCol != null && ids.size < limit) {
+                    val matchedHadithIds = linkedSetOf<String>()
+                    val citation = plan?.parsedCitation
+                    if (citation?.matchedCollection != null && hCollIdCol != null && hNumCol != null && citation.hadithNumber != null) {
+                        val targetEntry = citation.matchedCollection
+                        val matchingBookIds = collectionsMeta.values
+                            .filter { it.id == targetEntry.bookId || ArabicTextNormalizer.normalizeForSearch(it.arabicName).contains(ArabicTextNormalizer.normalizeForSearch(targetEntry.arabicName)) }
+                            .map { it.id }
+                            .ifEmpty { listOf(targetEntry.bookId) }
+                        for (bid in matchingBookIds) {
+                            runCatching {
+                                db.rawQuery(
+                                    "SELECT CAST(${quoteIdent(hIdCol)} AS TEXT) FROM ${quoteIdent(hTable)} WHERE CAST(${quoteIdent(hCollIdCol)} AS TEXT) = ? AND CAST(${quoteIdent(hNumCol)} AS TEXT) = ? LIMIT ?",
+                                    arrayOf(bid, citation.hadithNumber, limit.toString())
+                                ).use { c -> while (c.moveToNext()) c.getString(0)?.let { matchedHadithIds.add(it) } }
+                            }
+                        }
+                    }
+                    if (matchedHadithIds.size < limit) {
+                        val hConds = mutableListOf<String>()
+                        val hArgs = mutableListOf<String>()
+                        for (term in searchTerms) {
+                            if (hMatnCol != null) {
+                                hConds.add("COALESCE(${quoteIdent(hMatnCol)}, '') LIKE ?")
+                                hArgs.add("%$term%")
+                            }
+                            if (hMatnEnCol != null) {
+                                hConds.add("COALESCE(${quoteIdent(hMatnEnCol)}, '') LIKE ?")
+                                hArgs.add("%$term%")
+                            }
+                        }
+                        if (hNumCol != null && plan?.numericIds?.isNotEmpty() == true) {
+                            plan.numericIds.forEach { n ->
+                                hConds.add("CAST(${quoteIdent(hNumCol)} AS TEXT) = ?")
+                                hArgs.add(n)
+                            }
+                        }
+                        if (hConds.isNotEmpty()) {
+                            hArgs.add(limit.toString())
+                            runCatching {
+                                db.rawQuery(
+                                    "SELECT CAST(${quoteIdent(hIdCol)} AS TEXT) FROM ${quoteIdent(hTable)} WHERE ${hConds.joinToString(" OR ")} LIMIT ?",
+                                    hArgs.toTypedArray()
+                                ).use { c -> while (c.moveToNext()) c.getString(0)?.let { matchedHadithIds.add(it) } }
+                            }
+                        }
+                    }
+                    if (matchedHadithIds.isNotEmpty()) {
+                        val ph = matchedHadithIds.joinToString(",") { "?" }
+                        runCatching {
+                            db.rawQuery(
+                                "SELECT CAST(${quoteIdent(sIdCol)} AS TEXT) FROM ${quoteIdent(sTable)} WHERE CAST(${quoteIdent(sHadithFk)} AS TEXT) IN ($ph) LIMIT ?",
+                                (matchedHadithIds.toList() + (limit - ids.size).coerceAtLeast(1).toString()).toTypedArray()
+                            ).use { c -> while (c.moveToNext()) c.getString(0)?.let { ids.add(it) } }
+                        }
                     }
                 }
                 ids.toList()
@@ -718,8 +887,12 @@ class HadithKgExternalSqliteReader {
                             if (hc.moveToFirst()) {
                                 val hRow = cursorToMap(hc)
                                 hadithNum = hNumCol?.let { hRow[it] }
-                                collName = hCollNameCol?.let { hRow[it] }
-                                    ?: hCollIdCol?.let { cid -> hRow[cid]?.let { collections[it] } }
+                                val cid = hCollIdCol?.let { hRow[it] }
+                                val ar = hCollNameCol?.let { hRow[it] }?.takeIf { it.isNotBlank() }
+                                    ?: cid?.let { collections[it] }
+                                val en = cid?.let { collectionsMeta[it]?.englishName }
+                                    ?: MultilingualHadithQueryEngine.englishNameForCollection(ar, cid)
+                                collName = listOfNotNull(en, ar?.takeIf { it != en }).joinToString(" | ").takeIf { it.isNotBlank() }
                             }
                         }
                     }
@@ -931,25 +1104,135 @@ class HadithKgExternalSqliteReader {
         return entries
     }
 
-    private fun loadCollectionNames(db: SQLiteDatabase, schema: ResolvedSchema): Map<String, String> {
+    private data class CollectionMetadata(
+        val id: String,
+        val arabicName: String,
+        val englishName: String?,
+        val editionNote: String?
+    )
+
+    private fun loadCollectionMetadata(db: SQLiteDatabase, schema: ResolvedSchema): Map<String, CollectionMetadata> {
         val cTable = schema.collectionsTable ?: return emptyMap()
         val cols = schema.allTables[cTable].orEmpty()
         val idCol = pickCol(cols, "id", "collection_id", "book_id") ?: return emptyMap()
         val nameCol = pickCol(cols, "name_ar", "name", "title_ar", "title", "collection_name") ?: return emptyMap()
-        val map = mutableMapOf<String, String>()
+        val nameEnCol = pickCol(cols, "name_en", "english_name", "title_en")
+        val cityCol = pickCol(cols, "city")
+        val darCol = pickCol(cols, "dar")
+        val tabaaCol = pickCol(cols, "tabaa")
+        val map = mutableMapOf<String, CollectionMetadata>()
         runCatching {
-            db.rawQuery(
-                "SELECT CAST(${quoteIdent(idCol)} AS TEXT), CAST(${quoteIdent(nameCol)} AS TEXT) FROM ${quoteIdent(cTable)} LIMIT 2000",
-                null
-            ).use { cursor ->
+            db.rawQuery("SELECT * FROM ${quoteIdent(cTable)} LIMIT 2000", null).use { cursor ->
                 while (cursor.moveToNext()) {
-                    val k = cursor.getString(0) ?: continue
-                    val v = cursor.getString(1) ?: continue
-                    map[k] = v
+                    val row = cursorToMap(cursor)
+                    val k = row[idCol]?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+                    val ar = row[nameCol]?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+                    val en = nameEnCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                        ?: MultilingualHadithQueryEngine.englishNameForCollection(ar, k)
+                    val edition = listOfNotNull(
+                        cityCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                        darCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                        tabaaCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                    ).joinToString(" · ").takeIf { it.isNotBlank() }
+                    map[k] = CollectionMetadata(id = k, arabicName = ar, englishName = en, editionNote = edition)
                 }
             }
         }
         return map
+    }
+
+    private fun loadCollectionNames(db: SQLiteDatabase, schema: ResolvedSchema): Map<String, String> =
+        loadCollectionMetadata(db, schema).mapValues { it.value.arabicName }
+
+    private fun loadAdditionalCollectionReferences(
+        db: SQLiteDatabase,
+        hTable: String,
+        idCol: String,
+        collIdCol: String?,
+        collNameCol: String?,
+        numCol: String?,
+        inBookCol: String?,
+        uscCol: String?,
+        urlCol: String?,
+        takhrijCol: String?,
+        groupCol: String?,
+        excludeHadithId: String,
+        groupId: String?,
+        takhrijId: String?,
+        collectionMeta: Map<String, CollectionMetadata>
+    ): List<AdditionalCollectionReference> {
+        val conds = mutableListOf<String>()
+        val args = mutableListOf<String>()
+        if (groupCol != null && !groupId.isNullOrBlank()) {
+            conds.add("CAST(${quoteIdent(groupCol)} AS TEXT) = ?")
+            args.add(groupId)
+        }
+        if (takhrijCol != null && !takhrijId.isNullOrBlank()) {
+            conds.add("CAST(${quoteIdent(takhrijCol)} AS TEXT) = ?")
+            args.add(takhrijId)
+        }
+        if (conds.isEmpty()) return emptyList()
+        args.add(excludeHadithId)
+        val out = mutableListOf<AdditionalCollectionReference>()
+        val seenKeys = mutableSetOf<String>()
+        runCatching {
+            db.rawQuery(
+                "SELECT * FROM ${quoteIdent(hTable)} WHERE (${conds.joinToString(" OR ")}) AND CAST(${quoteIdent(idCol)} AS TEXT) != ? LIMIT 25",
+                args.toTypedArray()
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val row = cursorToMap(cursor)
+                    val extId = row[idCol]?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+                    val cid = collIdCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                    val meta = cid?.let { collectionMeta[it] }
+                    val ar = collNameCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } } ?: meta?.arabicName
+                    val en = meta?.englishName ?: MultilingualHadithQueryEngine.englishNameForCollection(ar, cid)
+                    val num = numCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                    val key = "${cid.orEmpty()}|${ar.orEmpty()}|${num.orEmpty()}|$extId"
+                    if (seenKeys.add(key)) {
+                        out.add(
+                            AdditionalCollectionReference(
+                                collectionArabic = ar,
+                                collectionEnglish = en,
+                                hadithNumber = num,
+                                hadithExternalId = extId,
+                                bookId = cid,
+                                inBookReference = inBookCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                                uscMsaReference = uscCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } },
+                                verifiedSunnahUrl = MultilingualHadithQueryEngine.extractVerifiedUrl(urlCol?.let { row[it] }),
+                                takhrijId = takhrijCol?.let { row[it]?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    private fun loadChainNarratorNamesForHadith(
+        db: SQLiteDatabase,
+        schema: ResolvedSchema,
+        hadithExtId: String
+    ): String {
+        val sTable = schema.sanadsTable ?: return ""
+        val srTable = schema.sanadRawisTable ?: return ""
+        val sCols = schema.allTables[sTable].orEmpty()
+        val srCols = schema.allTables[srTable].orEmpty()
+        val sIdCol = pickCol(sCols, "id", "sanad_id") ?: "rowid"
+        val sHadithFk = pickCol(sCols, "hadith_id", "hadith_uid") ?: return ""
+        val srSanadFk = pickCol(srCols, "sanad_id", "chain_id", "isnad_id") ?: return ""
+        val srNameCol = pickCol(srCols, "rawi_name", "name", "narrator_name", "display_name") ?: return ""
+        val names = mutableListOf<String>()
+        runCatching {
+            db.rawQuery(
+                "SELECT sr.${quoteIdent(srNameCol)} FROM ${quoteIdent(srTable)} sr INNER JOIN ${quoteIdent(sTable)} s ON CAST(sr.${quoteIdent(srSanadFk)} AS TEXT) = CAST(s.${quoteIdent(sIdCol)} AS TEXT) WHERE CAST(s.${quoteIdent(sHadithFk)} AS TEXT) = ? LIMIT 40",
+                arrayOf(hadithExtId)
+            ).use { c ->
+                while (c.moveToNext()) c.getString(0)?.takeIf { it.isNotBlank() }?.let { names.add(it) }
+            }
+        }
+        return names.joinToString(" ")
     }
 
     private fun countSanadsForHadith(db: SQLiteDatabase, schema: ResolvedSchema, hadithExtId: String): Pair<Int, Int> {
@@ -984,7 +1267,9 @@ class HadithKgExternalSqliteReader {
         val sIdCol = pickCol(sCols, "id", "sanad_id") ?: "rowid"
         val sHadithFk = pickCol(sCols, "hadith_id", "hadith_uid") ?: return emptyList()
         val sMaxRankCol = pickCol(sCols, "max_rank", "length", "chain_length")
-        val sLabelCol = pickCol(sCols, "label", "name", "type", "hukum", "matn")
+        val sGradeCol = pickCol(sCols, "matn", "grade", "label")
+        val sHukumCol = pickCol(sCols, "hukum", "assessment", "description")
+        val sLabelCol = pickCol(sCols, "label", "name", "type", "matn", "hukum")
 
         val srSanadFk = pickCol(srCols, "sanad_id", "chain_id", "isnad_id") ?: return emptyList()
         val srRawiFk = pickCol(srCols, "rawi_id", "narrator_id", "rawis_id")
@@ -1008,7 +1293,9 @@ class HadithKgExternalSqliteReader {
                 val sRow = cursorToMap(sCursor)
                 val sanadId = sRow[sIdCol] ?: continue
                 val maxRank = sMaxRankCol?.let { sRow[it]?.toIntOrNull() }
-                val label = sLabelCol?.let { sRow[it] }
+                val chainGrade = sGradeCol?.let { sRow[it] }?.takeIf { it.isNotBlank() }
+                val chainHukum = sHukumCol?.let { sRow[it] }?.takeIf { it.isNotBlank() }
+                val label = sLabelCol?.let { sRow[it] }?.takeIf { it.isNotBlank() } ?: chainGrade ?: chainHukum
 
                 val links = mutableListOf<SanadNarratorLink>()
                 db.rawQuery(
@@ -1062,6 +1349,8 @@ class HadithKgExternalSqliteReader {
                         )
                     }
                 }
+                val annotatedLinks = SanadStructuralGuards.annotateChainNodes(links)
+                val structuralNote = SanadStructuralGuards.buildStructuralNote(annotatedLinks, chainHukum)
 
                 chains.add(
                     SanadChainDetail(
@@ -1070,7 +1359,10 @@ class HadithKgExternalSqliteReader {
                         label = label,
                         recordedDirectionNote = "Ordered strictly by recorded database position (${srPosCol} ascending; in Hadith KG pos = 0 is the compiler/author).",
                         maxRank = maxRank,
-                        narrators = links
+                        narrators = annotatedLinks,
+                        chainGradeLabel = chainGrade,
+                        chainAssessmentArabic = chainHukum,
+                        structuralNote = structuralNote
                     )
                 )
             }
@@ -1343,6 +1635,56 @@ class HadithKgExternalSqliteReader {
             map[colName] = value
         }
         return map
+    }
+
+    /**
+     * Authoritative read-only existence check for a Hadith-KG `rawi_id` inside a local
+     * external SQLite file. Fails closed on missing file, missing table, or query error.
+     */
+    suspend fun rawiExists(
+        dbPath: String,
+        rawiExternalId: String
+    ): com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult = withContext(Dispatchers.IO) {
+        val trimmed = rawiExternalId.trim()
+        val asLong = trimmed.toLongOrNull()
+        if (asLong == null || asLong <= 0L) {
+            return@withContext com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.InvalidId(asLong ?: -1L)
+        }
+        val file = File(dbPath)
+        if (!file.exists() || !file.canRead()) {
+            return@withContext com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                "Local Hadith KG SQLite file is missing or unreadable."
+            )
+        }
+        try {
+            SQLiteDatabase.openDatabase(dbPath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                val schema = resolveSchema(db)
+                val rTable = schema.rawisTable
+                    ?: return@use com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                        "No rawis table discovered in local SQLite file."
+                    )
+                val rCols = schema.allTables[rTable].orEmpty()
+                val idCol = pickCol(rCols, "id", "rawi_id", "narrator_id", "uid")
+                    ?: return@use com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                        "No rawi_id column discovered in local table '$rTable'."
+                    )
+                val found = db.rawQuery(
+                    "SELECT 1 FROM ${quoteIdent(rTable)} WHERE CAST(${quoteIdent(idCol)} AS TEXT) = ? LIMIT 1",
+                    arrayOf(trimmed)
+                ).use { cursor -> cursor.moveToFirst() }
+                if (found) {
+                    com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Exists(OFFLINE_SOURCE_ATTRIBUTION)
+                } else {
+                    com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.NotFound(
+                        "rawi_id $trimmed does not exist in local hadith-kg.db."
+                    )
+                }
+            }
+        } catch (err: Exception) {
+            com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RawiLookupResult.Unavailable(
+                "Local SQLite rawi_id validation failed: ${err.localizedMessage ?: err.javaClass.simpleName}."
+            )
+        }
     }
 
     companion object {

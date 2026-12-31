@@ -12,6 +12,7 @@ import com.sadaqahapps.hadithlibrary.data.local.entity.KgRawiRelationEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.KgSanadEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.KgSanadRawiEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.KgScholarEntity
+import com.sadaqahapps.hadithlibrary.data.local.model.AdditionalCollectionReference
 import com.sadaqahapps.hadithlibrary.data.local.model.KgImportProgress
 import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
 import kotlinx.coroutines.CancellationException
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
@@ -90,6 +92,16 @@ data class KgHadithPayload(
     val hadithGradingScholar: String? = null,
     val hadithGradingSource: String? = null,
     val sourceReference: String? = null,
+    val originalBookId: String? = null,
+    val pageNumber: String? = null,
+    val editionNote: String? = null,
+    val takhrijId: String? = null,
+    val meaningGroupId: String? = null,
+    val hadithTypeLabel: String? = null,
+    val inBookReference: String? = null,
+    val uscMsaReference: String? = null,
+    val verifiedSunnahUrl: String? = null,
+    val additionalReferences: List<AdditionalCollectionReference> = emptyList(),
     val sanads: List<KgSanadPayload> = emptyList()
 )
 
@@ -500,7 +512,19 @@ class HadithKgImporter(
                                 hadithGrading = h.hadithGrading?.trim()?.takeIf { it.isNotEmpty() },
                                 hadithGradingScholar = h.hadithGradingScholar?.trim()?.takeIf { it.isNotEmpty() },
                                 hadithGradingSource = h.hadithGradingSource?.trim()?.takeIf { it.isNotEmpty() },
-                                sourceReference = h.sourceReference?.trim()?.takeIf { it.isNotEmpty() }
+                                sourceReference = h.sourceReference?.trim()?.takeIf { it.isNotEmpty() },
+                                originalBookId = h.originalBookId?.trim()?.takeIf { it.isNotEmpty() },
+                                pageNumber = h.pageNumber?.trim()?.takeIf { it.isNotEmpty() },
+                                editionNote = h.editionNote?.trim()?.takeIf { it.isNotEmpty() },
+                                takhrijId = h.takhrijId?.trim()?.takeIf { it.isNotEmpty() },
+                                meaningGroupId = h.meaningGroupId?.trim()?.takeIf { it.isNotEmpty() },
+                                hadithTypeLabel = h.hadithTypeLabel?.trim()?.takeIf { it.isNotEmpty() },
+                                inBookReference = h.inBookReference?.trim()?.takeIf { it.isNotEmpty() },
+                                uscMsaReference = h.uscMsaReference?.trim()?.takeIf { it.isNotEmpty() },
+                                verifiedSunnahUrl = h.verifiedSunnahUrl?.trim()?.takeIf { it.isNotEmpty() },
+                                additionalReferencesJson = h.additionalReferences.takeIf { it.isNotEmpty() }?.let {
+                                    json.encodeToString(it)
+                                }
                             )
                         )
                     )

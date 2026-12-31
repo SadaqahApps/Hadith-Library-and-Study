@@ -243,6 +243,172 @@ class HadithKgFts5OnlineSearch(
         )
     }
 
+    /**
+     * Evaluates a disjunction of conjunctive term groups (e.g. `[["رمضان"], ["صيام"]]` or
+     * `[["أبو", "هريرة"], ["أبي", "هريرة"]]`) against the FTS5 index, uniting matches across
+     * groups up to [limit] distinct hadith IDs.
+     */
+    suspend fun searchHadithIdsForGroups(
+        termGroups: List<List<String>>,
+        limit: Int = 20
+    ): Fts5SearchResult {
+        val cleanGroups = termGroups
+            .map { group -> group.flatMap { normalizeArabicForFts5(it) }.distinct() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        if (cleanGroups.isEmpty()) {
+            return Fts5SearchResult(
+                status = OnlineSearchStatus.UNSUPPORTED_OPERATION,
+                hadithIds = emptyList(),
+                normalizedTerms = emptyList(),
+                totalMatchedFtsRows = 0,
+                incomplete = false,
+                diagnosticNote = "Search query contains no searchable Arabic or Latin terms.",
+                bytesFetchedTotal = reader.bytesFetched,
+                requestCountTotal = reader.requestCount
+            )
+        }
+        if (cleanGroups.size == 1) {
+            return searchHadithIds(cleanGroups.first().joinToString(" "), limit = limit)
+        }
+
+        try {
+            reader.ensureInitialized()
+        } catch (e: IOException) {
+            return connectionFailed(cleanGroups.flatten().distinct(), e)
+        } catch (e: Exception) {
+            return pagesUnavailable(cleanGroups.flatten().distinct(), e.message ?: "Unable to read FTS5 index.")
+        }
+
+        val ftsDataTable = reader.findTable("hadiths_fts_data")
+        val ftsIdxTable = reader.findTable("hadiths_fts_idx")
+        val ftsContentTable = reader.findTable("hadiths_fts_content")
+        if (ftsDataTable == null || ftsIdxTable == null || ftsContentTable == null) {
+            return pagesUnavailable(
+                cleanGroups.flatten().distinct(),
+                "Required full-text search index tables are unavailable in the remote Hadith KG search file."
+            )
+        }
+
+        val segments = try {
+            loadSegmentsIfNeeded(ftsDataTable)
+        } catch (e: IOException) {
+            return connectionFailed(cleanGroups.flatten().distinct(), e)
+        } catch (e: Exception) {
+            return pagesUnavailable(cleanGroups.flatten().distinct(), e.message ?: "Unable to read FTS5 structure.")
+        }
+        if (segments.isEmpty()) {
+            return pagesUnavailable(cleanGroups.flatten().distinct(), "FTS5 index structure record is empty.")
+        }
+
+        val combinedFtsIds = linkedSetOf<Long>()
+        var anyIncomplete = false
+        for (group in cleanGroups) {
+            if (combinedFtsIds.size >= limit * 2) break
+            var groupIntersection: Set<Long>? = null
+            var groupEmpty = false
+            for (term in group) {
+                val posting = try {
+                    lookupTermAcrossSegments(ftsDataTable, ftsIdxTable, segments, term)
+                } catch (e: IOException) {
+                    return connectionFailed(cleanGroups.flatten().distinct(), e)
+                } catch (e: Exception) {
+                    return pagesUnavailable(cleanGroups.flatten().distinct(), "Required FTS5 index pages could not be read.")
+                }
+                if (!posting.complete) anyIncomplete = true
+                if (posting.complete && posting.ftsRowIds.isEmpty()) {
+                    groupEmpty = true
+                    break
+                }
+                groupIntersection = if (groupIntersection == null) posting.ftsRowIds else groupIntersection.intersect(posting.ftsRowIds)
+                if (groupIntersection.isEmpty() && posting.complete) {
+                    groupEmpty = true
+                    break
+                }
+            }
+            if (!groupEmpty && !groupIntersection.isNullOrEmpty()) {
+                combinedFtsIds.addAll(groupIntersection.sorted())
+            }
+        }
+
+        val allNormalized = cleanGroups.flatten().distinct()
+        if (combinedFtsIds.isEmpty()) {
+            return Fts5SearchResult(
+                status = if (anyIncomplete) OnlineSearchStatus.INCOMPLETE_SEARCH else OnlineSearchStatus.NO_MATCH_COMPLETE,
+                hadithIds = emptyList(),
+                normalizedTerms = allNormalized,
+                totalMatchedFtsRows = 0,
+                incomplete = anyIncomplete,
+                diagnosticNote = "Completed multilingual online search across FTS5 segments — no matching hadiths found.",
+                bytesFetchedTotal = reader.bytesFetched,
+                requestCountTotal = reader.requestCount
+            )
+        }
+
+        val resolvedIds = mutableListOf<Long>()
+        val targetCount = limit.coerceAtLeast(1)
+        for (ftsRowId in combinedFtsIds) {
+            if (resolvedIds.size >= targetCount) break
+            val contentRow = reader.getRowByRowId(ftsContentTable, ftsRowId) ?: continue
+            val c0 = contentRow.values["c0"]?.trim() ?: continue
+            val parsedId = parseHadithIdFromC0(c0) ?: continue
+            if (parsedId !in resolvedIds) resolvedIds.add(parsedId)
+        }
+
+        return if (resolvedIds.isEmpty()) {
+            pagesUnavailable(allNormalized, "Matched FTS5 entries could not be resolved from content table.")
+        } else {
+            Fts5SearchResult(
+                status = OnlineSearchStatus.MATCH_FOUND,
+                hadithIds = resolvedIds,
+                normalizedTerms = allNormalized,
+                totalMatchedFtsRows = combinedFtsIds.size,
+                incomplete = anyIncomplete,
+                diagnosticNote = "Matched ${resolvedIds.size} hadith(s) across ${cleanGroups.size} multilingual query term group(s).",
+                bytesFetchedTotal = reader.bytesFetched,
+                requestCountTotal = reader.requestCount
+            )
+        }
+    }
+
+    /**
+     * Queries the companion `hadith-app.db` `rawis` table using `idx_rawis_name` / `idx_rawis_nickname`
+     * for O(log N) Arabic prefix resolution (e.g. `عائشة`, `أبو هريرة`, `عمر بن الخطاب`).
+     */
+    suspend fun searchRawiIdsByArabicPrefix(
+        arabicPrefixes: List<String>,
+        limit: Int = 25
+    ): List<Long> {
+        val clean = arabicPrefixes.map { it.trim() }.filter { it.length >= 2 }.distinct()
+        if (clean.isEmpty()) return emptyList()
+        return runCatching {
+            reader.ensureInitialized()
+            val rawisTable = reader.findTable("rawis") ?: return@runCatching emptyList()
+            val idCol = reader.findColumn(rawisTable, "id", "rawi_id")
+            val nameCol = reader.findColumn(rawisTable, "name", "full_name") ?: return@runCatching emptyList()
+            val nickCol = reader.findColumn(rawisTable, "nickname", "nick_name")
+            val out = linkedSetOf<Long>()
+            for (prefix in clean) {
+                if (out.size >= limit) break
+                reader.findRowsByIndexedPrefix(rawisTable, nameCol, prefix, maxRows = limit - out.size)
+                    .orEmpty()
+                    .forEach { row ->
+                        val rid = idCol?.let { row.values[it]?.toLongOrNull() } ?: row.rowId
+                        if (rid > 0L) out.add(rid)
+                    }
+                if (nickCol != null && out.size < limit) {
+                    reader.findRowsByIndexedPrefix(rawisTable, nickCol, prefix, maxRows = limit - out.size)
+                        .orEmpty()
+                        .forEach { row ->
+                            val rid = idCol?.let { row.values[it]?.toLongOrNull() } ?: row.rowId
+                            if (rid > 0L) out.add(rid)
+                        }
+                }
+            }
+            out.toList()
+        }.getOrDefault(emptyList())
+    }
+
     private suspend fun loadSegmentsIfNeeded(ftsDataTable: ParsedTableMeta): List<Fts5Segment> {
         cachedSegments?.let { return it }
         val raw = reader.getRawRowByRowId(ftsDataTable, FTS5_STRUCTURE_ROWID)

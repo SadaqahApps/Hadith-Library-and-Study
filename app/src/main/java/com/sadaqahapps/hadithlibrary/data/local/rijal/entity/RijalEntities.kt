@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.BiographyVerificationStatus
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.IdentityReviewOutcome
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.PassageVerificationStatus
+import com.sadaqahapps.hadithlibrary.data.local.rijal.model.RecordVerificationStatus
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.RelationshipType
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.RightsStatus
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.TranscriptionApprovalStatus
@@ -88,12 +89,26 @@ data class RijalSourcePassage(
             entity = RijalSourcePassage::class,
             parentColumns = ["id"],
             childColumns = ["sourcePassageId"],
-            onDelete = ForeignKey.SET_NULL
+            onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = RijalIdentityReview::class,
+            parentColumns = ["id"],
+            childColumns = ["identityReviewId"],
+            onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = RijalTranscriptionReview::class,
+            parentColumns = ["id"],
+            childColumns = ["transcriptionReviewId"],
+            onDelete = ForeignKey.RESTRICT
         )
     ],
     indices = [
         Index(value = ["rawiId"]),
         Index(value = ["sourcePassageId"]),
+        Index(value = ["identityReviewId"]),
+        Index(value = ["transcriptionReviewId"]),
         Index(value = ["verificationStatus"])
     ]
 )
@@ -101,6 +116,8 @@ data class RijalBiography(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val rawiId: Long,
     val sourcePassageId: Long? = null,
+    val identityReviewId: Long? = null,
+    val transcriptionReviewId: Long? = null,
     val biographyArabic: String,
     val translationEnglish: String? = null,
     val kunya: String? = null,
@@ -132,7 +149,7 @@ data class RijalCritic(
     val deathYear: Int? = null,
     val biographicalReference: String? = null,
     val sourceReferences: String? = null,
-    val identityVerificationStatus: String = "VERIFIED"
+    val identityVerificationStatus: String = RecordVerificationStatus.PENDING.name
 )
 
 /**
@@ -153,12 +170,26 @@ data class RijalCritic(
             parentColumns = ["id"],
             childColumns = ["sourcePassageId"],
             onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = RijalIdentityReview::class,
+            parentColumns = ["id"],
+            childColumns = ["identityReviewId"],
+            onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = RijalTranscriptionReview::class,
+            parentColumns = ["id"],
+            childColumns = ["transcriptionReviewId"],
+            onDelete = ForeignKey.RESTRICT
         )
     ],
     indices = [
         Index(value = ["rawiId"]),
         Index(value = ["criticId"]),
-        Index(value = ["sourcePassageId"])
+        Index(value = ["sourcePassageId"]),
+        Index(value = ["identityReviewId"]),
+        Index(value = ["transcriptionReviewId"])
     ]
 )
 data class RijalEvaluation(
@@ -167,8 +198,10 @@ data class RijalEvaluation(
     val evaluationArabic: String,
     val criticId: Long? = null,
     val sourcePassageId: Long,
+    val identityReviewId: Long? = null,
+    val transcriptionReviewId: Long? = null,
     val evaluationClassification: String? = null,
-    val verificationStatus: String = "VERIFIED"
+    val verificationStatus: String = RecordVerificationStatus.PENDING.name
 )
 
 /**
@@ -183,12 +216,33 @@ data class RijalEvaluation(
             parentColumns = ["id"],
             childColumns = ["sourcePassageId"],
             onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = RijalIdentityReview::class,
+            parentColumns = ["id"],
+            childColumns = ["firstIdentityReviewId"],
+            onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = RijalIdentityReview::class,
+            parentColumns = ["id"],
+            childColumns = ["secondIdentityReviewId"],
+            onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = RijalTranscriptionReview::class,
+            parentColumns = ["id"],
+            childColumns = ["transcriptionReviewId"],
+            onDelete = ForeignKey.RESTRICT
         )
     ],
     indices = [
         Index(value = ["firstRawiId"]),
         Index(value = ["secondRawiId"]),
         Index(value = ["sourcePassageId"]),
+        Index(value = ["firstIdentityReviewId"]),
+        Index(value = ["secondIdentityReviewId"]),
+        Index(value = ["transcriptionReviewId"]),
         Index(value = ["firstRawiId", "secondRawiId"])
     ]
 )
@@ -199,7 +253,10 @@ data class RijalRelationship(
     val relationshipType: String = RelationshipType.TEACHER.name,
     val exactArabicWording: String,
     val sourcePassageId: Long,
-    val verificationStatus: String = "VERIFIED",
+    val firstIdentityReviewId: Long? = null,
+    val secondIdentityReviewId: Long? = null,
+    val transcriptionReviewId: Long? = null,
+    val verificationStatus: String = RecordVerificationStatus.PENDING.name,
     val qualificationNotes: String? = null
 )
 
@@ -260,7 +317,8 @@ data class RijalTranscriptionReview(
     val scanReference: String? = null,
     val reviewer: String,
     val reviewDateEpochMs: Long = System.currentTimeMillis(),
-    val approvalStatus: String = TranscriptionApprovalStatus.PENDING.name
+    val approvalStatus: String = TranscriptionApprovalStatus.PENDING.name,
+    val reviewedTextSha256: String? = null
 )
 
 /**

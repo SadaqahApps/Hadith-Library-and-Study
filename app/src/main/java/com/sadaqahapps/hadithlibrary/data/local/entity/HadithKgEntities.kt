@@ -141,7 +141,17 @@ data class KgHadithEntity(
     val hadithGrading: String? = null,
     val hadithGradingScholar: String? = null,
     val hadithGradingSource: String? = null,
-    val sourceReference: String? = null
+    val sourceReference: String? = null,
+    val originalBookId: String? = null,
+    val pageNumber: String? = null,
+    val editionNote: String? = null,
+    val takhrijId: String? = null,
+    val meaningGroupId: String? = null,
+    val hadithTypeLabel: String? = null,
+    val inBookReference: String? = null,
+    val uscMsaReference: String? = null,
+    val verifiedSunnahUrl: String? = null,
+    val additionalReferencesJson: String? = null
 )
 
 /**

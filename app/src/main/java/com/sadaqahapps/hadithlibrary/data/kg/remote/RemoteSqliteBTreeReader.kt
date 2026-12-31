@@ -144,6 +144,15 @@ class RemoteSqliteBTreeReader(
         }
     }
 
+    fun findIndexForColumnsPrefix(table: ParsedTableMeta, columnNames: List<String>): ParsedIndexMeta? {
+        if (columnNames.isEmpty()) return null
+        val list = indexesByTable[table.name.lowercase()] ?: return null
+        return list.firstOrNull { idx ->
+            idx.columns.size >= columnNames.size &&
+                columnNames.indices.all { i -> idx.columns[i].equals(columnNames[i], ignoreCase = true) }
+        }
+    }
+
     fun isIntegerPrimaryKey(table: ParsedTableMeta, columnName: String): Boolean {
         val idx = table.integerPrimaryKeyIndex
         return idx >= 0 && table.columns.getOrNull(idx)?.name.equals(columnName, ignoreCase = true)
@@ -323,6 +332,91 @@ class RemoteSqliteBTreeReader(
             if (results.isNotEmpty()) break
         }
         return results
+    }
+
+    /**
+     * O(log N) lookup by composite secondary index prefix (e.g., `(book_id, no_inbook)`).
+     * Returns `null` if no covering leading-column index exists.
+     */
+    suspend fun findRowsByCompositeIndex(
+        table: ParsedTableMeta,
+        columnNames: List<String>,
+        targetValues: List<String>,
+        maxRows: Int = 25
+    ): List<SqliteRow>? {
+        if (columnNames.isEmpty() || columnNames.size != targetValues.size || maxRows <= 0) return null
+        ensureInitialized()
+        if (table.isWithoutRowId) return null
+        val hdr = header!!
+        val index = findIndexForColumnsPrefix(table, columnNames) ?: return null
+
+        val keyCombinations = buildTupleCombinations(targetValues)
+        val rowIds = linkedSetOf<Long>()
+        for (tuple in keyCombinations) {
+            if (rowIds.size >= maxRows) break
+            findRowIdsByTuplePrefixInIndex(index, hdr, tuple, maxRows - rowIds.size, rowIds)
+        }
+
+        val rows = ArrayList<SqliteRow>(rowIds.size)
+        for (rid in rowIds) {
+            val row = getRowByRowId(table, rid) ?: continue
+            val allMatch = columnNames.indices.all { i ->
+                val actual = row.values[columnNames[i]]?.trim()
+                val target = targetValues[i].trim()
+                actual != null && (
+                    actual.equals(target, ignoreCase = index.isNoCase) ||
+                        (actual.toLongOrNull() != null && actual.toLongOrNull() == target.toLongOrNull())
+                    )
+            }
+            if (allMatch) rows.add(row)
+        }
+        return rows
+    }
+
+    /**
+     * O(log N) text prefix lookup on an indexed column (such as `rawis.name` in `hadith-app.db`).
+     * Returns `null` if no index leads with [columnName].
+     */
+    suspend fun findRowsByIndexedPrefix(
+        table: ParsedTableMeta,
+        columnName: String,
+        prefix: String,
+        maxRows: Int = 25
+    ): List<SqliteRow>? {
+        val cleanPrefix = prefix.trim()
+        if (cleanPrefix.isEmpty() || maxRows <= 0) return emptyList()
+        ensureInitialized()
+        if (table.isWithoutRowId) return null
+        val hdr = header!!
+        val index = findIndexForLeadingColumn(table, columnName) ?: return null
+
+        val rowIds = linkedSetOf<Long>()
+        findRowIdsByTextPrefixInIndex(index, hdr, cleanPrefix, maxRows, rowIds)
+
+        val rows = ArrayList<SqliteRow>(rowIds.size)
+        for (rid in rowIds) {
+            val row = getRowByRowId(table, rid) ?: continue
+            val actual = row.values[columnName]?.trim().orEmpty()
+            if (actual.startsWith(cleanPrefix, ignoreCase = index.isNoCase)) {
+                rows.add(row)
+            }
+        }
+        return rows
+    }
+
+    private fun buildTupleCombinations(values: List<String>): List<List<Any>> {
+        val variantsPerPos = values.map { raw ->
+            val trimmed = raw.trim()
+            buildList<Any> {
+                trimmed.toLongOrNull()?.let { add(it) }
+                add(trimmed)
+            }.distinct()
+        }
+        var acc: List<List<Any>> = listOf(emptyList())
+        for (variants in variantsPerPos) {
+            acc = acc.flatMap { prefix -> variants.map { v -> prefix + v } }
+        }
+        return acc
     }
 
     /**
@@ -592,6 +686,213 @@ class RemoteSqliteBTreeReader(
                         val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
                         val cmp = SqliteFormatParser.compareSqliteValues(keyRecord.firstOrNull(), targetKey, index.isNoCase)
                         if (cmp != 0) break
+                        val rowId = keyRecord.lastOrNull() as? Long
+                        if (rowId != null) outRowIds.add(rowId)
+                    }
+                }
+            }
+        }
+
+        search(index.rootPage)
+    }
+
+    private suspend fun findRowIdsByTuplePrefixInIndex(
+        index: ParsedIndexMeta,
+        hdr: SqliteHeader,
+        targetTuple: List<Any>,
+        remainingLimit: Int,
+        outRowIds: MutableSet<Long>
+    ) {
+        if (remainingLimit <= 0 || targetTuple.isEmpty()) return
+        val maxTotal = outRowIds.size + remainingLimit
+
+        suspend fun search(pageNumber: Int) {
+            if (pageNumber <= 0 || outRowIds.size >= maxTotal) return
+            val page = readPage(pageNumber, hdr)
+            val headerOffset = if (pageNumber == 1) 100 else 0
+            if (headerOffset + 8 > page.size) return
+
+            val pageType = page[headerOffset].toInt() and 0xFF
+            val cellCount = SqliteFormatParser.readUInt16BE(page, headerOffset + 3)
+
+            when (pageType) {
+                0x02 -> {
+                    if (headerOffset + 12 > page.size) return
+                    val rightMost = SqliteFormatParser.readUInt32BE(page, headerOffset + 8).toInt()
+                    val ptrStart = headerOffset + 12
+
+                    var startIdx = cellCount
+                    var lo = 0
+                    var hi = cellCount - 1
+                    while (lo <= hi) {
+                        val mid = (lo + hi) ushr 1
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + mid * 2)
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset + 4)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val cmp = compareTuple(keyRecord, targetTuple, index.isNoCase)
+                        if (cmp >= 0) {
+                            startIdx = mid
+                            hi = mid - 1
+                        } else {
+                            lo = mid + 1
+                        }
+                    }
+
+                    for (i in startIdx until cellCount) {
+                        if (outRowIds.size >= maxTotal) return
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + i * 2)
+                        val leftChild = SqliteFormatParser.readUInt32BE(page, cellOffset).toInt()
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset + 4)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val cmp = compareTuple(keyRecord, targetTuple, index.isNoCase)
+
+                        search(leftChild)
+                        if (cmp == 0) {
+                            val rowId = keyRecord.lastOrNull() as? Long
+                            if (rowId != null && outRowIds.size < maxTotal) outRowIds.add(rowId)
+                        } else if (cmp > 0) {
+                            return
+                        }
+                    }
+                    if (outRowIds.size < maxTotal) search(rightMost)
+                }
+                0x0A -> {
+                    val ptrStart = headerOffset + 8
+                    var startIdx = cellCount
+                    var lo = 0
+                    var hi = cellCount - 1
+                    while (lo <= hi) {
+                        val mid = (lo + hi) ushr 1
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + mid * 2)
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val cmp = compareTuple(keyRecord, targetTuple, index.isNoCase)
+                        if (cmp >= 0) {
+                            startIdx = mid
+                            hi = mid - 1
+                        } else {
+                            lo = mid + 1
+                        }
+                    }
+
+                    for (i in startIdx until cellCount) {
+                        if (outRowIds.size >= maxTotal) return
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + i * 2)
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val cmp = compareTuple(keyRecord, targetTuple, index.isNoCase)
+                        if (cmp != 0) break
+                        val rowId = keyRecord.lastOrNull() as? Long
+                        if (rowId != null) outRowIds.add(rowId)
+                    }
+                }
+            }
+        }
+
+        search(index.rootPage)
+    }
+
+    private suspend fun findRowIdsByTextPrefixInIndex(
+        index: ParsedIndexMeta,
+        hdr: SqliteHeader,
+        prefix: String,
+        remainingLimit: Int,
+        outRowIds: MutableSet<Long>
+    ) {
+        if (remainingLimit <= 0 || prefix.isEmpty()) return
+        val maxTotal = outRowIds.size + remainingLimit
+
+        fun matchesPrefix(keyVal: Any?): Boolean {
+            val s = keyVal as? String ?: return false
+            return s.startsWith(prefix, ignoreCase = index.isNoCase)
+        }
+
+        suspend fun search(pageNumber: Int) {
+            if (pageNumber <= 0 || outRowIds.size >= maxTotal) return
+            val page = readPage(pageNumber, hdr)
+            val headerOffset = if (pageNumber == 1) 100 else 0
+            if (headerOffset + 8 > page.size) return
+
+            val pageType = page[headerOffset].toInt() and 0xFF
+            val cellCount = SqliteFormatParser.readUInt16BE(page, headerOffset + 3)
+
+            when (pageType) {
+                0x02 -> {
+                    if (headerOffset + 12 > page.size) return
+                    val rightMost = SqliteFormatParser.readUInt32BE(page, headerOffset + 8).toInt()
+                    val ptrStart = headerOffset + 12
+
+                    var startIdx = cellCount
+                    var lo = 0
+                    var hi = cellCount - 1
+                    while (lo <= hi) {
+                        val mid = (lo + hi) ushr 1
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + mid * 2)
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset + 4)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val cmp = SqliteFormatParser.compareSqliteValues(keyRecord.firstOrNull(), prefix, index.isNoCase)
+                        if (cmp >= 0) {
+                            startIdx = mid
+                            hi = mid - 1
+                        } else {
+                            lo = mid + 1
+                        }
+                    }
+
+                    for (i in startIdx until cellCount) {
+                        if (outRowIds.size >= maxTotal) return
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + i * 2)
+                        val leftChild = SqliteFormatParser.readUInt32BE(page, cellOffset).toInt()
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset + 4)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val keyVal = keyRecord.firstOrNull()
+                        val isPref = matchesPrefix(keyVal)
+                        val cmp = SqliteFormatParser.compareSqliteValues(keyVal, prefix, index.isNoCase)
+
+                        search(leftChild)
+                        if (isPref) {
+                            val rowId = keyRecord.lastOrNull() as? Long
+                            if (rowId != null && outRowIds.size < maxTotal) outRowIds.add(rowId)
+                        } else if (cmp > 0) {
+                            return
+                        }
+                    }
+                    if (outRowIds.size < maxTotal) search(rightMost)
+                }
+                0x0A -> {
+                    val ptrStart = headerOffset + 8
+                    var startIdx = cellCount
+                    var lo = 0
+                    var hi = cellCount - 1
+                    while (lo <= hi) {
+                        val mid = (lo + hi) ushr 1
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + mid * 2)
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val cmp = SqliteFormatParser.compareSqliteValues(keyRecord.firstOrNull(), prefix, index.isNoCase)
+                        if (cmp >= 0) {
+                            startIdx = mid
+                            hi = mid - 1
+                        } else {
+                            lo = mid + 1
+                        }
+                    }
+
+                    for (i in startIdx until cellCount) {
+                        if (outRowIds.size >= maxTotal) return
+                        val cellOffset = SqliteFormatParser.readUInt16BE(page, ptrStart + i * 2)
+                        val (payloadSize, payloadStart) = SqliteFormatParser.readVarint(page, cellOffset)
+                        val payload = readPayloadWithOverflow(page, payloadStart, payloadSize.toInt(), hdr, isTableLeaf = false)
+                        val keyRecord = SqliteFormatParser.decodeRecord(payload, hdr.charset)
+                        val keyVal = keyRecord.firstOrNull()
+                        if (!matchesPrefix(keyVal)) break
                         val rowId = keyRecord.lastOrNull() as? Long
                         if (rowId != null) outRowIds.add(rowId)
                     }

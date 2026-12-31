@@ -36,6 +36,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,8 +55,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +67,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.kg.NarratorIdentityGuards
+import com.sadaqahapps.hadithlibrary.data.kg.SanadStructuralGuards
 import com.sadaqahapps.hadithlibrary.data.local.entity.AdvancedDatabaseEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithWithSanads
@@ -121,6 +127,7 @@ fun SanadExplorerScreen(
     var selectedChainIdx by remember { mutableIntStateOf(0) }
     var deepLinkHandled by remember(initialDatabaseId, initialHadithId, initialSanadId) { mutableStateOf(false) }
     var showGlossaryDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val arabicFont = remember(preferences.arabicFontChoice) {
         runCatching { ArabicFontChoice.valueOf(preferences.arabicFontChoice) }
@@ -232,6 +239,7 @@ fun SanadExplorerScreen(
 
     Scaffold(
         containerColor = colors.canvasBackground,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -331,6 +339,7 @@ fun SanadExplorerScreen(
                     arabicFont = arabicFont,
                     repository = repository,
                     onNarratorClick = onNarratorClick,
+                    snackbarHostState = snackbarHostState,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
@@ -371,8 +380,8 @@ fun SanadExplorerScreen(
                                 onValueChange = { searchQuery = it },
                                 placeholder = {
                                     Text(
-                                        if (isOnlineMode) "Sanad ID, Hadith ID, or narrator name"
-                                        else "Search chain label, hadith #, or narrator",
+                                        if (isOnlineMode) "Arabic, EN/FR, Bukhari 3456, narrator, or ID"
+                                        else "Arabic, EN/FR, Bukhari 3456, narrator, or ID",
                                         fontSize = 13.sp
                                     )
                                 },
@@ -465,9 +474,9 @@ fun SanadExplorerScreen(
                             ) {
                                 Text(
                                     text = if (isOnlineMode) {
-                                        "No matching sanad chains in the scanned online pages. Try a Sanad ID, Hadith ID, or download offline."
+                                        "No matching sanad chains in the scanned online pages. Try Arabic, EN/FR narrator names, Bukhari/Muslim citations, or a Sanad/Hadith ID."
                                     } else {
-                                        "No matching sanad chains found."
+                                        "No matching sanad chains found. Try Arabic, EN/FR, transliteration, collection citation, or ID."
                                     },
                                     fontSize = 13.5.sp,
                                     color = colors.textSecondary,
@@ -620,6 +629,7 @@ private fun SanadSummaryCard(
     }
 }
 
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExploreSanadChainDetailView(
@@ -629,14 +639,19 @@ private fun ExploreSanadChainDetailView(
     arabicFont: ArabicFontChoice,
     repository: AdvancedStudiesRepository,
     onNarratorClick: (databaseId: Long, rawiExternalId: String, fallbackNameArabic: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val colors = LocalSadaqahColors.current
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val activeChain = detail.chains.getOrNull(selectedChainIdx.coerceIn(0, (detail.chains.size - 1).coerceAtLeast(0)))
 
     var showAssociatedHadith by remember { mutableStateOf(false) }
+    var activeReportTarget by remember(detail.hadithExternalId) { mutableStateOf<ActiveReportTarget?>(null) }
+    var isSubmittingReport by remember(detail.hadithExternalId) { mutableStateOf(false) }
     val identityColourMap = remember(activeChain?.sanadExternalId) { mutableMapOf<String, Int>() }
     val expandedKeys = remember(activeChain?.sanadExternalId) { mutableStateMapOf<String, Boolean>() }
     val loadedProfiles = remember(activeChain?.sanadExternalId) { mutableStateMapOf<String, NarratorFullProfile>() }
@@ -705,7 +720,43 @@ private fun ExploreSanadChainDetailView(
                         fontWeight = FontWeight.Medium,
                         color = if (!detail.hadithGrading.isNullOrBlank()) SadaqahColors.SemanticSuccess else colors.textMuted
                     )
+                    RecordActionsBar(
+                        testTagPrefix = "sanad_hadith",
+                        onReportClick = {
+                            val title = detail.referenceInfo?.primaryReferenceLabel
+                                ?: "Hadith #${detail.hadithExternalId}"
+                            activeReportTarget = ActiveReportTarget(
+                                targetType = RecordReportTargetType.HADITH,
+                                databaseId = detail.databaseId,
+                                targetExternalId = detail.hadithExternalId,
+                                recordTitle = title
+                            )
+                        },
+                        onShareClick = {
+                            val title = detail.referenceInfo?.primaryReferenceLabel
+                                ?: "Hadith #${detail.hadithExternalId}"
+                            shareRecordText(
+                                context = context,
+                                subject = title,
+                                body = RecordExportFormatter.formatHadithText(detail)
+                            )
+                        },
+                        onCopyClick = {
+                            clipboardManager.setText(
+                                AnnotatedString(RecordExportFormatter.formatHadithText(detail))
+                            )
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Hadith & references copied to clipboard.")
+                            }
+                        }
+                    )
                 }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            // Visible Hadith References Section
+            item {
+                HadithReferencesSectionCard(detail = detail)
                 Spacer(modifier = Modifier.height(14.dp))
             }
 
@@ -736,15 +787,58 @@ private fun ExploreSanadChainDetailView(
                     }
 
                     if (detail.chains.size > 1) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             detail.chains.forEachIndexed { idx, chain ->
                                 FilterChip(
                                     selected = idx == selectedChainIdx,
                                     onClick = { onSelectChainIdx(idx) },
-                                    label = { Text(chain.label ?: "Chain ${idx + 1} (${chain.narrators.size})") }
+                                    label = {
+                                        Text(SanadStructuralGuards.formatChainChipLabel(idx, chain))
+                                    },
+                                    modifier = Modifier.testTag("explorer_chain_chip_${idx + 1}")
                                 )
                             }
                         }
+                    }
+
+                    if (activeChain != null) {
+                        ChainGradingSeparationCard(
+                            hadithGrading = detail.hadithGrading,
+                            hadithGradingScholar = detail.hadithGradingScholar,
+                            hadithGradingSource = detail.hadithGradingSource,
+                            activeChain = activeChain,
+                            routeIndex = selectedChainIdx,
+                            totalRoutes = detail.chains.size
+                        )
+                        RecordActionsBar(
+                            testTagPrefix = "sanad",
+                            onReportClick = {
+                                activeReportTarget = ActiveReportTarget(
+                                    targetType = RecordReportTargetType.SANAD,
+                                    databaseId = detail.databaseId,
+                                    targetExternalId = activeChain.sanadExternalId,
+                                    recordTitle = "Sanad #${activeChain.sanadExternalId} (Hadith #${detail.hadithExternalId})"
+                                )
+                            },
+                            onShareClick = {
+                                shareRecordText(
+                                    context = context,
+                                    subject = "Sanad #${activeChain.sanadExternalId}",
+                                    body = RecordExportFormatter.formatSanadText(detail, activeChain)
+                                )
+                            },
+                            onCopyClick = {
+                                clipboardManager.setText(
+                                    AnnotatedString(RecordExportFormatter.formatSanadText(detail, activeChain))
+                                )
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Sanad chain & IDs copied to clipboard.")
+                                }
+                            }
+                        )
                     }
 
                     Surface(
@@ -807,28 +901,36 @@ private fun ExploreSanadChainDetailView(
                     }
                     val isExpanded = expandedKeys[nodeKey] == true
 
-                    ExpandableNarratorChainCard(
-                        narrator = narrator,
-                        palette = palette,
-                        isExpanded = isExpanded,
-                        isLoadingProfile = loadingKeys[nodeKey] == true,
-                        profile = loadedProfiles[nodeKey],
-                        loadError = errorKeys[nodeKey],
-                        onToggleExpand = {
-                            val next = !isExpanded
-                            expandedKeys[nodeKey] = next
-                            if (next) fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic)
-                        },
-                        onRetryLoad = { fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic) },
-                        onOpenFullProfile = {
-                            onNarratorClick(detail.databaseId, rawiLookupId, narrator.nameArabic)
-                        }
-                    )
+                    if (narrator.nodeKind.isStructuralPlaceholder) {
+                        SanadStructuralMarkerCard(narrator = narrator)
+                    } else {
+                        ExpandableNarratorChainCard(
+                            narrator = narrator,
+                            palette = palette,
+                            isExpanded = isExpanded,
+                            isLoadingProfile = loadingKeys[nodeKey] == true,
+                            profile = loadedProfiles[nodeKey],
+                            loadError = errorKeys[nodeKey],
+                            onToggleExpand = {
+                                val next = !isExpanded
+                                expandedKeys[nodeKey] = next
+                                if (next) fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic)
+                            },
+                            onRetryLoad = { fetchInlineProfile(nodeKey, rawiLookupId, narrator.nameArabic) },
+                            onOpenFullProfile = {
+                                onNarratorClick(detail.databaseId, rawiLookupId, narrator.nameArabic)
+                            }
+                        )
+                    }
 
                     if (idx < activeChain.narrators.lastIndex) {
                         SanadTransmissionConnector(
                             phraseArabic = narrator.transmissionPhraseArabic,
-                            lineColor = palette.accent.copy(alpha = 0.72f)
+                            lineColor = if (narrator.nodeKind.isStructuralPlaceholder) {
+                                SadaqahColors.SemanticWarning.copy(alpha = 0.72f)
+                            } else {
+                                palette.accent.copy(alpha = 0.72f)
+                            }
                         )
                     }
                 }
@@ -836,5 +938,34 @@ private fun ExploreSanadChainDetailView(
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
+    }
+
+    activeReportTarget?.let { target ->
+        ReportIssueDialog(
+            target = target,
+            isSubmitting = isSubmittingReport,
+            onDismiss = { activeReportTarget = null },
+            onSubmit = { category, notes ->
+                scope.launch {
+                    isSubmittingReport = true
+                    runCatching {
+                        repository.submitIssueReport(
+                            targetType = target.targetType.storageKey,
+                            databaseId = target.databaseId,
+                            targetExternalId = target.targetExternalId,
+                            recordTitle = target.recordTitle,
+                            category = category.label,
+                            notes = notes
+                        )
+                    }.onSuccess {
+                        activeReportTarget = null
+                        snackbarHostState.showSnackbar("Issue report saved locally. Thank you.")
+                    }.onFailure { err ->
+                        snackbarHostState.showSnackbar(err.localizedMessage ?: "Failed to save report.")
+                    }
+                    isSubmittingReport = false
+                }
+            }
+        )
     }
 }

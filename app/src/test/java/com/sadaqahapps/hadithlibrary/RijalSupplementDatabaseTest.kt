@@ -16,10 +16,14 @@ import com.sadaqahapps.hadithlibrary.data.local.rijal.entity.RijalSourcePassage
 import com.sadaqahapps.hadithlibrary.data.local.rijal.entity.RijalTranscriptionReview
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.BiographyVerificationStatus
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.IdentityReviewOutcome
+import com.sadaqahapps.hadithlibrary.data.local.rijal.model.PassageVerificationStatus
+import com.sadaqahapps.hadithlibrary.data.local.rijal.model.RecordVerificationStatus
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.RelationshipQualifications
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.RelationshipType
 import com.sadaqahapps.hadithlibrary.data.local.rijal.model.RightsStatus
+import com.sadaqahapps.hadithlibrary.data.local.rijal.model.TranscriptionApprovalStatus
 import com.sadaqahapps.hadithlibrary.data.local.rijal.repository.RijalSupplementRepository
+import com.sadaqahapps.hadithlibrary.data.local.rijal.util.TranscriptionHashUtil
 import com.sadaqahapps.hadithlibrary.ui.screens.advanced.SanadPalette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -34,8 +38,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Comprehensive test suite validating the Stage 3 Classical Rijāl Supplementary Database
- * architecture against all 14 mandatory scholarly and structural requirements.
+ * Comprehensive test suite validating the Classical Rijāl Supplementary Database
+ * architecture against all 14 mandatory scholarly and structural requirements, updated
+ * for Stage 5 mandatory provenance, identity, transcription, critic, and rights enforcement.
  */
 class RijalSupplementDatabaseTest {
 
@@ -54,6 +59,67 @@ class RijalSupplementDatabaseTest {
         )
     }
 
+    private suspend fun seedClearedVerifiedPassage(
+        titleAr: String = "تهذيب التهذيب",
+        titleLat: String = "Tahdhib al-Tahdhib",
+        authorAr: String = "ابن حجر العسقلاني",
+        rawiId: Long = 4698L,
+        textAr: String = "نص تراثي محقق",
+        volume: String? = "10",
+        printedPage: String? = "5",
+        digitalLeaf: String? = "12"
+    ): Triple<Long, Long, Long> {
+        val sourceId = fakeDao.insertSource(
+            RijalSource(
+                workTitleArabic = titleAr,
+                workTitleTransliteration = titleLat,
+                authorArabic = authorAr
+            )
+        )
+        fakeDao.insertRights(
+            RijalRights(
+                sourceId = sourceId,
+                originalWorkCopyright = "PUBLIC_DOMAIN",
+                editionCopyright = "PUBLIC_DOMAIN",
+                apkRedistributionPermission = RightsStatus.CLEARED.name
+            )
+        )
+        val passageId = fakeDao.insertPassage(
+            RijalSourcePassage(
+                sourceId = sourceId,
+                rawiId = rawiId,
+                volume = volume,
+                printedPage = printedPage,
+                digitalPageOrLeaf = digitalLeaf,
+                transcribedTextArabic = textAr,
+                transcriptionStatus = "VERIFIED",
+                humanVerificationStatus = PassageVerificationStatus.VERIFIED.name
+            )
+        )
+        val reviewId = fakeDao.insertTranscriptionReview(
+            RijalTranscriptionReview(
+                sourcePassageId = passageId,
+                transcribedText = textAr,
+                verificationMethod = "Manual visual verification against scan",
+                reviewer = "Scholarly Verifier",
+                approvalStatus = TranscriptionApprovalStatus.APPROVED.name,
+                reviewedTextSha256 = TranscriptionHashUtil.computeSha256Hex(textAr)
+            )
+        )
+        return Triple(sourceId, passageId, reviewId)
+    }
+
+    private suspend fun seedVerifiedIdentity(rawiId: Long, entry: String = "Verified entry"): Long =
+        fakeDao.insertIdentityReview(
+            RijalIdentityReview(
+                rawiId = rawiId,
+                candidateSourceEntry = entry,
+                nameComparison = "Exact match with nasab, kunya, and chronology",
+                reviewOutcome = IdentityReviewOutcome.VERIFIED.name,
+                reviewer = "Scholarly Reviewer"
+            )
+        )
+
     // 1. Existing Hadith-KG records remain unchanged
     @Test
     fun test01_existingHadithKgDatabaseRemainsSeparateAndUntouched() {
@@ -62,13 +128,18 @@ class RijalSupplementDatabaseTest {
         assertNotEquals("sadaqahapps_hadith_library.db", RijalDatabase.DATABASE_NAME)
     }
 
-    // 2. Existing narrator IDs are preserved
+    // 2. Existing narrator IDs are preserved (with full Stage 5 verification prerequisites)
     @Test
     fun test02_existingNarratorIdsArePreserved() = runBlocking {
         val targetRawiId = 4698L // Malik ibn Anas in Hadith-KG
+        val (_, passageId, transId) = seedClearedVerifiedPassage(rawiId = targetRawiId)
+        val idReviewId = seedVerifiedIdentity(targetRawiId, "مالك بن أنس")
 
         val bio = RijalBiography(
             rawiId = targetRawiId,
+            sourcePassageId = passageId,
+            identityReviewId = idReviewId,
+            transcriptionReviewId = transId,
             biographyArabic = "مالك بن أنس بن مالك الأصبحي إمام دار الهجرة",
             verificationStatus = BiographyVerificationStatus.VERIFIED.name
         )
@@ -84,11 +155,13 @@ class RijalSupplementDatabaseTest {
     // 3. Supplementary records cannot create synthetic narrator identities
     @Test
     fun test03_cannotCreateSyntheticNarratorIdentities() = runBlocking {
-        // ID not present in Hadith-KG
         val nonExistentRawiId = 999999L
+        val (_, passageId, transId) = seedClearedVerifiedPassage(rawiId = nonExistentRawiId)
 
         val bio = RijalBiography(
             rawiId = nonExistentRawiId,
+            sourcePassageId = passageId,
+            transcriptionReviewId = transId,
             biographyArabic = "ترجمة وهمية",
             verificationStatus = BiographyVerificationStatus.VERIFIED.name
         )
@@ -99,7 +172,6 @@ class RijalSupplementDatabaseTest {
             result.exceptionOrNull()?.message?.contains("Synthetic narrators are prohibited") == true
         )
 
-        // Invalid zero or negative ID
         val zeroResult = repository.attachVerifiedBiography(bio.copy(rawiId = 0))
         assertTrue(zeroResult.isFailure)
     }
@@ -108,51 +180,40 @@ class RijalSupplementDatabaseTest {
     @Test
     fun test04_multipleSourceBiographiesCanReferenceOneNarrator() = runBlocking {
         val targetRawiId = 4698L
+        val idReviewId = seedVerifiedIdentity(targetRawiId, "مالك بن أنس")
 
-        // Source 1: Tahdhib al-Tahdhib by Ibn Hajar
-        val source1Id = fakeDao.insertSource(
-            RijalSource(
-                workTitleArabic = "تهذيب التهذيب",
-                workTitleTransliteration = "Tahdhib al-Tahdhib",
-                authorArabic = "ابن حجر العسقلاني"
-            )
-        )
-        val passage1Id = fakeDao.insertPassage(
-            RijalSourcePassage(
-                sourceId = source1Id,
-                rawiId = targetRawiId,
-                volume = "10",
-                printedPage = "5",
-                transcribedTextArabic = "مالك بن أنس بن مالك الأصبحي أبو عبد الله المدني إمام دار الهجرة..."
-            )
+        val (_, passage1Id, trans1Id) = seedClearedVerifiedPassage(
+            titleAr = "تهذيب التهذيب",
+            titleLat = "Tahdhib al-Tahdhib",
+            authorAr = "ابن حجر العسقلاني",
+            rawiId = targetRawiId,
+            textAr = "مالك بن أنس بن مالك الأصبحي أبو عبد الله المدني إمام دار الهجرة...",
+            volume = "10",
+            printedPage = "5"
         )
         val bio1 = RijalBiography(
             rawiId = targetRawiId,
             sourcePassageId = passage1Id,
+            identityReviewId = idReviewId,
+            transcriptionReviewId = trans1Id,
             biographyArabic = "ترجمة ابن حجر في تهذيب التهذيب",
             verificationStatus = BiographyVerificationStatus.VERIFIED.name
         )
 
-        // Source 2: Mizan al-I'tidal by al-Dhahabi
-        val source2Id = fakeDao.insertSource(
-            RijalSource(
-                workTitleArabic = "ميزان الاعتدال",
-                workTitleTransliteration = "Mizan al-I'tidal",
-                authorArabic = "الذهبي"
-            )
-        )
-        val passage2Id = fakeDao.insertPassage(
-            RijalSourcePassage(
-                sourceId = source2Id,
-                rawiId = targetRawiId,
-                volume = "3",
-                printedPage = "420",
-                transcribedTextArabic = "مالك بن أنس الإمام الحافظ فقيه الأمة..."
-            )
+        val (_, passage2Id, trans2Id) = seedClearedVerifiedPassage(
+            titleAr = "ميزان الاعتدال",
+            titleLat = "Mizan al-I'tidal",
+            authorAr = "الذهبي",
+            rawiId = targetRawiId,
+            textAr = "مالك بن أنس الإمام الحافظ فقيه الأمة...",
+            volume = "3",
+            printedPage = "420"
         )
         val bio2 = RijalBiography(
             rawiId = targetRawiId,
             sourcePassageId = passage2Id,
+            identityReviewId = idReviewId,
+            transcriptionReviewId = trans2Id,
             biographyArabic = "ترجمة الذهبي في ميزان الاعتدال",
             verificationStatus = BiographyVerificationStatus.VERIFIED.name
         )
@@ -209,8 +270,8 @@ class RijalSupplementDatabaseTest {
     @Test
     fun test06_unverifiedIdentitiesCannotBecomeAuthoritativeBiographyLinks() = runBlocking {
         val targetRawiId = 4698L
+        val (_, passageId, transId) = seedClearedVerifiedPassage(rawiId = targetRawiId)
 
-        // Identity review is PROBABLE (not VERIFIED)
         val probableReview = RijalIdentityReview(
             rawiId = targetRawiId,
             candidateSourceEntry = "مالك بن أنس بن أبي عامر",
@@ -221,6 +282,8 @@ class RijalSupplementDatabaseTest {
 
         val bio = RijalBiography(
             rawiId = targetRawiId,
+            sourcePassageId = passageId,
+            transcriptionReviewId = transId,
             biographyArabic = "ترجمة غير مؤكدة الهوية",
             verificationStatus = BiographyVerificationStatus.VERIFIED.name
         )
@@ -229,12 +292,10 @@ class RijalSupplementDatabaseTest {
         assertTrue("PROBABLE review must NOT allow attaching authoritative biography", result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("Only VERIFIED identity matches") == true)
 
-        // Ambiguous review
         val ambiguousReview = probableReview.copy(reviewOutcome = IdentityReviewOutcome.AMBIGUOUS.name)
         val ambResult = repository.attachVerifiedBiography(bio, ambiguousReview)
         assertTrue("AMBIGUOUS review must NOT allow attaching authoritative biography", ambResult.isFailure)
 
-        // Verified review succeeds
         val verifiedReview = probableReview.copy(reviewOutcome = IdentityReviewOutcome.VERIFIED.name)
         val verifiedResult = repository.attachVerifiedBiography(bio, verifiedReview)
         assertTrue("VERIFIED review must succeed", verifiedResult.isSuccess)
@@ -266,58 +327,53 @@ class RijalSupplementDatabaseTest {
         assertEquals(IdentityReviewOutcome.AMBIGUOUS.name, review2.reviewOutcome)
     }
 
-    // 8. Teacher/student relationships require explicit source references
+    // 8. Teacher/student relationships require explicit source references (and Stage 5 full checks)
     @Test
     fun test08_teacherStudentRelationshipsRequireExplicitSourceReferences() = runBlocking {
-        // Without valid source passage
+        val id1 = seedVerifiedIdentity(4698L, "مالك")
+        val id2 = seedVerifiedIdentity(14L, "نافع")
+
         val relWithoutSource = RijalRelationship(
             firstRawiId = 4698L,
             secondRawiId = 14L,
             relationshipType = RelationshipType.TEACHER.name,
             exactArabicWording = RelationshipQualifications.SAMIA_MINHU,
-            sourcePassageId = 0L // Missing
+            sourcePassageId = 0L,
+            firstIdentityReviewId = id1,
+            secondIdentityReviewId = id2,
+            verificationStatus = RecordVerificationStatus.VERIFIED.name
         )
 
         val resFail = repository.recordRelationship(relWithoutSource)
         assertTrue("Relationship without source passage must fail", resFail.isFailure)
 
-        // With valid source passage
-        val sourceId = fakeDao.insertSource(
-            RijalSource(
-                workTitleArabic = "تهذيب الكمال",
-                workTitleTransliteration = "Tahdhib al-Kamal",
-                authorArabic = "المزي"
-            )
-        )
-        val passageId = fakeDao.insertPassage(
-            RijalSourcePassage(
-                sourceId = sourceId,
-                rawiId = 4698L,
-                transcribedTextArabic = "روى عن نافع مولى ابن عمر وسأله وتفقه به..."
-            )
+        val (_, passageId, transId) = seedClearedVerifiedPassage(
+            titleAr = "تهذيب الكمال",
+            titleLat = "Tahdhib al-Kamal",
+            authorAr = "المزي",
+            rawiId = 4698L,
+            textAr = "روى عن نافع مولى ابن عمر وسأله وتفقه به..."
         )
 
-        val validRel = relWithoutSource.copy(sourcePassageId = passageId)
+        val validRel = relWithoutSource.copy(
+            sourcePassageId = passageId,
+            transcriptionReviewId = transId
+        )
         val resSuccess = repository.recordRelationship(validRel)
-        assertTrue("Relationship with valid source passage must succeed", resSuccess.isSuccess)
+        assertTrue("Relationship with valid source passage and verified prerequisites must succeed", resSuccess.isSuccess)
     }
 
-    // 9. Relationship qualifications are preserved exactly
+    // 9. Relationship qualifications are preserved exactly (DISPUTED never shown as verified)
     @Test
     fun test09_relationshipQualificationsArePreservedExactly() = runBlocking {
-        val sourceId = fakeDao.insertSource(
-            RijalSource(
-                workTitleArabic = "تهذيب التهذيب",
-                workTitleTransliteration = "Tahdhib al-Tahdhib",
-                authorArabic = "ابن حجر العسقلاني"
-            )
-        )
-        val passageId = fakeDao.insertPassage(
-            RijalSourcePassage(
-                sourceId = sourceId,
-                rawiId = 22L,
-                transcribedTextArabic = "قال البخاري: لم يسمع منه..."
-            )
+        val id22 = seedVerifiedIdentity(22L, "أبو أسماء")
+        val id100 = seedVerifiedIdentity(100L, "شيخ")
+        val (_, passageId, transId) = seedClearedVerifiedPassage(
+            titleAr = "تهذيب التهذيب",
+            titleLat = "Tahdhib al-Tahdhib",
+            authorAr = "ابن حجر العسقلاني",
+            rawiId = 22L,
+            textAr = "قال البخاري: لم يسمع منه..."
         )
 
         val relDisputed = RijalRelationship(
@@ -326,7 +382,10 @@ class RijalSupplementDatabaseTest {
             relationshipType = RelationshipType.TEACHER.name,
             exactArabicWording = RelationshipQualifications.LAM_YASMA_MINHU,
             sourcePassageId = passageId,
-            verificationStatus = "DISPUTED",
+            firstIdentityReviewId = id22,
+            secondIdentityReviewId = id100,
+            transcriptionReviewId = transId,
+            verificationStatus = RecordVerificationStatus.DISPUTED.name,
             qualificationNotes = "Direct hearing explicitly denied by al-Bukhari"
         )
 
@@ -338,62 +397,62 @@ class RijalSupplementDatabaseTest {
         assertEquals(RelationshipQualifications.LAM_YASMA_MINHU, stored[0].exactArabicWording)
         assertEquals("لم يسمع منه", stored[0].exactArabicWording)
         assertEquals("Direct hearing explicitly denied by al-Bukhari", stored[0].qualificationNotes)
+
+        // DISPUTED relationship must NOT appear in verified teacher queries
+        assertTrue(repository.getVerifiedTeachersForRawi(22L).isEmpty())
     }
 
     // 10. Multiple critics can have separate evaluations for the same narrator
     @Test
     fun test10_multipleCriticsCanHaveSeparateEvaluationsForTheSameNarrator() = runBlocking {
         val targetRawiId = 14L // Nafi'
-
-        val sourceId = fakeDao.insertSource(
-            RijalSource(
-                workTitleArabic = "الجرح والتعديل",
-                workTitleTransliteration = "al-Jarh wa-al-Ta'dil",
-                authorArabic = "ابن أبي حاتم"
-            )
-        )
-        val passageId = fakeDao.insertPassage(
-            RijalSourcePassage(
-                sourceId = sourceId,
-                rawiId = targetRawiId,
-                transcribedTextArabic = "نافع مولى ابن عمر ثقة إمام..."
-            )
+        val idReviewId = seedVerifiedIdentity(targetRawiId, "نافع مولى ابن عمر")
+        val (_, passageId, transId) = seedClearedVerifiedPassage(
+            titleAr = "الجرح والتعديل",
+            titleLat = "al-Jarh wa-al-Ta'dil",
+            authorAr = "ابن أبي حاتم",
+            rawiId = targetRawiId,
+            textAr = "نافع مولى ابن عمر ثقة إمام..."
         )
 
-        // Critic 1: Yahya ibn Ma'in
         val critic1Id = fakeDao.insertCritic(
             RijalCritic(
                 nameArabic = "يحيى بن معين",
-                deathYear = 233
+                deathYear = 233,
+                identityVerificationStatus = RecordVerificationStatus.VERIFIED.name
             )
         )
         val eval1 = RijalEvaluation(
             rawiId = targetRawiId,
             criticId = critic1Id,
             sourcePassageId = passageId,
+            identityReviewId = idReviewId,
+            transcriptionReviewId = transId,
             evaluationArabic = "ثقة مأمون ثبت",
-            verificationStatus = "VERIFIED"
+            verificationStatus = RecordVerificationStatus.VERIFIED.name
         )
 
-        // Critic 2: Ahmad ibn Hanbal
         val critic2Id = fakeDao.insertCritic(
             RijalCritic(
                 nameArabic = "أحمد بن حنبل",
-                deathYear = 241
+                deathYear = 241,
+                identityVerificationStatus = RecordVerificationStatus.VERIFIED.name
             )
         )
         val eval2 = RijalEvaluation(
             rawiId = targetRawiId,
             criticId = critic2Id,
             sourcePassageId = passageId,
+            identityReviewId = idReviewId,
+            transcriptionReviewId = transId,
             evaluationArabic = "إمام من أئمة المسلمين",
-            verificationStatus = "VERIFIED"
+            verificationStatus = RecordVerificationStatus.VERIFIED.name
         )
 
-        repository.recordEvaluation(eval1)
-        repository.recordEvaluation(eval2)
+        assertTrue(repository.recordEvaluation(eval1).isSuccess)
+        assertTrue(repository.recordEvaluation(eval2).isSuccess)
 
-        val evaluations = fakeDao.getEvaluationsForRawi(targetRawiId)
+        val evaluations = repository.getVerifiedEvaluationsForRawi(targetRawiId)
         assertEquals(2, evaluations.size)
         assertNotEquals(evaluations[0].criticId, evaluations[1].criticId)
         assertEquals("ثقة مأمون ثبت", evaluations[0].evaluationArabic)
@@ -406,7 +465,6 @@ class RijalSupplementDatabaseTest {
         val initialSources = RijalDatabase.INITIAL_SOURCES
         assertEquals(8, initialSources.size)
 
-        // Verify the 8 classical works are present
         val titles = initialSources.map { it.titleArabic }
         assertTrue(titles.contains("تهذيب التهذيب"))
         assertTrue(titles.contains("تقريب التهذيب"))
@@ -417,7 +475,6 @@ class RijalSupplementDatabaseTest {
         assertTrue(titles.contains("الكامل في ضعفاء الرجال"))
         assertTrue(titles.contains("تهذيب الكمال في أسماء الرجال"))
 
-        // When seeded, publisher/edition/year must be null (not fabricated)
         val testSource = RijalSource(
             workTitleArabic = initialSources[0].titleArabic,
             workTitleTransliteration = initialSources[0].transliteration,
@@ -445,7 +502,6 @@ class RijalSupplementDatabaseTest {
             )
         )
 
-        // 1. Initial status: NOT_CLEARED
         fakeDao.insertRights(
             RijalRights(
                 sourceId = sourceId,
@@ -456,19 +512,18 @@ class RijalSupplementDatabaseTest {
         )
         assertFalse(repository.isDistributable(sourceId))
 
-        // 2. Status: PENDING
+        fakeDao.updateRightsStatus(sourceId, RightsStatus.PROHIBITED.name)
+        assertFalse(repository.isDistributable(sourceId))
+
         fakeDao.updateRightsStatus(sourceId, RightsStatus.PENDING.name)
         assertFalse(repository.isDistributable(sourceId))
 
-        // 3. Status: UNKNOWN
         fakeDao.updateRightsStatus(sourceId, RightsStatus.UNKNOWN.name)
         assertFalse(repository.isDistributable(sourceId))
 
-        // 4. Status: RESTRICTED
         fakeDao.updateRightsStatus(sourceId, RightsStatus.RESTRICTED.name)
         assertFalse(repository.isDistributable(sourceId))
 
-        // 5. Only CLEARED is distributable
         fakeDao.updateRightsStatus(sourceId, RightsStatus.CLEARED.name)
         assertTrue(repository.isDistributable(sourceId))
     }
@@ -476,16 +531,13 @@ class RijalSupplementDatabaseTest {
     // 13. Existing Advanced Studies functionality continues to work
     @Test
     fun test13_existingAdvancedStudiesFunctionalityContinuesToWork() {
-        // Test identity guards
         assertTrue(NarratorIdentityGuards.isValidSourceIdentifier("4698"))
         assertFalse(NarratorIdentityGuards.isValidSourceIdentifier("0"))
         assertEquals("193", NarratorIdentityGuards.sanitizeRecordedYear("193"))
 
-        // Test ordinals
         assertEquals("1st Narrator", ArabicOrdinals.englishLabel(1))
         assertEquals("الراوي الأول", ArabicOrdinals.arabicLabel(1))
 
-        // Test sanad palette consistency
         val map = mutableMapOf<String, Int>()
         val p1 = SanadPalette.paletteForIdentity("rawi:4698", 0, map)
         val p2 = SanadPalette.paletteForIdentity("rawi:4698", 2, map)
@@ -499,13 +551,21 @@ class RijalSupplementDatabaseTest {
         assertEquals(1, migration.startVersion)
         assertEquals(2, migration.endVersion)
 
-        // RijalDatabase is at version 1 and completely independent
+        val rijalMigration = RijalDatabase.MIGRATION_1_2
+        assertEquals(1, rijalMigration.startVersion)
+        assertEquals(2, rijalMigration.endVersion)
+
+        val rijalMigration23 = RijalDatabase.MIGRATION_2_3
+        assertEquals(2, rijalMigration23.startVersion)
+        assertEquals(3, rijalMigration23.endVersion)
+
         assertNotNull(RijalDatabase.DATABASE_NAME)
     }
 }
 
 /**
  * Lightweight, deterministic fake implementation of RijalDao for unit testing.
+ * Mirrors the real Room SQLite constraints on authoritative `getVerified*` queries.
  */
 class FakeRijalDao : RijalDao {
     private var sourceIdCounter = 1L
@@ -528,15 +588,19 @@ class FakeRijalDao : RijalDao {
     private val identityReviews = mutableListOf<RijalIdentityReview>()
     private val transcriptionReviews = mutableListOf<RijalTranscriptionReview>()
 
+    private fun isSourceCleared(sourceId: Long): Boolean {
+        val list = rightsList.filter { it.sourceId == sourceId }
+        return list.isNotEmpty() && list.all { it.apkRedistributionPermission == RightsStatus.CLEARED.name }
+    }
+
     override suspend fun insertSource(source: RijalSource): Long {
         val s = source.copy(id = sourceIdCounter++)
         sources.add(s)
         return s.id
     }
 
-    override suspend fun insertSources(sources: List<RijalSource>): List<Long> {
-        return sources.map { insertSource(it) }
-    }
+    override suspend fun insertSources(sources: List<RijalSource>): List<Long> =
+        sources.map { insertSource(it) }
 
     override suspend fun getSourceById(id: Long): RijalSource? = sources.find { it.id == id }
 
@@ -554,7 +618,10 @@ class FakeRijalDao : RijalDao {
     }
 
     override suspend fun getRightsBySourceId(sourceId: Long): RijalRights? =
-        rightsList.find { it.sourceId == sourceId }
+        rightsList.filter { it.sourceId == sourceId }.maxByOrNull { it.id }
+
+    override suspend fun getAllRightsForSource(sourceId: Long): List<RijalRights> =
+        rightsList.filter { it.sourceId == sourceId }
 
     override fun getAllRights(): Flow<List<RijalRights>> = flowOf(rightsList.toList())
 
@@ -589,7 +656,19 @@ class FakeRijalDao : RijalDao {
         biographies.filter { it.rawiId == rawiId }
 
     override suspend fun getVerifiedBiographiesForRawi(rawiId: Long): List<RijalBiography> =
-        biographies.filter { it.rawiId == rawiId && it.verificationStatus == "VERIFIED" }
+        biographies.filter { b ->
+            val p = b.sourcePassageId?.let { pid -> passages.find { it.id == pid } }
+            val ir = b.identityReviewId?.let { iid -> identityReviews.find { it.id == iid } }
+            val tr = b.transcriptionReviewId?.let { tid -> transcriptionReviews.find { it.id == tid } }
+            b.rawiId == rawiId &&
+                b.verificationStatus == "VERIFIED" &&
+                p != null &&
+                p.humanVerificationStatus == "VERIFIED" &&
+                isSourceCleared(p.sourceId) &&
+                ir != null && ir.rawiId == b.rawiId && ir.reviewOutcome == "VERIFIED" &&
+                tr != null && tr.sourcePassageId == p.id && tr.approvalStatus == "APPROVED" &&
+                TranscriptionHashUtil.isValidSha256Hex(tr.reviewedTextSha256)
+        }
 
     override fun observeBiographiesForRawi(rawiId: Long): Flow<List<RijalBiography>> =
         flowOf(biographies.filter { it.rawiId == rawiId })
@@ -614,7 +693,20 @@ class FakeRijalDao : RijalDao {
         evaluations.filter { it.rawiId == rawiId }
 
     override suspend fun getVerifiedEvaluationsForRawi(rawiId: Long): List<RijalEvaluation> =
-        evaluations.filter { it.rawiId == rawiId && it.verificationStatus == "VERIFIED" }
+        evaluations.filter { e ->
+            val c = e.criticId?.let { cid -> critics.find { it.id == cid } }
+            val p = passages.find { it.id == e.sourcePassageId }
+            val ir = e.identityReviewId?.let { iid -> identityReviews.find { it.id == iid } }
+            val tr = e.transcriptionReviewId?.let { tid -> transcriptionReviews.find { it.id == tid } }
+            e.rawiId == rawiId &&
+                c != null && c.identityVerificationStatus == "VERIFIED" &&
+                e.verificationStatus == "VERIFIED" &&
+                p != null && p.humanVerificationStatus == "VERIFIED" &&
+                isSourceCleared(p.sourceId) &&
+                ir != null && ir.rawiId == e.rawiId && ir.reviewOutcome == "VERIFIED" &&
+                tr != null && tr.sourcePassageId == p.id && tr.approvalStatus == "APPROVED" &&
+                TranscriptionHashUtil.isValidSha256Hex(tr.reviewedTextSha256)
+        }
 
     override fun observeEvaluationsForRawi(rawiId: Long): Flow<List<RijalEvaluation>> =
         flowOf(evaluations.filter { it.rawiId == rawiId })
@@ -628,11 +720,27 @@ class FakeRijalDao : RijalDao {
     override suspend fun getRelationshipsForRawi(rawiId: Long): List<RijalRelationship> =
         relationships.filter { it.firstRawiId == rawiId || it.secondRawiId == rawiId }
 
+    private fun isRelVerified(rel: RijalRelationship): Boolean {
+        val p = passages.find { it.id == rel.sourcePassageId } ?: return false
+        val ir1 = rel.firstIdentityReviewId?.let { iid -> identityReviews.find { it.id == iid } } ?: return false
+        val ir2 = rel.secondIdentityReviewId?.let { iid -> identityReviews.find { it.id == iid } } ?: return false
+        val tr = rel.transcriptionReviewId?.let { tid -> transcriptionReviews.find { it.id == tid } } ?: return false
+        return rel.relationshipType == "TEACHER" &&
+            rel.verificationStatus == "VERIFIED" &&
+            rel.exactArabicWording.isNotBlank() &&
+            p.humanVerificationStatus == "VERIFIED" &&
+            isSourceCleared(p.sourceId) &&
+            ir1.rawiId == rel.firstRawiId && ir1.reviewOutcome == "VERIFIED" &&
+            ir2.rawiId == rel.secondRawiId && ir2.reviewOutcome == "VERIFIED" &&
+            tr.sourcePassageId == p.id && tr.approvalStatus == "APPROVED" &&
+            TranscriptionHashUtil.isValidSha256Hex(tr.reviewedTextSha256)
+    }
+
     override suspend fun getVerifiedTeachersForRawi(rawiId: Long): List<RijalRelationship> =
-        relationships.filter { it.firstRawiId == rawiId && it.relationshipType == "TEACHER" && it.verificationStatus == "VERIFIED" }
+        relationships.filter { it.firstRawiId == rawiId && isRelVerified(it) }
 
     override suspend fun getVerifiedStudentsForRawi(rawiId: Long): List<RijalRelationship> =
-        relationships.filter { it.secondRawiId == rawiId && it.relationshipType == "TEACHER" && it.verificationStatus == "VERIFIED" }
+        relationships.filter { it.secondRawiId == rawiId && isRelVerified(it) }
 
     override fun observeRelationshipsForRawi(rawiId: Long): Flow<List<RijalRelationship>> =
         flowOf(relationships.filter { it.firstRawiId == rawiId || it.secondRawiId == rawiId })
@@ -643,12 +751,16 @@ class FakeRijalDao : RijalDao {
         return ir.id
     }
 
+    override suspend fun getIdentityReviewById(id: Long): RijalIdentityReview? =
+        identityReviews.find { it.id == id }
+
     override suspend fun getIdentityReviewsForRawi(rawiId: Long): List<RijalIdentityReview> =
         identityReviews.filter { it.rawiId == rawiId }
+            .sortedWith(compareByDescending<RijalIdentityReview> { it.reviewDateEpochMs }.thenByDescending { it.id })
 
     override suspend fun getLatestVerifiedReview(rawiId: Long): RijalIdentityReview? =
         identityReviews.filter { it.rawiId == rawiId && it.reviewOutcome == "VERIFIED" }
-            .maxByOrNull { it.reviewDateEpochMs }
+            .maxWithOrNull(compareBy<RijalIdentityReview> { it.reviewDateEpochMs }.thenBy { it.id })
 
     override suspend fun insertTranscriptionReview(review: RijalTranscriptionReview): Long {
         val tr = review.copy(id = transIdCounter++)
@@ -656,6 +768,17 @@ class FakeRijalDao : RijalDao {
         return tr.id
     }
 
+    override suspend fun getTranscriptionReviewById(id: Long): RijalTranscriptionReview? =
+        transcriptionReviews.find { it.id == id }
+
     override suspend fun getReviewsForPassage(sourcePassageId: Long): List<RijalTranscriptionReview> =
         transcriptionReviews.filter { it.sourcePassageId == sourcePassageId }
+            .sortedWith(compareByDescending<RijalTranscriptionReview> { it.reviewDateEpochMs }.thenByDescending { it.id })
+
+    override suspend fun getAllPassages(): List<RijalSourcePassage> = passages.toList()
+    override suspend fun getAllBiographies(): List<RijalBiography> = biographies.toList()
+    override suspend fun getAllEvaluations(): List<RijalEvaluation> = evaluations.toList()
+    override suspend fun getAllRelationships(): List<RijalRelationship> = relationships.toList()
+    override suspend fun getAllIdentityReviews(): List<RijalIdentityReview> =
+        identityReviews.sortedWith(compareByDescending<RijalIdentityReview> { it.reviewDateEpochMs }.thenByDescending { it.id })
 }

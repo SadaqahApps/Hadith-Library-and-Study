@@ -19,8 +19,10 @@ import com.sadaqahapps.hadithlibrary.data.local.model.NoteWithHadithSummary
 import com.sadaqahapps.hadithlibrary.data.local.model.SearchFilter
 import com.sadaqahapps.hadithlibrary.data.local.model.SearchMatchType
 import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
+import com.sadaqahapps.hadithlibrary.data.search.MultilingualHadithQueryEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -113,6 +115,50 @@ class HadithRepository(
             approxMatches.forEach { item ->
                 if (seenIds.add(item.id)) {
                     results.add(HadithSearchResult(item, SearchMatchType.APPROXIMATE))
+                }
+            }
+        }
+
+        // Multilingual concept / narrator / citation expansion (English, French, transliteration, Arabic)
+        val plan = MultilingualHadithQueryEngine.analyzeQuery(raw)
+        val extraTerms = (plan.arabicKeywords + plan.latinVariants + listOfNotNull(plan.parsedCitation?.hadithNumber))
+            .map { it.trim() }
+            .filter { it.length >= 2 && it != raw }
+            .distinct()
+            .take(8)
+        for (term in extraTerms) {
+            if (results.size >= limit) break
+            val termNorm = ArabicTextNormalizer.normalizeForSearch(term)
+            hadithDao.searchExactMatches(
+                rawQuery = term,
+                normalizedArabicQuery = termNorm,
+                collectionId = filter.collectionId,
+                bookId = filter.bookId,
+                narrator = filter.narratorQuery.trim(),
+                topic = filter.topicQuery.trim(),
+                limit = limit - results.size,
+                offset = 0
+            ).forEach { item ->
+                if (seenIds.add(item.id)) {
+                    results.add(HadithSearchResult(item, SearchMatchType.APPROXIMATE))
+                }
+            }
+            val termFts = ArabicTextNormalizer.buildSafeFtsMatchQuery(term)
+            if (termFts.isNotBlank() && results.size < limit) {
+                runCatching {
+                    hadithDao.searchFtsMatches(
+                        ftsMatchQuery = termFts,
+                        collectionId = filter.collectionId,
+                        bookId = filter.bookId,
+                        narrator = filter.narratorQuery.trim(),
+                        topic = filter.topicQuery.trim(),
+                        limit = limit - results.size,
+                        offset = 0
+                    )
+                }.getOrDefault(emptyList()).forEach { item ->
+                    if (seenIds.add(item.id)) {
+                        results.add(HadithSearchResult(item, SearchMatchType.APPROXIMATE))
+                    }
                 }
             }
         }
@@ -256,8 +302,21 @@ class HadithRepository(
     fun observePreferences(): Flow<UserPreferencesEntity> =
         studyDao.observePreferences().map { it ?: UserPreferencesEntity() }
 
+    fun observeStoredPreferences(): Flow<UserPreferencesEntity?> =
+        studyDao.observePreferences()
+
     suspend fun savePreferences(prefs: UserPreferencesEntity) =
         studyDao.savePreferences(prefs)
+
+    suspend fun acknowledgeScholarlyDisclaimer() {
+        val current = studyDao.observePreferences().first() ?: UserPreferencesEntity()
+        studyDao.savePreferences(
+            current.copy(
+                hasAcknowledgedScholarlyDisclaimer = true,
+                scholarlyDisclaimerAcknowledgedAtEpochMs = System.currentTimeMillis()
+            )
+        )
+    }
 
     fun observeLibraryProgressStats(): Flow<LibraryProgressStats> {
         val baseCounts = combine(

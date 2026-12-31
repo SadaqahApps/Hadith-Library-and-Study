@@ -44,5 +44,7 @@ data class UserPreferencesEntity(
     val arabicFontChoice: String = "CLASSIC_NASKH",
     val themePreference: String = "LIGHT",
     val showArabicDiacritics: Boolean = true,
-    val readingLayout: String = "STACKED"
+    val readingLayout: String = "STACKED",
+    val hasAcknowledgedScholarlyDisclaimer: Boolean = false,
+    val scholarlyDisclaimerAcknowledgedAtEpochMs: Long? = null
 )

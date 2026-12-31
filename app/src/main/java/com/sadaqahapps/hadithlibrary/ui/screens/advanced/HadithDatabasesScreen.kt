@@ -81,6 +81,7 @@ fun HadithDatabasesScreen(
     databases: List<AdvancedDatabaseEntity>,
     repository: AdvancedStudiesRepository,
     importer: HadithKgImporter,
+    researchDbManager: com.sadaqahapps.hadithlibrary.data.kg.HadithAppDbDownloadManager? = null,
     onBackClick: () -> Unit,
     onOpenSanadExplorer: () -> Unit,
     onBrowseOnlineClick: () -> Unit
@@ -292,6 +293,13 @@ fun HadithDatabasesScreen(
                     }
 
                     KgImportProgress.Idle -> Unit
+                }
+
+                // Optional Extended Hadith-KG Research Database (hadith-app.db)
+                if (researchDbManager != null) {
+                    item {
+                        HadithAppDbResearchSectionCard(downloadManager = researchDbManager)
+                    }
                 }
 
                 // Registered databases list (primary choices: Fetch Online vs Download Offline)

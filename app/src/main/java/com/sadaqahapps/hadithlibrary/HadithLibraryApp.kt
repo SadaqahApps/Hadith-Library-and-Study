@@ -45,4 +45,7 @@ class HadithLibraryApp : Application() {
         )
     }
     val hadithKgImporter: HadithKgImporter by lazy { HadithKgImporter(this, database) }
+    val hadithAppDbDownloadManager: com.sadaqahapps.hadithlibrary.data.kg.HadithAppDbDownloadManager by lazy {
+        com.sadaqahapps.hadithlibrary.data.kg.HadithAppDbDownloadManager(this)
+    }
 }

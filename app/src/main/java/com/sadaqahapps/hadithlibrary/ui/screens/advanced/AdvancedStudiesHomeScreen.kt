@@ -57,10 +57,13 @@ import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.SadaqahColors
 
+import com.sadaqahapps.hadithlibrary.data.kg.HadithAppDbDownloadManager
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedStudiesHomeScreen(
     databases: List<AdvancedDatabaseEntity>,
+    researchDbManager: HadithAppDbDownloadManager? = null,
     onBackClick: () -> Unit,
     onSearchHadithsClick: () -> Unit,
     onSearchNarratorsClick: () -> Unit,
@@ -275,6 +278,12 @@ fun AdvancedStudiesHomeScreen(
                 GlossaryExpandableCard()
 
                 RosetteDivider(modifier = Modifier.padding(horizontal = 24.dp))
+
+                // Hadith-KG Research Database (hadith-app.db) Download Option
+                if (researchDbManager != null) {
+                    HadithAppDbResearchSectionCard(downloadManager = researchDbManager)
+                    RosetteDivider(modifier = Modifier.padding(horizontal = 24.dp))
+                }
 
                 // Discreet Offline & Library Access Row (not dominating the hub)
                 Surface(

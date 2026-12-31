@@ -20,6 +20,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.sadaqahapps.hadithlibrary.data.importexport.HadithDatasetImporter
+import com.sadaqahapps.hadithlibrary.data.kg.HadithAppDbDownloadManager
 import com.sadaqahapps.hadithlibrary.data.kg.HadithKgImporter
 import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.LibraryProgressStats
@@ -116,6 +117,7 @@ fun HadithLibraryNavHost(
     importer: HadithDatasetImporter,
     advancedRepository: AdvancedStudiesRepository,
     hadithKgImporter: HadithKgImporter,
+    researchDbManager: HadithAppDbDownloadManager? = null,
     preferences: UserPreferencesEntity
 ) {
     val navController = rememberNavController()
@@ -246,6 +248,7 @@ fun HadithLibraryNavHost(
                     val hasOffline = kgDatabases.any { it.isInstalled }
                     AdvancedStudiesHomeScreen(
                         databases = kgDatabases,
+                        researchDbManager = researchDbManager,
                         onBackClick = { navController.popBackStack() },
                         onSearchHadithsClick = {
                             navController.navigate(AppRoutes.searchHadiths(startOnline = !hasOffline))
@@ -265,6 +268,7 @@ fun HadithLibraryNavHost(
                         databases = kgDatabases,
                         repository = advancedRepository,
                         importer = hadithKgImporter,
+                        researchDbManager = researchDbManager,
                         onBackClick = { navController.popBackStack() },
                         onOpenSanadExplorer = { navController.navigate(AppRoutes.searchHadiths(startOnline = false)) },
                         onBrowseOnlineClick = { navController.navigate(AppRoutes.searchHadiths(startOnline = true)) }

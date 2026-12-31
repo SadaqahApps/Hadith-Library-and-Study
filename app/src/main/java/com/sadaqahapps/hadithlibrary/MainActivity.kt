@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
                     importer = app.datasetImporter,
                     advancedRepository = app.advancedStudiesRepository,
                     hadithKgImporter = app.hadithKgImporter,
+                    researchDbManager = app.hadithAppDbDownloadManager,
                     preferences = preferences
                 )
 

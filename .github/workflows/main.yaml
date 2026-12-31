@@ -1,10 +1,6 @@
-
 name: Hadith Library - Signed Release APK
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

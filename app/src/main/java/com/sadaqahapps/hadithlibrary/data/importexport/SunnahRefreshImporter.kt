@@ -87,7 +87,10 @@ class SunnahRefreshImporter(
         }
     }
 
-    suspend fun importBundle(payload: SunnahBundlePayload): SunnahRefreshReport =
+    suspend fun importBundle(
+        payload: SunnahBundlePayload,
+        trackMissingIds: Boolean = true
+    ): SunnahRefreshReport =
         withContext(Dispatchers.IO) {
             val hadithDao = database.hadithDao()
             val gradeDao = database.hadithGradeDao()
@@ -220,8 +223,22 @@ class SunnahRefreshImporter(
 
                         // Map exact sourceChapterId -> local Room chapters.id (never fuzzy matched),
                         // plus an unambiguous exact canonical-decimal fallback (e.g. "56" <-> "56.00").
+                        // Pre-load existing chapters for this book so books split across chunk files
+                        // keep resolving chapters imported in earlier parts.
                         val chapterIdBySourceId = HashMap<String, Long>()
                         val chapterIdByCanonicalDecimal = HashMap<String, Long>()
+                        val existingBookChapters = hadithDao.getChaptersForBookSnapshot(collectionId, bookId)
+                        for (existingCh in existingBookChapters) {
+                            val existingSrcId = existingCh.sourceChapterId?.trim()?.takeIf { it.isNotEmpty() }
+                                ?: continue
+                            chapterIdBySourceId[existingSrcId] = existingCh.id
+                            val canonExisting = canonicalDecimal(existingSrcId)
+                            if (canonExisting != null) {
+                                val prev = chapterIdByCanonicalDecimal[canonExisting]
+                                chapterIdByCanonicalDecimal[canonExisting] =
+                                    if (prev == null || prev == existingCh.id) existingCh.id else AMBIGUOUS_CHAPTER_ID
+                            }
+                        }
                         for (chPayload in bookPayload.chapters) {
                             val srcChapterId = chPayload.sourceChapterId.trim()
                             if (srcChapterId.isEmpty()) {
@@ -334,7 +351,7 @@ class SunnahRefreshImporter(
                                             )
                                             null
                                         }
-                                        bookPayload.chapters.isEmpty() -> {
+                                        chapterIdBySourceId.isEmpty() && bookPayload.chapters.isEmpty() -> {
                                             warnings.add(
                                                 "$slug book '$bookNumber' hadith '${hadithNumber.ifEmpty { "urn:${hPayload.englishUrn ?: hPayload.arabicUrn}" }}': " +
                                                     "chapterless book has zero chapter records; stored directly under book with raw sourceChapterId '$srcChId' preserved."
@@ -496,9 +513,11 @@ class SunnahRefreshImporter(
                     }
 
                     // Record previously imported hadiths absent from this refresh bundle; NEVER delete them.
-                    existingIdsBefore.forEach { oldId ->
-                        if (oldId !in seenIdsInBundle) {
-                            missingIds.add(oldId)
+                    if (trackMissingIds) {
+                        existingIdsBefore.forEach { oldId ->
+                            if (oldId !in seenIdsInBundle) {
+                                missingIds.add(oldId)
+                            }
                         }
                     }
                 }

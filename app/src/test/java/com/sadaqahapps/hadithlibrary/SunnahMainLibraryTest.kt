@@ -16,10 +16,16 @@ import com.sadaqahapps.hadithlibrary.data.importexport.HtmlDisplaySanitizer
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleBook
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleChapter
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleCollection
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleCounts
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleGrade
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleHadith
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundlePayload
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahChunkManifest
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahChunkPartEntry
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahChunkedImporter
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahRefreshImporter
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import com.sadaqahapps.hadithlibrary.data.local.HadithDatabase
 import com.sadaqahapps.hadithlibrary.data.local.entity.MemorisationProgressEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.SearchFilter
@@ -813,6 +819,230 @@ class SunnahMainLibraryTest {
                 assertEquals("56.00", secondEntity.sourceChapterId)
             }
         } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun chunkedImporter_verifiesManifest_splitsBooks_rejectsTampering_andResumesSafely() = runBlocking {
+        val db = openFreshDb("sunnah_chunked_${UUID.randomUUID()}.db")
+        val chunkDir = File(context.cacheDir, "sunnah_chunk_test_${UUID.randomUUID()}").apply { mkdirs() }
+        val jsonFmt = Json { encodeDefaults = true }
+        try {
+            val manifestId = "a".repeat(64)
+            fun sha256(file: File): String = SunnahBundleInstaller.sha256Hex(file)
+
+            // Part 1 contains Bukhari Book 1 chapters + hadith #1, plus collections 2..15.
+            val part1Collections = mutableListOf(
+                SunnahBundleCollection(
+                    slug = "bukhari",
+                    nameEnglish = "Sahih al-Bukhari",
+                    hasBooks = true,
+                    hasChapters = true,
+                    totalHadithCount = 2,
+                    books = listOf(
+                        SunnahBundleBook(
+                            bookNumber = "1",
+                            titleEnglish = "Revelation",
+                            sortOrder = 0,
+                            chapters = listOf(
+                                SunnahBundleChapter(
+                                    sourceChapterId = "1.00",
+                                    chapterNumberEnglish = "1",
+                                    titleEnglish = "How Revelation Began",
+                                    sortOrder = 0
+                                )
+                            ),
+                            hadiths = listOf(
+                                SunnahBundleHadith(
+                                    hadithNumber = "1",
+                                    sourceChapterId = "1.00",
+                                    englishUrn = 1L,
+                                    arabicUrn = 10001L,
+                                    rawArabicBody = "<p>إنما الأعمال بالنيات</p>",
+                                    rawEnglishBody = "<p>Actions are by intentions.</p>",
+                                    sortOrder = 0,
+                                    grades = listOf(SunnahBundleGrade("en", "Al-Albani", "Sahih"))
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+            for (idx in 2..15) {
+                part1Collections.add(
+                    SunnahBundleCollection(
+                        slug = "col_$idx",
+                        nameEnglish = "Collection $idx",
+                        hasBooks = true,
+                        hasChapters = false,
+                        totalHadithCount = 1,
+                        books = listOf(
+                            SunnahBundleBook(
+                                bookNumber = "1",
+                                titleEnglish = "Book $idx",
+                                chapters = emptyList(),
+                                hadiths = listOf(
+                                    SunnahBundleHadith(
+                                        hadithNumber = "1",
+                                        sourceChapterId = "1.00",
+                                        englishUrn = idx * 100L,
+                                        rawArabicBody = "<p>حديث $idx</p>",
+                                        rawEnglishBody = "<p>Hadith $idx</p>"
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            }
+
+            // Part 2 contains Bukhari Book 1 hadith #2 WITHOUT repeating chapters (split book!),
+            // plus collections 16..29.
+            val part2Collections = mutableListOf(
+                SunnahBundleCollection(
+                    slug = "bukhari",
+                    nameEnglish = "Sahih al-Bukhari",
+                    hasBooks = true,
+                    hasChapters = true,
+                    totalHadithCount = 2,
+                    books = listOf(
+                        SunnahBundleBook(
+                            bookNumber = "1",
+                            titleEnglish = "Revelation",
+                            sortOrder = 0,
+                            chapters = emptyList(), // Intentionally in Part 1 only
+                            hadiths = listOf(
+                                SunnahBundleHadith(
+                                    hadithNumber = "2",
+                                    sourceChapterId = "1.00",
+                                    englishUrn = 2L,
+                                    arabicUrn = 10002L,
+                                    rawArabicBody = "<p>حديث الوحي الثاني</p>",
+                                    rawEnglishBody = "<p>Second revelation hadith in Part 2.</p>",
+                                    sortOrder = 1
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+            for (idx in 16..29) {
+                part2Collections.add(
+                    SunnahBundleCollection(
+                        slug = "col_$idx",
+                        nameEnglish = "Collection $idx",
+                        hasBooks = true,
+                        hasChapters = false,
+                        totalHadithCount = 1,
+                        books = listOf(
+                            SunnahBundleBook(
+                                bookNumber = "1",
+                                titleEnglish = "Book $idx",
+                                chapters = emptyList(),
+                                hadiths = listOf(
+                                    SunnahBundleHadith(
+                                        hadithNumber = "1",
+                                        sourceChapterId = "0.00",
+                                        englishUrn = idx * 100L,
+                                        rawArabicBody = "<p>حديث $idx</p>",
+                                        rawEnglishBody = "<p>Hadith $idx</p>"
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            }
+
+            val part1Payload = SunnahBundlePayload(
+                format = "sunnah_bundle",
+                schemaVersion = 1,
+                sourceVersion = "2027.01.01",
+                snapshotId = "2027-01-01",
+                chunkManifestId = manifestId,
+                chunkPart = 1,
+                chunkTotalParts = 2,
+                counts = SunnahBundleCounts(15, 15, 1, 15, 1),
+                collections = part1Collections
+            )
+            val part2Payload = SunnahBundlePayload(
+                format = "sunnah_bundle",
+                schemaVersion = 1,
+                sourceVersion = "2027.01.01",
+                snapshotId = "2027-01-01",
+                chunkManifestId = manifestId,
+                chunkPart = 2,
+                chunkTotalParts = 2,
+                counts = SunnahBundleCounts(15, 15, 0, 15, 0),
+                collections = part2Collections
+            )
+
+            val part1File = File(chunkDir, "sunnah_bundle_2027.01.01.part001of002.json")
+            val part2File = File(chunkDir, "sunnah_bundle_2027.01.01.part002of002.json")
+            part1File.writeText(jsonFmt.encodeToString(part1Payload), Charsets.UTF_8)
+            part2File.writeText(jsonFmt.encodeToString(part2Payload), Charsets.UTF_8)
+
+            val manifest = SunnahChunkManifest(
+                format = "sunnah_bundle_chunked_manifest",
+                schemaVersion = 1,
+                source = "sunnah.com",
+                sourceVersion = "2027.01.01",
+                snapshotId = "2027-01-01",
+                chunkManifestId = manifestId,
+                maxChunkBytes = 24_000_000L,
+                totalParts = 2,
+                totalCounts = SunnahBundleCounts(29, 29, 1, 30, 1),
+                parts = listOf(
+                    SunnahChunkPartEntry(1, part1File.name, part1File.length(), sha256(part1File), SunnahBundleCounts(15, 15, 1, 15, 1)),
+                    SunnahChunkPartEntry(2, part2File.name, part2File.length(), sha256(part2File), SunnahBundleCounts(15, 15, 0, 15, 0))
+                )
+            )
+            val manifestFile = File(chunkDir, "chunks_manifest.json")
+            manifestFile.writeText(jsonFmt.encodeToString(manifest), Charsets.UTF_8)
+
+            val chunkedImporter = SunnahChunkedImporter(context, db)
+            chunkedImporter.clearResumeState()
+
+            // 1. Corrupted part MUST be rejected before any DB write.
+            val origPart2 = part2File.readBytes()
+            part2File.writeBytes(origPart2 + " ".toByteArray())
+            assertTrue(chunkedImporter.importChunkDirectory(chunkDir).isFailure)
+            assertEquals(0, db.hadithDao().getTotalHadithCountSnapshot())
+            part2File.writeBytes(origPart2)
+
+            // 2. Missing part MUST be rejected before any DB write.
+            part2File.delete()
+            assertTrue(chunkedImporter.importChunkDirectory(chunkDir).isFailure)
+            assertEquals(0, db.hadithDao().getTotalHadithCountSnapshot())
+            part2File.writeBytes(origPart2)
+
+            // 3. Resume test: simulate Part 1 committed previously while interrupted before Part 2.
+            val verifiedFull = chunkedImporter.verifyChunkDirectory(chunkDir).getOrThrow()
+            val firstOnly = verifiedFull.copy(parts = verifiedFull.parts.take(1))
+            val partialReport = chunkedImporter.importVerifiedSet(firstOnly, resume = true)
+            assertEquals(1, partialReport.partsImportedNow)
+            assertEquals(15, db.hadithDao().getTotalHadithCountSnapshot())
+            assertEquals(setOf(1), chunkedImporter.getCompletedPartsFor(manifestId))
+
+            // Resume full manifest: Part 1 skipped, Part 2 finishes cleanly as one logical library.
+            val resumedReport = chunkedImporter.importChunkDirectory(chunkDir, resume = true).getOrThrow()
+            assertEquals(1, resumedReport.partsImportedNow)
+            assertEquals(1, resumedReport.partsSkippedAsAlreadyCompleted)
+            assertNull(chunkedImporter.getActiveResumeManifestId())
+
+            // Verify all 29 collections, 30 hadiths, and split-book chapter linkage in Bukhari!
+            assertEquals(29, db.hadithDao().observeCollections().first().size)
+            assertEquals(30, db.hadithDao().getTotalHadithCountSnapshot())
+            val bukhariCol = db.hadithDao().getCollectionBySlug("bukhari")!!
+            val bukhariBook = db.hadithDao().getBookByNaturalKey(bukhariCol.id, "1")!!
+            val bukhariCh = db.hadithDao().getChapterBySourceId(bukhariCol.id, bukhariBook.id, "1.00")!!
+            val h1 = db.hadithDao().getHadithByUrn(bukhariCol.id, 1L, 10001L)!!
+            val h2 = db.hadithDao().getHadithByUrn(bukhariCol.id, 2L, 10002L)!!
+            assertEquals(bukhariCh.id, h1.chapterId)
+            assertEquals(bukhariCh.id, h2.chapterId) // Linked cleanly across chunk boundary!
+        } finally {
+            chunkDir.deleteRecursively()
             db.close()
         }
     }

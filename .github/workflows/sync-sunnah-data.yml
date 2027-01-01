@@ -19,9 +19,14 @@ on:
         description: "Publish validated bundle + manifest.json to the rolling sunnah-data-latest GitHub Release"
         type: boolean
         required: false
-        default: true
+        default: false
       build_bundle:
         description: "Build versioned app bundle after audit and validation pass"
+        type: boolean
+        required: false
+        default: true
+      build_chunked_bundle:
+        description: "Build chunked JSON parts (< 25 MB each) and chunks_manifest.json as a downloadable artifact"
         type: boolean
         required: false
         default: true
@@ -35,6 +40,14 @@ on:
         default: ""
       existing_snapshot_artifact_name:
         description: "Optional artifact name holding a preserved raw snapshot (requires existing_snapshot_run_id)"
+        required: false
+        default: ""
+      existing_bundle_run_id:
+        description: "Optional prior workflow run ID holding an existing validated full bundle artifact (skips API acquisition and snapshot rebuild)"
+        required: false
+        default: ""
+      existing_bundle_artifact_name:
+        description: "Optional artifact name holding an existing validated full bundle (requires existing_bundle_run_id)"
         required: false
         default: ""
 
@@ -69,6 +82,8 @@ jobs:
           SNAPSHOT_ID_INPUT: ${{ inputs.snapshot_id }}
           EXISTING_RUN_ID: ${{ inputs.existing_snapshot_run_id }}
           EXISTING_ARTIFACT_NAME: ${{ inputs.existing_snapshot_artifact_name }}
+          EXISTING_BUNDLE_RUN_ID: ${{ inputs.existing_bundle_run_id }}
+          EXISTING_BUNDLE_ARTIFACT_NAME: ${{ inputs.existing_bundle_artifact_name }}
         run: |
           if [ -n "${EXISTING_RUN_ID}" ] && [ -z "${EXISTING_ARTIFACT_NAME}" ]; then
             echo "::error::existing_snapshot_artifact_name is required when existing_snapshot_run_id is set."
@@ -78,15 +93,31 @@ jobs:
             echo "::error::existing_snapshot_run_id is required when existing_snapshot_artifact_name is set."
             exit 1
           fi
+          if [ -n "${EXISTING_BUNDLE_RUN_ID}" ] && [ -z "${EXISTING_BUNDLE_ARTIFACT_NAME}" ]; then
+            echo "::error::existing_bundle_artifact_name is required when existing_bundle_run_id is set."
+            exit 1
+          fi
+          if [ -z "${EXISTING_BUNDLE_RUN_ID}" ] && [ -n "${EXISTING_BUNDLE_ARTIFACT_NAME}" ]; then
+            echo "::error::existing_bundle_run_id is required when existing_bundle_artifact_name is set."
+            exit 1
+          fi
           if [ -n "${EXISTING_RUN_ID}" ] && ! printf '%s' "${EXISTING_RUN_ID}" | grep -Eq '^[0-9]+$'; then
             echo "::error::existing_snapshot_run_id must be numeric."
             exit 1
           fi
+          if [ -n "${EXISTING_BUNDLE_RUN_ID}" ] && ! printf '%s' "${EXISTING_BUNDLE_RUN_ID}" | grep -Eq '^[0-9]+$'; then
+            echo "::error::existing_bundle_run_id must be numeric."
+            exit 1
+          fi
 
+          REUSE_BUNDLE="false"
+          if [ -n "${EXISTING_BUNDLE_RUN_ID}" ]; then
+            REUSE_BUNDLE="true"
+          fi
+
+          REUSE_SNAPSHOT="false"
           if [ -n "${EXISTING_RUN_ID}" ]; then
             REUSE_SNAPSHOT="true"
-          else
-            REUSE_SNAPSHOT="false"
           fi
 
           if [ -n "${SNAPSHOT_ID_INPUT}" ]; then
@@ -103,16 +134,21 @@ jobs:
           SOURCE_VERSION="${SNAPSHOT_ID//-/.}"
           SNAPSHOT_DIR="tools/sunnah_sync/raw_snapshots/${SNAPSHOT_ID}"
           OUT_DIR="tools/sunnah_sync/dist/${SOURCE_VERSION}"
+          REUSED_BUNDLE_DIR="tools/sunnah_sync/reused_bundle"
+          CHUNKS_DIR="${OUT_DIR}/chunks"
 
           {
             echo "REUSE_SNAPSHOT=${REUSE_SNAPSHOT}"
+            echo "REUSE_BUNDLE=${REUSE_BUNDLE}"
             echo "SNAPSHOT_ID=${SNAPSHOT_ID}"
             echo "SOURCE_VERSION=${SOURCE_VERSION}"
             echo "SNAPSHOT_DIR=${SNAPSHOT_DIR}"
             echo "OUT_DIR=${OUT_DIR}"
+            echo "REUSED_BUNDLE_DIR=${REUSED_BUNDLE_DIR}"
+            echo "CHUNKS_DIR=${CHUNKS_DIR}"
           } >> "$GITHUB_ENV"
 
-          mkdir -p "${OUT_DIR}"
+          mkdir -p "${OUT_DIR}" "${CHUNKS_DIR}"
 
       - name: Download preserved raw snapshot artifact (skips API acquisition)
         if: env.REUSE_SNAPSHOT == 'true' && inputs.dry_run != true
@@ -123,8 +159,17 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ env.SNAPSHOT_DIR }}
 
+      - name: Download existing validated bundle artifact (skips API acquisition)
+        if: env.REUSE_BUNDLE == 'true' && inputs.dry_run != true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.existing_bundle_artifact_name }}
+          run-id: ${{ inputs.existing_bundle_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ env.REUSED_BUNDLE_DIR }}
+
       - name: Restore resumable sync state cache
-        if: env.REUSE_SNAPSHOT != 'true'
+        if: env.REUSE_SNAPSHOT != 'true' && env.REUSE_BUNDLE != 'true'
         uses: actions/cache@v4
         with:
           path: tools/sunnah_sync/state
@@ -133,7 +178,7 @@ jobs:
             sunnah-sync-state-
 
       - name: Acquire immutable Sunnah.com raw snapshot
-        if: env.REUSE_SNAPSHOT != 'true'
+        if: env.REUSE_SNAPSHOT != 'true' && env.REUSE_BUNDLE != 'true'
         env:
           SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
           COLLECTIONS_INPUT: ${{ inputs.collections }}
@@ -225,13 +270,61 @@ jobs:
           fi
 
       - name: Build versioned app bundle
-        if: success() && inputs.dry_run != true && inputs.build_bundle != false
+        if: success() && inputs.dry_run != true && inputs.build_bundle != false && env.REUSE_BUNDLE != 'true'
         run: |
           python tools/sunnah_sync/build_app_bundle.py \
             --snapshot-dir "${SNAPSHOT_DIR}" \
             --output-dir "${OUT_DIR}" \
             --source-version "${SOURCE_VERSION}"
           cp "${OUT_DIR}/sunnah_bundle_${SOURCE_VERSION}.json" "${OUT_DIR}/sunnah_bundle_latest.json"
+
+      - name: Generate and verify chunked bundle (< 25 MB per file)
+        if: success() && inputs.dry_run != true && inputs.build_chunked_bundle != false
+        run: |
+          MAX_CHUNK_BYTES="24000000"
+          BUNDLE_INPUT=""
+          if [ "${REUSE_BUNDLE}" = "true" ]; then
+            BUNDLE_INPUT="$(find "${REUSED_BUNDLE_DIR}" -type f -name "sunnah_bundle_${SOURCE_VERSION}.json" | head -n 1)"
+            if [ -z "${BUNDLE_INPUT}" ]; then
+              BUNDLE_INPUT="$(find "${REUSED_BUNDLE_DIR}" -type f -name "sunnah_bundle_*.json" ! -name "*.part*.json" ! -name "*latest.json" | head -n 1)"
+            fi
+          elif [ -f "${OUT_DIR}/sunnah_bundle_${SOURCE_VERSION}.json" ]; then
+            BUNDLE_INPUT="${OUT_DIR}/sunnah_bundle_${SOURCE_VERSION}.json"
+          fi
+
+          if [ -n "${BUNDLE_INPUT}" ]; then
+            echo "Chunking existing validated bundle (read-only): ${BUNDLE_INPUT}"
+            python tools/sunnah_sync/chunk_bundle.py \
+              --bundle "${BUNDLE_INPUT}" \
+              --output-dir "${CHUNKS_DIR}" \
+              --source-version "${SOURCE_VERSION}" \
+              --snapshot-id "${SNAPSHOT_ID}" \
+              --max-chunk-bytes "${MAX_CHUNK_BYTES}" >/dev/null
+          elif [ -d "${SNAPSHOT_DIR}" ] && [ -n "$(find "${SNAPSHOT_DIR}" -type f -print -quit)" ]; then
+            echo "Chunking preserved raw snapshot (read-only): ${SNAPSHOT_DIR}"
+            python tools/sunnah_sync/chunk_bundle.py \
+              --snapshot-dir "${SNAPSHOT_DIR}" \
+              --output-dir "${CHUNKS_DIR}" \
+              --source-version "${SOURCE_VERSION}" \
+              --snapshot-id "${SNAPSHOT_ID}" \
+              --max-chunk-bytes "${MAX_CHUNK_BYTES}" >/dev/null
+          else
+            echo "::error::Neither an existing validated bundle nor a preserved raw snapshot was found to chunk."
+            exit 1
+          fi
+
+          python tools/sunnah_sync/chunk_bundle.py \
+            --verify-manifest "${CHUNKS_DIR}/chunks_manifest.json" \
+            --max-chunk-bytes "${MAX_CHUNK_BYTES}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload chunked bundle and manifest as downloadable artifact
+        if: always() && inputs.dry_run != true && inputs.build_chunked_bundle != false && env.CHUNKS_DIR != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnah-chunked-bundle-${{ env.SNAPSHOT_ID }}-run-${{ github.run_number }}
+          path: ${{ env.CHUNKS_DIR }}/
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Upload audit report as separate downloadable artifact
         if: always() && inputs.dry_run != true && env.OUT_DIR != ''
@@ -254,7 +347,7 @@ jobs:
           retention-days: 90
 
       - name: Upload validated Sunnah.com bundle and reports as workflow artifact
-        if: always() && inputs.dry_run != true && inputs.build_bundle != false
+        if: always() && inputs.dry_run != true && inputs.build_bundle != false && env.REUSE_BUNDLE != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: sunnah-library-bundle-${{ github.run_number }}
@@ -264,7 +357,7 @@ jobs:
           retention-days: 30
 
       - name: Publish validated bundle to rolling GitHub Release (sunnah-data-latest)
-        if: success() && inputs.dry_run != true && inputs.build_bundle != false && inputs.publish_release != false
+        if: success() && inputs.dry_run != true && inputs.build_bundle != false && inputs.publish_release == true && env.REUSE_BUNDLE != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}

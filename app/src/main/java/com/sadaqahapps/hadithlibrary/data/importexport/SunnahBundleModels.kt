@@ -33,6 +33,11 @@ data class SunnahBundlePayload(
     val generatedAtUtc: String = "",
     val generatedAtEpochMs: Long = System.currentTimeMillis(),
     val attribution: String = "Sunnah.com API v1 (https://sunnah.com)",
+    val snapshotId: String? = null,
+    val chunkManifestId: String? = null,
+    val chunkPart: Int? = null,
+    val chunkTotalParts: Int? = null,
+    val counts: SunnahBundleCounts? = null,
     val collections: List<SunnahBundleCollection> = emptyList()
 )
 
@@ -118,6 +123,59 @@ data class SunnahRefreshReport(
     val hadithsUnchanged: Int = 0,
     val gradesWritten: Int = 0,
     val missingFromBundleHadithIds: List<Long> = emptyList(),
+    val conflicts: List<String> = emptyList(),
+    val warnings: List<String> = emptyList()
+) {
+    val totalHadithsProcessed: Int
+        get() = hadithsInserted + hadithsUpdated + hadithsUnchanged
+}
+
+@Serializable
+data class SunnahChunkPartEntry(
+    val partNumber: Int,
+    val fileName: String,
+    val sizeBytes: Long,
+    val sha256: String,
+    val counts: SunnahBundleCounts = SunnahBundleCounts(),
+    val collectionSlugs: List<String> = emptyList()
+)
+
+@Serializable
+data class SunnahChunkManifest(
+    val format: String = "",
+    val schemaVersion: Int = 1,
+    val source: String = "",
+    val sourceVersion: String = "",
+    val snapshotId: String = "",
+    val chunkManifestId: String = "",
+    val generatedAtUtc: String = "",
+    val attribution: String = "",
+    val maxChunkBytes: Long = 24_000_000L,
+    val sourceBundleFile: String? = null,
+    val sourceBundleSha256: String? = null,
+    val totalParts: Int = 0,
+    val totalCounts: SunnahBundleCounts = SunnahBundleCounts(),
+    val collectionSlugs: List<String> = emptyList(),
+    val parts: List<SunnahChunkPartEntry> = emptyList()
+)
+
+data class SunnahChunkImportReport(
+    val sourceVersion: String,
+    val snapshotId: String,
+    val chunkManifestId: String,
+    val totalParts: Int,
+    val partsImportedNow: Int,
+    val partsSkippedAsAlreadyCompleted: Int,
+    val collectionsInserted: Int,
+    val collectionsUpdated: Int,
+    val booksInserted: Int,
+    val booksUpdated: Int,
+    val chaptersInserted: Int,
+    val chaptersUpdated: Int,
+    val hadithsInserted: Int,
+    val hadithsUpdated: Int,
+    val hadithsUnchanged: Int,
+    val gradesWritten: Int,
     val conflicts: List<String> = emptyList(),
     val warnings: List<String> = emptyList()
 ) {

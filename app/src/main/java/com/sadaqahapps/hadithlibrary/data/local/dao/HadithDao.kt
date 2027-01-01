@@ -57,6 +57,9 @@ interface HadithDao {
     @Query("SELECT * FROM chapters WHERE id = :chapterId LIMIT 1")
     fun observeChapterById(chapterId: Long): Flow<ChapterEntity?>
 
+    @Query("SELECT * FROM chapters WHERE collectionId = :collectionId AND bookId = :bookId")
+    suspend fun getChaptersForBookSnapshot(collectionId: Long, bookId: Long): List<ChapterEntity>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertHadithIgnore(hadith: HadithEntity): Long
 

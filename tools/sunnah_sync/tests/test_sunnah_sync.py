@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from build_app_bundle import export_validated_bundle  # noqa: E402
+from chunk_bundle import create_chunked_export, verify_and_reassemble_chunks  # noqa: E402
 from sunnah_client import DailyQuotaExceededError, SunnahApiClient  # noqa: E402
 from sync_sunnah import sync_collections  # noqa: E402
 from validate_export import validate_snapshot  # noqa: E402
@@ -603,6 +604,197 @@ class SunnahSyncTests(unittest.TestCase):
             self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][0]["sourceChapterId"], "0.00")
             self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][3]["hadithNumber"], "")
             self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][3]["englishUrn"], 800004)
+
+    def test_chunk_export_reassembly_29_collections_and_tamper_rejection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            bundle_path = root / "sunnah_bundle_2027.01.01.json"
+            chunks_dir = root / "chunks"
+
+            # Build a 29-collection bundle including:
+            # - A large chaptered collection split mid-book (chapters + hadiths split across chunks)
+            # - Chapterless books with nonzero sourceChapterId (shamail, forty, qudsi40)
+            # - Sentinel 0.00 chapterId, shared displayed hadithNumber with distinct URNs, unnumbered Mishkat record
+            collections_data = []
+            expected_urns = set()
+            for col_idx in range(1, 30):
+                if col_idx == 1:
+                    slug = "bukhari"
+                elif col_idx == 2:
+                    slug = "shamail"
+                elif col_idx == 3:
+                    slug = "forty"
+                elif col_idx == 4:
+                    slug = "qudsi40"
+                elif col_idx == 5:
+                    slug = "mishkat"
+                else:
+                    slug = f"collection_{col_idx:02d}"
+
+                is_chapterless = slug in ("shamail", "forty", "qudsi40")
+                books_data = []
+                # Give bukhari a large single book that must split cleanly across chunks.
+                num_hadiths = 12 if slug == "bukhari" else 4
+                chapters = (
+                    []
+                    if is_chapterless
+                    else [
+                        {
+                            "sourceChapterId": f"{ch_i}.00",
+                            "chapterNumberEnglish": str(ch_i),
+                            "chapterNumberArabic": str(ch_i),
+                            "titleEnglish": f"Chapter {ch_i} of {slug}",
+                            "titleArabic": f"باب {ch_i}",
+                            "sortOrder": ch_i - 1,
+                        }
+                        for ch_i in range(1, (4 if slug == "bukhari" else 2) + 1)
+                    ]
+                )
+                hadiths = []
+                for h_i in range(1, num_hadiths + 1):
+                    en_urn = col_idx * 10000 + h_i
+                    ar_urn = col_idx * 20000 + h_i
+                    expected_urns.add((slug, en_urn, ar_urn))
+                    if is_chapterless:
+                        src_ch = "1.00" if h_i % 2 == 1 else "56.00"
+                        h_num = str(h_i)
+                    elif slug == "mishkat" and h_i == 1:
+                        src_ch = "0.00"
+                        h_num = "10"
+                    elif slug == "mishkat" and h_i in (2, 3):
+                        src_ch = "1.00"
+                        h_num = "11"  # Shared displayed hadithNumber with distinct URNs
+                    elif slug == "mishkat" and h_i == 4:
+                        src_ch = "1.00"
+                        h_num = ""  # Unnumbered Mishkat record
+                    else:
+                        src_ch = "1.00"
+                        h_num = str(h_i)
+                    hadiths.append({
+                        "hadithNumber": h_num,
+                        "sourceChapterId": src_ch,
+                        "collectionReference": f"{slug} {h_num}" if h_num else f"{slug} (URN {en_urn})",
+                        "englishUrn": en_urn,
+                        "arabicUrn": ar_urn,
+                        "rawArabicBody": f"<p>متن عربي طويل للحديث {h_i} " + ("والأعمال بالنيات " * 80) + "</p>",
+                        "rawEnglishBody": f"<p>Authentic report {h_i} " + ("with original text preserved " * 80) + "</p>",
+                        "sourceUrl": f"https://sunnah.com/{slug}:{h_num}" if h_num else f"https://sunnah.com/urn/{en_urn}",
+                        "sourceProvenance": "Sunnah.com API v1 (2027.01.01)",
+                        "sortOrder": h_i - 1,
+                        "grades": [
+                            {"lang": "en", "gradedBy": "Al-Albani", "grade": "Sahih", "sortOrder": 0},
+                            {"lang": "ar", "gradedBy": "الألباني", "grade": "صحيح", "sortOrder": 1},
+                        ],
+                    })
+                books_data.append({
+                    "bookNumber": "1",
+                    "titleEnglish": f"Book 1 of {slug}",
+                    "titleArabic": "الكتاب الأول",
+                    "numberOfHadith": num_hadiths,
+                    "sortOrder": 0,
+                    "chapters": chapters,
+                    "hadiths": hadiths,
+                })
+                collections_data.append({
+                    "slug": slug,
+                    "nameEnglish": f"Collection {slug}",
+                    "nameArabic": f"مجموعة {col_idx}",
+                    "hasBooks": True,
+                    "hasChapters": not is_chapterless,
+                    "totalHadithCount": num_hadiths,
+                    "books": books_data,
+                })
+
+            original_bundle = {
+                "format": "sunnah_bundle",
+                "schemaVersion": 1,
+                "source": "sunnah.com",
+                "sourceVersion": "2027.01.01",
+                "generatedAtUtc": "2027-01-01T00:00:00Z",
+                "generatedAtEpochMs": 1_700_000_000_000,
+                "attribution": "Sunnah.com API v1",
+                "collections": collections_data,
+            }
+            original_raw = json.dumps(original_bundle, ensure_ascii=False, indent=2)
+            bundle_path.write_text(original_raw, encoding="utf-8")
+
+            # Force small chunk budget (32 KB) so collections AND bukhari's book split across multiple parts.
+            max_bytes = 32_768
+            manifest = create_chunked_export(
+                output_dir=chunks_dir,
+                bundle_path=bundle_path,
+                max_chunk_bytes=max_bytes,
+            )
+            self.assertGreater(manifest["totalParts"], 5)
+            # Original full bundle untouched.
+            self.assertEqual(bundle_path.read_text(encoding="utf-8"), original_raw)
+            for part in manifest["parts"]:
+                part_file = chunks_dir / part["fileName"]
+                self.assertTrue(part_file.exists())
+                self.assertLessEqual(part_file.stat().st_size, max_bytes)
+
+            # Verify & reassemble matches original bundle 1:1.
+            verified_manifest, reassembled = verify_and_reassemble_chunks(
+                chunks_dir / "chunks_manifest.json",
+                enforce_max_bytes=max_bytes,
+            )
+            self.assertEqual(verified_manifest["totalCounts"]["collections"], 29)
+            self.assertEqual(verified_manifest["totalCounts"]["books"], 29)
+            self.assertEqual(verified_manifest["totalCounts"]["chapters"], 54)  # 4 + 3*0 + 25*2
+            self.assertEqual(verified_manifest["totalCounts"]["hadiths"], 124)  # 12 + 28 * 4
+            self.assertEqual(verified_manifest["totalCounts"]["grades"], 248)
+
+            reassembled_urns = set()
+            for col in reassembled["collections"]:
+                for b in col["books"]:
+                    for h in b["hadiths"]:
+                        reassembled_urns.add((col["slug"], h["englishUrn"], h["arabicUrn"]))
+            self.assertEqual(reassembled_urns, expected_urns)
+            # Exact edge-case preservation after chunk reassembly.
+            by_slug = {c["slug"]: c for c in reassembled["collections"]}
+            self.assertEqual(by_slug["shamail"]["books"][0]["chapters"], [])
+            self.assertEqual(by_slug["shamail"]["books"][0]["hadiths"][0]["sourceChapterId"], "1.00")
+            self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][0]["sourceChapterId"], "0.00")
+            self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][1]["hadithNumber"], "11")
+            self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][2]["hadithNumber"], "11")
+            self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][3]["hadithNumber"], "")
+
+            # Reject corrupted checksum.
+            part1_path = chunks_dir / manifest["parts"][0]["fileName"]
+            part1_backup = part1_path.read_bytes()
+            part1_path.write_bytes(part1_backup + b" ")
+            with self.assertRaises(ValueError):
+                verify_and_reassemble_chunks(chunks_dir / "chunks_manifest.json")
+            part1_path.write_bytes(part1_backup)
+
+            # Reject missing part.
+            part1_path.unlink()
+            with self.assertRaises(FileNotFoundError):
+                verify_and_reassemble_chunks(chunks_dir / "chunks_manifest.json")
+            part1_path.write_bytes(part1_backup)
+
+            # Reject duplicate partNumber in manifest.
+            bad_manifest = json.loads((chunks_dir / "chunks_manifest.json").read_text(encoding="utf-8"))
+            bad_manifest["parts"][1]["partNumber"] = 1
+            bad_manifest_path = chunks_dir / "bad_manifest.json"
+            bad_manifest_path.write_text(json.dumps(bad_manifest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verify_and_reassemble_chunks(bad_manifest_path)
+
+            # Reject mismatched chunkManifestId inside a part file.
+            tampered_part = json.loads(part1_backup.decode("utf-8"))
+            tampered_part["chunkManifestId"] = "0" * 64
+            tampered_bytes = json.dumps(tampered_part, separators=(",", ":")).encode("utf-8")
+            import hashlib
+            mismatched_manifest = json.loads((chunks_dir / "chunks_manifest.json").read_text(encoding="utf-8"))
+            mismatched_manifest["parts"][0]["sizeBytes"] = len(tampered_bytes)
+            mismatched_manifest["parts"][0]["sha256"] = hashlib.sha256(tampered_bytes).hexdigest()
+            part1_path.write_bytes(tampered_bytes)
+            mismatch_path = chunks_dir / "mismatch_manifest.json"
+            mismatch_path.write_text(json.dumps(mismatched_manifest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verify_and_reassemble_chunks(mismatch_path)
+            part1_path.write_bytes(part1_backup)
 
 
 if __name__ == "__main__":

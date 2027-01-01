@@ -65,6 +65,7 @@ import com.sadaqahapps.hadithlibrary.data.local.model.VerifiedClassicalBiography
 import com.sadaqahapps.hadithlibrary.data.local.model.VerifiedClassicalEvaluationDto
 import com.sadaqahapps.hadithlibrary.data.local.model.VerifiedDocumentedRelationshipDto
 import com.sadaqahapps.hadithlibrary.data.repository.AdvancedStudiesRepository
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
@@ -81,7 +82,8 @@ fun NarratorProfileScreen(
     repository: AdvancedStudiesRepository,
     onBackClick: () -> Unit,
     onRelatedNarratorClick: (databaseId: Long, rawiExternalId: String, fallbackNameArabic: String) -> Unit,
-    onAssociatedSanadClick: (databaseId: Long, hadithExternalId: String, sanadExternalId: String) -> Unit
+    onAssociatedSanadClick: (databaseId: Long, hadithExternalId: String, sanadExternalId: String) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val context = LocalContext.current
@@ -197,6 +199,9 @@ fun NarratorProfileScreen(
                             contentDescription = "Hadith terms glossary",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

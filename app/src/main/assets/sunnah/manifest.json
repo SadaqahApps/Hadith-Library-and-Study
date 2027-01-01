@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "source": "sunnah.com",
+  "sourceVersion": "2027.01.01",
+  "generatedAtUtc": "2027-01-01T14:03:58+00:00",
+  "bundleFile": "sunnah_bundle.json.gzbin",
+  "bundleSha256": "ca5bfeae5ea7e7726f47b3625de95ef4e0f9d90fbaf814949b5c5720e08c00ee",
+  "bundleSizeBytes": 18545492,
+  "counts": {
+    "collections": 29,
+    "books": 513,
+    "chapters": 15588,
+    "hadiths": 45350,
+    "grades": 62257
+  },
+  "attribution": "Data acquired from Sunnah.com API v1 (https://sunnah.com). Original Arabic and English text preserved verbatim."
+}

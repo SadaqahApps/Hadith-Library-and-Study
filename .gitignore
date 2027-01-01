@@ -23,3 +23,6 @@ tools/sunnah_sync/state/
 tools/sunnah_sync/dist/
 **/__pycache__/
 *.pyc
+# AI Studio local debug keystore (never commit or push)
+debug.keystore
+debug.keystore.base64

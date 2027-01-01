@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +35,22 @@ enum class TopLevelTab(val label: String, val tag: String) {
     FOLDERS("Folders", "bottom_nav_folders"),
     PROGRESS("Progress", "bottom_nav_progress"),
     MORE("More", "bottom_nav_more")
+}
+
+@Composable
+fun TopBarHomeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = SadaqahColors.WarmIvory
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .testTag("top_bar_home_button")
+            .semantics { contentDescription = "Home" }
+    ) {
+        HomeArchitectureIcon(size = 21.dp, tint = tint)
+    }
 }
 
 @Composable

@@ -1,0 +1,173 @@
+{
+  "format": "sunnah_bundle_chunked_manifest",
+  "schemaVersion": 1,
+  "source": "sunnah.com",
+  "sourceVersion": "2027.01.01",
+  "snapshotId": "2027-01-01",
+  "chunkManifestId": "726f7ecebf96255550505f70dc68680fa41695455f0969a31f38ad287f823614",
+  "generatedAtUtc": "2027-01-01T14:03:58+00:00",
+  "attribution": "Data acquired from Sunnah.com API v1 (https://sunnah.com). Original Arabic and English text preserved verbatim.",
+  "maxChunkBytes": 24000000,
+  "sourceBundleFile": "sunnah_bundle_2027.01.01.json",
+  "sourceBundleSha256": "7e61ecfa688ccf56ddc664ceac12182141ace5303b9139cd3c0eb63499b8cde7",
+  "totalParts": 6,
+  "totalCounts": {
+    "collections": 29,
+    "books": 513,
+    "chapters": 15588,
+    "hadiths": 45350,
+    "grades": 62257
+  },
+  "collectionSlugs": [
+    "abdurrazzaq",
+    "abudawud",
+    "adab",
+    "ahmad",
+    "bayhaqi",
+    "bukhari",
+    "bulugh",
+    "daraqutni",
+    "darimi",
+    "forty",
+    "hakim",
+    "hisn",
+    "ibnabishayba",
+    "ibnhibban",
+    "ibnkhuzayma",
+    "ibnmajah",
+    "malik",
+    "mishkat",
+    "muslim",
+    "nasai",
+    "nasaikubra",
+    "nawawi40",
+    "qudsi40",
+    "riyadussalihin",
+    "shahwaliullah40",
+    "shamail",
+    "thulathiyyat",
+    "tirmidhi",
+    "virtues"
+  ],
+  "parts": [
+    {
+      "partNumber": 1,
+      "fileName": "sunnah_bundle_2027.01.01.part001of006.json",
+      "sizeBytes": 16116712,
+      "sha256": "e1b9783c5a01ad81935f299a761f322e95c40d54419ba215965f4ad2e7511115",
+      "counts": {
+        "collections": 5,
+        "books": 100,
+        "chapters": 2468,
+        "hadiths": 7820,
+        "grades": 13678
+      },
+      "collectionSlugs": [
+        "abdurrazzaq",
+        "abudawud",
+        "adab",
+        "ahmad",
+        "bayhaqi"
+      ]
+    },
+    {
+      "partNumber": 2,
+      "fileName": "sunnah_bundle_2027.01.01.part002of006.json",
+      "sizeBytes": 19478253,
+      "sha256": "2af04d5e86f26d02a44f1828abf8b566b8860f9b7e5ecdf2e3bc5fbd7b0f1073",
+      "counts": {
+        "collections": 10,
+        "books": 107,
+        "chapters": 4236,
+        "hadiths": 8045,
+        "grades": 14556
+      },
+      "collectionSlugs": [
+        "bukhari",
+        "bulugh",
+        "daraqutni",
+        "darimi",
+        "forty",
+        "hakim",
+        "hisn",
+        "ibnabishayba",
+        "ibnhibban",
+        "ibnkhuzayma"
+      ]
+    },
+    {
+      "partNumber": 3,
+      "fileName": "sunnah_bundle_2027.01.01.part003of006.json",
+      "sizeBytes": 15976882,
+      "sha256": "bb6d5d8beb66caded2e8c95b76a2734d6ddebfb835788983558cc53a3266e75d",
+      "counts": {
+        "collections": 3,
+        "books": 66,
+        "chapters": 2250,
+        "hadiths": 9360,
+        "grades": 9064
+      },
+      "collectionSlugs": [
+        "ibnmajah",
+        "malik",
+        "mishkat"
+      ]
+    },
+    {
+      "partNumber": 4,
+      "fileName": "sunnah_bundle_2027.01.01.part004of006.json",
+      "sizeBytes": 15317897,
+      "sha256": "ae311a49e3854e31de1bd1545efd6d64f63a4568fe1af8f0581a03f5d9ed4ae7",
+      "counts": {
+        "collections": 1,
+        "books": 57,
+        "chapters": 1356,
+        "hadiths": 7459,
+        "grades": 14918
+      },
+      "collectionSlugs": [
+        "muslim"
+      ]
+    },
+    {
+      "partNumber": 5,
+      "fileName": "sunnah_bundle_2027.01.01.part005of006.json",
+      "sizeBytes": 15095516,
+      "sha256": "aaace214b3a8378782f8730688697e04dac3e3c802b8e60f18f97707dd375ecf",
+      "counts": {
+        "collections": 8,
+        "books": 133,
+        "chapters": 2943,
+        "hadiths": 8520,
+        "grades": 6133
+      },
+      "collectionSlugs": [
+        "nasai",
+        "nasaikubra",
+        "nawawi40",
+        "qudsi40",
+        "riyadussalihin",
+        "shahwaliullah40",
+        "shamail",
+        "thulathiyyat"
+      ]
+    },
+    {
+      "partNumber": 6,
+      "fileName": "sunnah_bundle_2027.01.01.part006of006.json",
+      "sizeBytes": 10098140,
+      "sha256": "942eb7e64feb9201c4cd469544c5a325bdd03bcf59c53d1f8688a12cffacbffc",
+      "counts": {
+        "collections": 2,
+        "books": 50,
+        "chapters": 2335,
+        "hadiths": 4146,
+        "grades": 3908
+      },
+      "collectionSlugs": [
+        "tirmidhi",
+        "virtues"
+      ]
+    }
+  ]
+}

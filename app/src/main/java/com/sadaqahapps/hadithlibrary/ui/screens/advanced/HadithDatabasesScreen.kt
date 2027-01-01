@@ -67,6 +67,7 @@ import com.sadaqahapps.hadithlibrary.data.local.model.OnlineConnectionInfo
 import com.sadaqahapps.hadithlibrary.data.repository.AdvancedStudiesRepository
 import com.sadaqahapps.hadithlibrary.ui.components.DatabaseStackIcon
 import com.sadaqahapps.hadithlibrary.ui.components.RosetteDivider
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
@@ -84,7 +85,8 @@ fun HadithDatabasesScreen(
     researchDbManager: com.sadaqahapps.hadithlibrary.data.kg.HadithAppDbDownloadManager? = null,
     onBackClick: () -> Unit,
     onOpenSanadExplorer: () -> Unit,
-    onBrowseOnlineClick: () -> Unit
+    onBrowseOnlineClick: () -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val context = LocalContext.current
@@ -153,6 +155,11 @@ fun HadithDatabasesScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

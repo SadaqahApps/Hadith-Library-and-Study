@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahInstallState
 import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.HadithWithContext
@@ -90,6 +91,7 @@ fun HomeScreen(
     onProgressDetailClick: () -> Unit,
     onOpenLibraryClick: () -> Unit = onSeeAllCollectionsClick,
     onSearchClick: () -> Unit = {},
+    installerState: SunnahInstallState = SunnahInstallState.Idle,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalSadaqahColors.current
@@ -107,6 +109,7 @@ fun HomeScreen(
             HadithOfTheDayCard(
                 hadith = hadithOfTheDay,
                 preferences = preferences,
+                installerState = installerState,
                 onReadClick = { hadithOfTheDay?.let { onReadHadithClick(it.id) } },
                 onImportDatasetClick = onImportDatasetClick
             )
@@ -333,6 +336,7 @@ private fun HadithLibraryHomeEntry(
 private fun HadithOfTheDayCard(
     hadith: HadithWithContext?,
     preferences: UserPreferencesEntity,
+    installerState: SunnahInstallState = SunnahInstallState.Idle,
     onReadClick: () -> Unit,
     onImportDatasetClick: () -> Unit
 ) {
@@ -365,37 +369,76 @@ private fun HadithOfTheDayCard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (hadith == null) {
-                        Text(
-                            text = "No Hadith Dataset Installed Yet",
-                            fontFamily = LoraFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 17.sp,
-                            color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "To preserve authenticity, SadaqahApps does not ship fabricated or placeholder hadiths. Import a verified offline collection dataset to begin studying.",
-                            fontSize = 13.5.sp,
-                            lineHeight = 20.sp,
-                            color = colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Button(
-                            onClick = onImportDatasetClick,
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SadaqahColors.ForestGreen,
-                                contentColor = SadaqahColors.WarmIvory
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("home_import_dataset_button")
-                        ) {
-                            OpenBookDuotoneIcon(size = 18.dp, primaryColor = SadaqahColors.MutedGold)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Import Verified Dataset", fontWeight = FontWeight.SemiBold)
+                        val isAutoIndexing = installerState is SunnahInstallState.VerifyingChecksum ||
+                            installerState is SunnahInstallState.Importing
+                        if (isAutoIndexing) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(28.dp),
+                                color = SadaqahColors.ForestGreen
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "Indexing Offline Hadith Library…",
+                                fontFamily = LoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 17.sp,
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            val progressSubtitle = when (installerState) {
+                                is SunnahInstallState.VerifyingChecksum -> "Verifying offline bundle checksum…"
+                                is SunnahInstallState.Importing -> {
+                                    val countPart = if (installerState.totalCollections != null) {
+                                        "${installerState.processedCollections}/${installerState.totalCollections} collections"
+                                    } else {
+                                        "${installerState.processedCollections} collections"
+                                    }
+                                    val colPart = installerState.currentCollectionName?.let { " • $it" }.orEmpty()
+                                    "Preparing Sunnah.com v${installerState.sourceVersion} ($countPart$colPart)"
+                                }
+                                else -> ""
+                            }
+                            Text(
+                                text = progressSubtitle,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            Text(
+                                text = "No Hadith Dataset Installed Yet",
+                                fontFamily = LoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 17.sp,
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "To preserve authenticity, SadaqahApps does not ship fabricated or placeholder hadiths. Import a verified offline collection dataset to begin studying.",
+                                fontSize = 13.5.sp,
+                                lineHeight = 20.sp,
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Button(
+                                onClick = onImportDatasetClick,
+                                shape = RoundedCornerShape(24.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SadaqahColors.ForestGreen,
+                                    contentColor = SadaqahColors.WarmIvory
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("home_import_dataset_button")
+                            ) {
+                                OpenBookDuotoneIcon(size = 18.dp, primaryColor = SadaqahColors.MutedGold)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Import Verified Dataset", fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     } else {
                         val arabicFont = runCatching {
@@ -513,7 +556,11 @@ private fun HadithOfTheDayCard(
                                             appendLine(hadith.englishText)
                                         }
                                         appendLine()
-                                        append("${hadith.collectionNameEnglish} #${hadith.hadithNumber}")
+                                        if (hadith.hadithNumber.isNotBlank()) {
+                                            append("${hadith.collectionNameEnglish} #${hadith.hadithNumber}")
+                                        } else {
+                                            append(hadith.collectionNameEnglish)
+                                        }
                                     }
                                     val intent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"

@@ -4,18 +4,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -47,9 +51,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -61,13 +67,14 @@ import com.sadaqahapps.hadithlibrary.data.local.model.HadithSearchResult
 import com.sadaqahapps.hadithlibrary.data.local.model.SearchFilter
 import com.sadaqahapps.hadithlibrary.data.local.model.SearchMatchType
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.SadaqahColors
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     initialQuery: String,
@@ -75,10 +82,12 @@ fun SearchScreen(
     collections: List<CollectionEntity>,
     repository: HadithRepository,
     onBackClick: () -> Unit,
-    onHadithClick: (Long) -> Unit
+    onHadithClick: (Long) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
 
     var query by remember { mutableStateOf(initialQuery) }
     var narratorFilter by remember { mutableStateOf("") }
@@ -94,6 +103,8 @@ fun SearchScreen(
     val distinctTopics by repository.observeDistinctTopics().collectAsState(initial = emptyList())
     var results by remember { mutableStateOf<List<HadithSearchResult>>(emptyList()) }
     var hasSearched by remember { mutableStateOf(false) }
+    var isSearching by remember { mutableStateOf(false) }
+    var searchGeneration by remember { mutableIntStateOf(0) }
     var currentOffset by remember { mutableIntStateOf(0) }
     var hasMoreResults by remember { mutableStateOf(false) }
     val pageSize = 40
@@ -109,23 +120,34 @@ fun SearchScreen(
     )
 
     fun executeSearch() {
+        val gen = ++searchGeneration
+        isSearching = true
         scope.launch {
             val batch = repository.searchHadiths(currentFilter(), limit = pageSize, offset = 0)
-            results = batch
-            currentOffset = batch.size
-            hasMoreResults = batch.size >= pageSize
-            hasSearched = true
+            if (gen == searchGeneration) {
+                results = batch
+                currentOffset = batch.size
+                hasMoreResults = batch.size >= pageSize
+                hasSearched = true
+                isSearching = false
+            }
         }
     }
 
     fun loadMoreResults() {
+        if (isSearching) return
+        val gen = searchGeneration
+        isSearching = true
         scope.launch {
             val nextBatch = repository.searchHadiths(currentFilter(), limit = pageSize, offset = currentOffset)
-            val existingIds = results.map { it.hadith.id }.toHashSet()
-            val deduped = nextBatch.filter { existingIds.add(it.hadith.id) }
-            results = results + deduped
-            currentOffset += nextBatch.size
-            hasMoreResults = nextBatch.size >= pageSize
+            if (gen == searchGeneration) {
+                val existingIds = results.map { it.hadith.id }.toHashSet()
+                val deduped = nextBatch.filter { existingIds.add(it.hadith.id) }
+                results = results + deduped
+                currentOffset += nextBatch.size
+                hasMoreResults = nextBatch.size >= pageSize
+                isSearching = false
+            }
         }
     }
 
@@ -170,7 +192,9 @@ fun SearchScreen(
                         text = if (showAdvancedPanel) "Advanced Search" else "Search Hadith Library",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = SadaqahColors.WarmIvory
+                        color = SadaqahColors.WarmIvory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -180,6 +204,11 @@ fun SearchScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)
@@ -195,7 +224,7 @@ fun SearchScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Arabic, EN/FR, Bukhari 3456, Hadith #, or Narrator") },
+                label = { Text("Arabic, English, Bukhari 1, Hadith #, or Narrator") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -205,6 +234,11 @@ fun SearchScreen(
                     }
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    focusManager.clearFocus()
+                    executeSearch()
+                }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("search_query_input")
@@ -229,14 +263,17 @@ fun SearchScreen(
                 )
 
                 Button(
-                    onClick = { executeSearch() },
+                    onClick = {
+                        focusManager.clearFocus()
+                        executeSearch()
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = SadaqahColors.ForestGreen,
                         contentColor = SadaqahColors.WarmIvory
                     ),
                     modifier = Modifier.testTag("search_execute_button")
                 ) {
-                    Text("Search")
+                    Text(if (isSearching) "Searching..." else "Search")
                 }
             }
 
@@ -250,7 +287,10 @@ fun SearchScreen(
                     border = BorderStroke(1.dp, colors.cardBorder)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier
+                            .heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
@@ -258,6 +298,11 @@ fun SearchScreen(
                             onValueChange = { narratorFilter = it },
                             label = { Text("Narrator (e.g. Abu Hurairah)") },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = {
+                                focusManager.clearFocus()
+                                executeSearch()
+                            }),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
@@ -265,12 +310,17 @@ fun SearchScreen(
                             onValueChange = { topicFilter = it },
                             label = { Text("Topic / Subject") },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = {
+                                focusManager.clearFocus()
+                                executeSearch()
+                            }),
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         if (distinctTopics.isNotEmpty()) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                distinctTopics.take(8).forEach { topic ->
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(distinctTopics, key = { it }) { topic ->
                                     FilterChip(
                                         selected = topicFilter.equals(topic, ignoreCase = true),
                                         onClick = { topicFilter = if (topicFilter == topic) "" else topic },
@@ -281,14 +331,16 @@ fun SearchScreen(
                         }
 
                         if (collections.isNotEmpty()) {
-                            Text("Collection", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilterChip(
-                                    selected = selectedCollectionId == null,
-                                    onClick = { selectedCollectionId = null },
-                                    label = { Text("All") }
-                                )
-                                collections.forEach { col ->
+                            Text("Collection (${collections.size})", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item(key = "all_collections") {
+                                    FilterChip(
+                                        selected = selectedCollectionId == null,
+                                        onClick = { selectedCollectionId = null },
+                                        label = { Text("All") }
+                                    )
+                                }
+                                items(collections, key = { it.id }) { col ->
                                     FilterChip(
                                         selected = selectedCollectionId == col.id,
                                         onClick = { selectedCollectionId = col.id },
@@ -299,33 +351,37 @@ fun SearchScreen(
                         }
 
                         if (availableBooks.isNotEmpty()) {
-                            Text("Book", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilterChip(
-                                    selected = selectedBookId == null,
-                                    onClick = { selectedBookId = null },
-                                    label = { Text("All Books") }
-                                )
-                                availableBooks.take(10).forEach { bk ->
+                            Text("Book (${availableBooks.size})", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item(key = "all_books") {
+                                    FilterChip(
+                                        selected = selectedBookId == null,
+                                        onClick = { selectedBookId = null },
+                                        label = { Text("All Books") }
+                                    )
+                                }
+                                items(availableBooks, key = { it.id }) { bk ->
                                     FilterChip(
                                         selected = selectedBookId == bk.id,
                                         onClick = { selectedBookId = bk.id },
-                                        label = { Text("${bk.bookNumber}. ${bk.titleEnglish}", maxLines = 1) }
+                                        label = { Text("${bk.bookNumber}. ${bk.titleEnglish}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                                     )
                                 }
                             }
                         }
 
                         if (availableChapters.isNotEmpty()) {
-                            Text("Chapter", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilterChip(
-                                    selected = selectedChapterId == null,
-                                    onClick = { selectedChapterId = null },
-                                    label = { Text("All Chapters") },
-                                    modifier = Modifier.testTag("search_chapter_all_chip")
-                                )
-                                availableChapters.take(12).forEach { ch ->
+                            Text("Chapter (${availableChapters.size})", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item(key = "all_chapters") {
+                                    FilterChip(
+                                        selected = selectedChapterId == null,
+                                        onClick = { selectedChapterId = null },
+                                        label = { Text("All Chapters") },
+                                        modifier = Modifier.testTag("search_chapter_all_chip")
+                                    )
+                                }
+                                items(availableChapters, key = { it.id }) { ch ->
                                     val labelNum = ch.chapterNumberEnglish ?: ch.chapterNumber
                                     FilterChip(
                                         selected = selectedChapterId == ch.id,
@@ -333,7 +389,8 @@ fun SearchScreen(
                                         label = {
                                             Text(
                                                 "${labelNum?.let { "$it. " } ?: ""}${ch.titleEnglish}",
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     )
@@ -432,8 +489,13 @@ private fun SearchResultCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val headerTitle = if (hadith.hadithNumber.isNotBlank()) {
+                    "${hadith.collectionNameEnglish} #${hadith.hadithNumber}"
+                } else {
+                    hadith.collectionNameEnglish
+                }
                 Text(
-                    text = "${hadith.collectionNameEnglish} #${hadith.hadithNumber}",
+                    text = headerTitle,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen

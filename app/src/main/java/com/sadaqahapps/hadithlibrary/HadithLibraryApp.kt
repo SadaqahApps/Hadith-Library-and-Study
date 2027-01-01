@@ -1,6 +1,7 @@
 package com.sadaqahapps.hadithlibrary
 
 import android.app.Application
+import android.os.Build
 import com.sadaqahapps.hadithlibrary.data.importexport.HadithDatasetImporter
 import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleInstaller
 import com.sadaqahapps.hadithlibrary.data.kg.HadithKgExternalSqliteReader
@@ -59,9 +60,12 @@ class HadithLibraryApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Silently checks for an optional pre-bundled Sunnah.com asset; never fabricates data.
-        appScope.launch {
-            sunnahBundleInstaller.installBundledAssetIfPresent()
+        // Silently checks for an optional pre-bundled Sunnah.com asset on Android devices/emulators;
+        // Robolectric tests invoke SunnahBundleInstaller explicitly when testing asset import.
+        if (!Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) {
+            appScope.launch {
+                sunnahBundleInstaller.installBundledAssetIfPresent()
+            }
         }
     }
 }

@@ -52,6 +52,7 @@ import com.sadaqahapps.hadithlibrary.ui.components.DatabaseStackIcon
 import com.sadaqahapps.hadithlibrary.ui.components.OpenBookDuotoneIcon
 import com.sadaqahapps.hadithlibrary.ui.components.RosetteDivider
 import com.sadaqahapps.hadithlibrary.ui.components.SanadChainIcon
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
@@ -68,7 +69,8 @@ fun AdvancedStudiesHomeScreen(
     onSearchHadithsClick: () -> Unit,
     onSearchNarratorsClick: () -> Unit,
     onExploreSanadsClick: () -> Unit,
-    onHadithDatabasesClick: () -> Unit
+    onHadithDatabasesClick: () -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val installedCount = databases.count { it.isInstalled }
@@ -123,6 +125,9 @@ fun AdvancedStudiesHomeScreen(
                             contentDescription = "Hadith terms glossary",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

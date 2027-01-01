@@ -48,8 +48,14 @@ interface HadithDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertChapterIgnore(chapter: ChapterEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertChaptersIgnore(chapters: List<ChapterEntity>): List<Long>
+
     @Update
     suspend fun updateChapter(chapter: ChapterEntity)
+
+    @Update
+    suspend fun updateChapters(chapters: List<ChapterEntity>)
 
     @Query("SELECT * FROM chapters WHERE collectionId = :collectionId AND bookId = :bookId AND sourceChapterId = :sourceChapterId LIMIT 1")
     suspend fun getChapterBySourceId(collectionId: Long, bookId: Long, sourceChapterId: String): ChapterEntity?
@@ -63,8 +69,17 @@ interface HadithDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertHadithIgnore(hadith: HadithEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertHadithsIgnore(hadiths: List<HadithEntity>): List<Long>
+
     @Update
     suspend fun updateHadith(hadith: HadithEntity)
+
+    @Update
+    suspend fun updateHadiths(hadiths: List<HadithEntity>)
+
+    @Query("SELECT * FROM hadiths WHERE collectionId = :collectionId")
+    suspend fun getHadithsForCollectionSnapshot(collectionId: Long): List<HadithEntity>
 
     @Query("SELECT * FROM hadiths WHERE collectionId = :collectionId AND bookId = :bookId AND hadithNumber = :hadithNumber LIMIT 1")
     suspend fun getHadithByNaturalKey(collectionId: Long, bookId: Long, hadithNumber: String): HadithEntity?
@@ -98,11 +113,17 @@ interface HadithDao {
     @Query("DELETE FROM collections WHERE id = :collectionId")
     suspend fun deleteCollectionById(collectionId: Long)
 
-    @Query("SELECT * FROM books WHERE collectionId = :collectionId ORDER BY sortOrder ASC")
+    @Query("SELECT * FROM books WHERE collectionId = :collectionId ORDER BY sortOrder ASC, id ASC")
     fun observeBooksForCollection(collectionId: Long): Flow<List<BookEntity>>
 
-    @Query("SELECT * FROM chapters WHERE bookId = :bookId ORDER BY sortOrder ASC")
+    @Query("SELECT * FROM books WHERE id = :bookId LIMIT 1")
+    suspend fun getBookById(bookId: Long): BookEntity?
+
+    @Query("SELECT * FROM chapters WHERE bookId = :bookId ORDER BY sortOrder ASC, id ASC")
     fun observeChaptersForBook(bookId: Long): Flow<List<ChapterEntity>>
+
+    @Query("SELECT COUNT(*) FROM hadiths WHERE bookId = :bookId AND chapterId IS NULL")
+    suspend fun countUnlinkedHadithsInBook(bookId: Long): Int
 
     @Query("SELECT COUNT(*) FROM hadiths")
     fun observeTotalHadithCount(): Flow<Int>
@@ -147,8 +168,12 @@ interface HadithDao {
         INNER JOIN books b ON h.bookId = b.id
         LEFT JOIN chapters ch ON h.chapterId = ch.id
         WHERE h.bookId = :bookId
-          AND (:chapterId IS NULL OR h.chapterId = :chapterId)
-        ORDER BY h.sortOrder ASC
+          AND (
+              :chapterId IS NULL
+              OR (:chapterId = -1 AND h.chapterId IS NULL)
+              OR h.chapterId = :chapterId
+          )
+        ORDER BY h.sortOrder ASC, h.id ASC
         LIMIT :limit OFFSET :offset
         """
     )
@@ -185,7 +210,7 @@ interface HadithDao {
               OR COALESCE(h.arabicTextNormalized, '') LIKE '%' || :normalizedArabicQuery || '%'
               OR LOWER(COALESCE(h.narrator, '')) LIKE '%' || LOWER(:rawQuery) || '%'
           )
-        ORDER BY h.collectionId ASC, h.sortOrder ASC
+        ORDER BY h.collectionId ASC, h.sortOrder ASC, h.id ASC
         LIMIT :limit OFFSET :offset
         """
     )

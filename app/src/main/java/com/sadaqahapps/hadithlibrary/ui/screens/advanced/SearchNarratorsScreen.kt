@@ -65,6 +65,7 @@ import com.sadaqahapps.hadithlibrary.data.local.model.EvidenceClassification
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorSummaryItem
 import com.sadaqahapps.hadithlibrary.data.repository.AdvancedStudiesRepository
 import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
@@ -84,7 +85,8 @@ fun SearchNarratorsScreen(
     initialOnlineMode: Boolean = false,
     onBackClick: () -> Unit,
     onOpenDatabasesClick: () -> Unit,
-    onNarratorClick: (databaseId: Long, rawiExternalId: String, fallbackNameArabic: String) -> Unit
+    onNarratorClick: (databaseId: Long, rawiExternalId: String, fallbackNameArabic: String) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
@@ -245,6 +247,9 @@ fun SearchNarratorsScreen(
                             contentDescription = "Hadith terms glossary",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

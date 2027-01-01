@@ -74,6 +74,7 @@ import com.sadaqahapps.hadithlibrary.data.local.model.KgHadithWithSanads
 import com.sadaqahapps.hadithlibrary.data.local.model.NarratorFullProfile
 import com.sadaqahapps.hadithlibrary.data.local.model.SanadSummaryItem
 import com.sadaqahapps.hadithlibrary.data.repository.AdvancedStudiesRepository
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.ArabicFontChoice
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
@@ -94,7 +95,8 @@ fun SanadExplorerScreen(
     initialSanadId: String = "",
     onBackClick: () -> Unit,
     onOpenDatabasesClick: () -> Unit,
-    onNarratorClick: (databaseId: Long, rawiExternalId: String, fallbackNameArabic: String) -> Unit
+    onNarratorClick: (databaseId: Long, rawiExternalId: String, fallbackNameArabic: String) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
@@ -290,6 +292,9 @@ fun SanadExplorerScreen(
                             contentDescription = "Hadith terms glossary",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

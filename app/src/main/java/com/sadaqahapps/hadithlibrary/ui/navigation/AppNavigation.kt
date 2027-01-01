@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -129,6 +130,8 @@ fun HadithLibraryNavHost(
     val collections by repository.observeCollections().collectAsState(initial = emptyList())
     val progressStats by repository.observeLibraryProgressStats().collectAsState(initial = LibraryProgressStats())
     val kgDatabases by advancedRepository.observeDatabases().collectAsState(initial = emptyList())
+    val installerState by (sunnahBundleInstaller?.state?.collectAsState()
+        ?: remember { mutableStateOf(com.sadaqahapps.hadithlibrary.data.importexport.SunnahInstallState.Idle) })
 
     var dailyHadithId by remember { mutableStateOf<Long?>(null) }
 
@@ -140,6 +143,28 @@ fun HadithLibraryNavHost(
         dailyHadithId?.let { repository.observeHadith(it) }
     }
     val hadithOfTheDay = dailyHadithFlow?.collectAsState(initial = null)?.value
+
+    val topLevelTabRoutes = listOf(
+        AppRoutes.COLLECTIONS,
+        AppRoutes.FOLDERS,
+        AppRoutes.PROGRESS,
+        AppRoutes.MORE
+    )
+
+    fun navigateHome() {
+        val popped = navController.popBackStack(AppRoutes.HOME, inclusive = false)
+        if (!popped && navController.currentDestination?.route != AppRoutes.HOME) {
+            navController.navigate(AppRoutes.HOME) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    inclusive = true
+                }
+                launchSingleTop = true
+            }
+        }
+        topLevelTabRoutes.forEach { tabRoute ->
+            navController.clearBackStack(tabRoute)
+        }
+    }
 
     val topLevelRoutes = setOf(
         AppRoutes.HOME,
@@ -165,17 +190,23 @@ fun HadithLibraryNavHost(
                 SadaqahBottomNavBar(
                     selectedTab = selectedTab,
                     onTabSelected = { tab ->
-                        val target = when (tab) {
-                            TopLevelTab.HOME -> AppRoutes.HOME
-                            TopLevelTab.COLLECTIONS -> AppRoutes.COLLECTIONS
-                            TopLevelTab.FOLDERS -> AppRoutes.FOLDERS
-                            TopLevelTab.PROGRESS -> AppRoutes.PROGRESS
-                            TopLevelTab.MORE -> AppRoutes.MORE
-                        }
-                        navController.navigate(target) {
-                            popUpTo(AppRoutes.HOME) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                        if (tab == TopLevelTab.HOME) {
+                            navigateHome()
+                        } else {
+                            val target = when (tab) {
+                                TopLevelTab.HOME -> AppRoutes.HOME
+                                TopLevelTab.COLLECTIONS -> AppRoutes.COLLECTIONS
+                                TopLevelTab.FOLDERS -> AppRoutes.FOLDERS
+                                TopLevelTab.PROGRESS -> AppRoutes.PROGRESS
+                                TopLevelTab.MORE -> AppRoutes.MORE
+                            }
+                            navController.navigate(target) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     }
                 )
@@ -199,16 +230,27 @@ fun HadithLibraryNavHost(
                         progressStats = progressStats,
                         preferences = preferences,
                         onReadHadithClick = { id -> navController.navigate(AppRoutes.hadithDetail(id)) },
-                        onSeeAllCollectionsClick = { navController.navigate(AppRoutes.COLLECTIONS) },
+                        onSeeAllCollectionsClick = {
+                            navController.navigate(AppRoutes.COLLECTIONS) { launchSingleTop = true }
+                        },
                         onCollectionClick = { id -> navController.navigate(AppRoutes.collectionDetail(id)) },
-                        onImportDatasetClick = { navController.navigate(AppRoutes.COLLECTIONS) },
+                        onImportDatasetClick = {
+                            navController.navigate(AppRoutes.COLLECTIONS) { launchSingleTop = true }
+                        },
                         onBookmarksClick = { navController.navigate(AppRoutes.BOOKMARKS) },
-                        onFoldersClick = { navController.navigate(AppRoutes.FOLDERS) },
+                        onFoldersClick = {
+                            navController.navigate(AppRoutes.FOLDERS) { launchSingleTop = true }
+                        },
                         onMemoriseClick = { navController.navigate(AppRoutes.memorise(dailyHadithId)) },
                         onQuizClick = { navController.navigate(AppRoutes.QUIZ) },
-                        onProgressDetailClick = { navController.navigate(AppRoutes.PROGRESS) },
-                        onOpenLibraryClick = { navController.navigate(AppRoutes.COLLECTIONS) },
-                        onSearchClick = { navController.navigate(AppRoutes.search("", advanced = false)) }
+                        onProgressDetailClick = {
+                            navController.navigate(AppRoutes.PROGRESS) { launchSingleTop = true }
+                        },
+                        onOpenLibraryClick = {
+                            navController.navigate(AppRoutes.COLLECTIONS) { launchSingleTop = true }
+                        },
+                        onSearchClick = { navController.navigate(AppRoutes.search("", advanced = false)) },
+                        installerState = installerState
                     )
                 }
 
@@ -243,7 +285,9 @@ fun HadithLibraryNavHost(
                         onMemoriseClick = { navController.navigate(AppRoutes.memorise()) },
                         onQuizClick = { navController.navigate(AppRoutes.QUIZ) },
                         onAdvancedSearchClick = { navController.navigate(AppRoutes.search("", advanced = true)) },
-                        onCollectionsClick = { navController.navigate(AppRoutes.COLLECTIONS) },
+                        onCollectionsClick = {
+                            navController.navigate(AppRoutes.COLLECTIONS) { launchSingleTop = true }
+                        },
                         onSettingsClick = { navController.navigate(AppRoutes.SETTINGS) },
                         onAboutClick = { navController.navigate(AppRoutes.ABOUT) }
                     )
@@ -264,7 +308,8 @@ fun HadithLibraryNavHost(
                         onExploreSanadsClick = {
                             navController.navigate(AppRoutes.sanadExplorer(startOnline = !hasOffline))
                         },
-                        onHadithDatabasesClick = { navController.navigate(AppRoutes.HADITH_DATABASES) }
+                        onHadithDatabasesClick = { navController.navigate(AppRoutes.HADITH_DATABASES) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -276,7 +321,8 @@ fun HadithLibraryNavHost(
                         researchDbManager = researchDbManager,
                         onBackClick = { navController.popBackStack() },
                         onOpenSanadExplorer = { navController.navigate(AppRoutes.searchHadiths(startOnline = false)) },
-                        onBrowseOnlineClick = { navController.navigate(AppRoutes.searchHadiths(startOnline = true)) }
+                        onBrowseOnlineClick = { navController.navigate(AppRoutes.searchHadiths(startOnline = true)) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -296,7 +342,8 @@ fun HadithLibraryNavHost(
                         onOpenDatabasesClick = { navController.navigate(AppRoutes.HADITH_DATABASES) },
                         onNarratorClick = { dbId, rawiExtId, fallbackName ->
                             navController.navigate(AppRoutes.narratorProfile(dbId, rawiExtId, fallbackName))
-                        }
+                        },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -315,7 +362,8 @@ fun HadithLibraryNavHost(
                         onOpenDatabasesClick = { navController.navigate(AppRoutes.HADITH_DATABASES) },
                         onNarratorClick = { dbId, rawiExtId, fallbackName ->
                             navController.navigate(AppRoutes.narratorProfile(dbId, rawiExtId, fallbackName))
-                        }
+                        },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -344,7 +392,8 @@ fun HadithLibraryNavHost(
                         onOpenDatabasesClick = { navController.navigate(AppRoutes.HADITH_DATABASES) },
                         onNarratorClick = { dbId, rawiExtId, fallbackName ->
                             navController.navigate(AppRoutes.narratorProfile(dbId, rawiExtId, fallbackName))
-                        }
+                        },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -378,7 +427,8 @@ fun HadithLibraryNavHost(
                                     sanadId = assocSanadId
                                 )
                             )
-                        }
+                        },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -397,7 +447,8 @@ fun HadithLibraryNavHost(
                         collections = collections,
                         repository = repository,
                         onBackClick = { navController.popBackStack() },
-                        onHadithClick = { id -> navController.navigate(AppRoutes.hadithDetail(id)) }
+                        onHadithClick = { id -> navController.navigate(AppRoutes.hadithDetail(id)) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -410,7 +461,8 @@ fun HadithLibraryNavHost(
                         collectionId = collectionId,
                         repository = repository,
                         onBackClick = { navController.popBackStack() },
-                        onBookClick = { bookId -> navController.navigate(AppRoutes.bookChapters(bookId)) }
+                        onBookClick = { bookId -> navController.navigate(AppRoutes.bookChapters(bookId)) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -423,7 +475,8 @@ fun HadithLibraryNavHost(
                         bookId = bookId,
                         repository = repository,
                         onBackClick = { navController.popBackStack() },
-                        onHadithClick = { id -> navController.navigate(AppRoutes.hadithDetail(id)) }
+                        onHadithClick = { id -> navController.navigate(AppRoutes.hadithDetail(id)) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -437,7 +490,8 @@ fun HadithLibraryNavHost(
                         repository = repository,
                         preferences = preferences,
                         onBackClick = { navController.popBackStack() },
-                        onMemoriseClick = { id -> navController.navigate(AppRoutes.memorise(id)) }
+                        onMemoriseClick = { id -> navController.navigate(AppRoutes.memorise(id)) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -445,7 +499,8 @@ fun HadithLibraryNavHost(
                     BookmarksAndNotesScreen(
                         repository = repository,
                         onBackClick = { navController.popBackStack() },
-                        onHadithClick = { id -> navController.navigate(AppRoutes.hadithDetail(id)) }
+                        onHadithClick = { id -> navController.navigate(AppRoutes.hadithDetail(id)) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -458,7 +513,8 @@ fun HadithLibraryNavHost(
                         initialHadithId = idArg.takeIf { it > 0L },
                         repository = repository,
                         onBackClick = { navController.popBackStack() },
-                        onPickFromBookmarksClick = { navController.navigate(AppRoutes.BOOKMARKS) }
+                        onPickFromBookmarksClick = { navController.navigate(AppRoutes.BOOKMARKS) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -466,7 +522,8 @@ fun HadithLibraryNavHost(
                     QuizScreen(
                         collections = collections,
                         repository = repository,
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackStack() },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
@@ -475,15 +532,19 @@ fun HadithLibraryNavHost(
                         preferences = preferences,
                         repository = repository,
                         onBackClick = { navController.popBackStack() },
-                        onManageDatasetsClick = { navController.navigate(AppRoutes.COLLECTIONS) },
-                        onAboutClick = { navController.navigate(AppRoutes.ABOUT) }
+                        onManageDatasetsClick = {
+                            navController.navigate(AppRoutes.COLLECTIONS) { launchSingleTop = true }
+                        },
+                        onAboutClick = { navController.navigate(AppRoutes.ABOUT) },
+                        onHomeClick = ::navigateHome
                     )
                 }
 
                 composable(AppRoutes.ABOUT) {
                     AboutSadaqahAppsScreen(
                         collections = collections,
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackStack() },
+                        onHomeClick = ::navigateHome
                     )
                 }
             }

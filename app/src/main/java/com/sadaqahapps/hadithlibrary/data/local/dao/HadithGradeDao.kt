@@ -22,6 +22,16 @@ interface HadithGradeDao {
     @Query("SELECT COUNT(*) FROM hadith_grades")
     suspend fun countAllGrades(): Int
 
+    @Query(
+        """
+        SELECT g.* FROM hadith_grades g
+        INNER JOIN hadiths h ON g.hadithId = h.id
+        WHERE h.collectionId = :collectionId
+        ORDER BY g.hadithId ASC, g.sortOrder ASC, g.id ASC
+        """
+    )
+    suspend fun getGradesForCollectionSnapshot(collectionId: Long): List<HadithGradeEntity>
+
     @Query("DELETE FROM hadith_grades WHERE hadithId = :hadithId")
     suspend fun deleteGradesForHadith(hadithId: Long)
 

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.local.model.NoteWithHadithSummary
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
@@ -65,7 +66,8 @@ import kotlinx.coroutines.launch
 fun BookmarksAndNotesScreen(
     repository: HadithRepository,
     onBackClick: () -> Unit,
-    onHadithClick: (Long) -> Unit
+    onHadithClick: (Long) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
@@ -88,7 +90,9 @@ fun BookmarksAndNotesScreen(
                         text = "Bookmarks & Study Notes",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = SadaqahColors.WarmIvory
+                        color = SadaqahColors.WarmIvory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -98,6 +102,11 @@ fun BookmarksAndNotesScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

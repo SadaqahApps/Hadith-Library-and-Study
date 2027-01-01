@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -59,9 +61,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sadaqahapps.hadithlibrary.data.local.entity.BookEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.HadithGradeEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.HadithWithContext
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
@@ -70,6 +75,7 @@ import com.sadaqahapps.hadithlibrary.ui.components.BookmarkDuotoneIcon
 import com.sadaqahapps.hadithlibrary.ui.components.FolderDuotoneIcon
 import com.sadaqahapps.hadithlibrary.ui.components.MemoriseMindIcon
 import com.sadaqahapps.hadithlibrary.ui.components.RosetteDivider
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.ArabicFontChoice
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
@@ -85,7 +91,8 @@ fun HadithDetailScreen(
     repository: HadithRepository,
     preferences: UserPreferencesEntity,
     onBackClick: () -> Unit,
-    onMemoriseClick: (Long) -> Unit
+    onMemoriseClick: (Long) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val context = LocalContext.current
@@ -95,6 +102,9 @@ fun HadithDetailScreen(
     val hadith by repository.observeHadith(hadithId).collectAsState(initial = null)
     val hadithEntity by repository.observeHadithEntity(hadithId).collectAsState(initial = null)
     val hadithGrades by repository.observeGradesForHadith(hadithId).collectAsState(initial = emptyList())
+    val bookEntity by produceState<BookEntity?>(initialValue = null, key1 = hadith?.bookId) {
+        value = hadith?.bookId?.let { repository.getBookById(it) }
+    }
     val chapterEntity by repository.observeChapterById(hadith?.chapterId ?: -1L).collectAsState(initial = null)
     val notes by repository.observeNotesForHadith(hadithId).collectAsState(initial = emptyList())
     val allFolders by repository.observeAllFolders().collectAsState(initial = emptyList())
@@ -117,10 +127,15 @@ fun HadithDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = hadith?.let { "${it.collectionNameEnglish} #${it.hadithNumber}" } ?: "Hadith Reader",
+                        text = hadith?.let { h ->
+                            if (h.hadithNumber.isNotBlank()) "${h.collectionNameEnglish} #${h.hadithNumber}"
+                            else h.collectionNameEnglish
+                        } ?: "Hadith Reader",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = SadaqahColors.WarmIvory
+                        color = SadaqahColors.WarmIvory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -152,7 +167,7 @@ fun HadithDetailScreen(
                         }
                         IconButton(
                             onClick = {
-                                val text = buildShareText(h)
+                                val text = buildShareText(h, hadithGrades)
                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
                                     putExtra(Intent.EXTRA_TEXT, text)
@@ -167,6 +182,9 @@ fun HadithDetailScreen(
                                 tint = SadaqahColors.WarmIvory
                             )
                         }
+                    }
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)
@@ -213,24 +231,50 @@ fun HadithDetailScreen(
                         fontSize = 16.sp,
                         color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen
                     )
+                    if (!current.collectionNameArabic.isNullOrBlank()) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(
+                                text = current.collectionNameArabic,
+                                fontFamily = NotoNaskhArabicFontFamily,
+                                fontSize = 15.sp,
+                                color = colors.arabicText,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                     Text(
                         text = "Book ${current.bookNumber}: ${current.bookTitleEnglish}",
                         fontSize = 13.sp,
                         color = colors.textPrimary
                     )
+                    val bookAr = bookEntity?.titleArabic
+                    if (!bookAr.isNullOrBlank()) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(
+                                text = bookAr,
+                                fontFamily = NotoNaskhArabicFontFamily,
+                                fontSize = 13.5.sp,
+                                color = colors.textSecondary,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                     val ch = chapterEntity
                     if (ch != null) {
                         val enNum = ch.chapterNumberEnglish ?: ch.chapterNumber
+                        val enPrefix = enNum?.takeIf { it.isNotBlank() }?.let { "Chapter $it" } ?: "Chapter"
+                        val enLabel = if (ch.titleEnglish.isNotBlank()) "$enPrefix: ${ch.titleEnglish}" else enPrefix
                         val arNum = ch.chapterNumberArabic
                         Text(
-                            text = "Chapter ${enNum ?: ""}: ${ch.titleEnglish}",
+                            text = enLabel,
                             fontSize = 12.5.sp,
                             color = colors.textSecondary
                         )
                         if (!ch.titleArabic.isNullOrBlank()) {
+                            val arPrefix = arNum?.takeIf { it.isNotBlank() }?.let { "باب $it: " } ?: ""
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                 Text(
-                                    text = "${arNum?.let { "باب $it: " } ?: ""}${ch.titleArabic}",
+                                    text = "$arPrefix${ch.titleArabic}",
                                     fontFamily = NotoNaskhArabicFontFamily,
                                     fontSize = 13.5.sp,
                                     color = colors.textSecondary,
@@ -246,7 +290,11 @@ fun HadithDetailScreen(
                         )
                     }
                     Text(
-                        text = "Hadith Number: ${current.hadithNumber}",
+                        text = if (current.hadithNumber.isNotBlank()) {
+                            "Hadith Number: ${current.hadithNumber}"
+                        } else {
+                            "Hadith Number: Not assigned in source"
+                        },
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = colors.textSecondary
@@ -334,8 +382,13 @@ fun HadithDetailScreen(
                         fontSize = 14.5.sp,
                         color = colors.textPrimary
                     )
+                    val fallbackRef = if (current.hadithNumber.isNotBlank()) {
+                        "${current.collectionNameEnglish}, Book ${current.bookNumber}, Hadith ${current.hadithNumber}"
+                    } else {
+                        "${current.collectionNameEnglish}, Book ${current.bookNumber}"
+                    }
                     Text(
-                        text = "Full Reference: ${current.collectionReference ?: "${current.collectionNameEnglish}, Book ${current.bookNumber}, Hadith ${current.hadithNumber}"}",
+                        text = "Full Reference: ${current.collectionReference ?: fallbackRef}",
                         fontSize = 12.5.sp,
                         color = colors.textSecondary
                     )
@@ -349,12 +402,25 @@ fun HadithDetailScreen(
                         hadithGrades.forEach { g ->
                             val scholar = g.gradedBy.ifBlank { "Source unspecified" }
                             val langTag = g.lang.uppercase()
-                            Text(
-                                text = "• ${g.grade} — $scholar ($langTag)",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = SadaqahColors.SemanticSuccess
-                            )
+                            if (g.lang.equals("ar", ignoreCase = true)) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                    Text(
+                                        text = "• ${g.grade} — $scholar ($langTag)",
+                                        fontFamily = NotoNaskhArabicFontFamily,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = SadaqahColors.SemanticSuccess,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "• ${g.grade} — $scholar ($langTag)",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = SadaqahColors.SemanticSuccess
+                                )
+                            }
                         }
                     } else if (!current.grading.isNullOrBlank()) {
                         val scholarNote = current.gradingScholar?.let { " — Graded by $it" }
@@ -446,7 +512,7 @@ fun HadithDetailScreen(
                 AssistChip(
                     onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("Hadith", buildShareText(current)))
+                        cm.setPrimaryClip(ClipData.newPlainText("Hadith", buildShareText(current, hadithGrades)))
                         scope.launch { snackbarHostState.showSnackbar("Hadith copied to clipboard") }
                     },
                     label = { Text("Copy Text") },
@@ -566,6 +632,7 @@ fun HadithDetailScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable {
                                         scope.launch {
                                             if (isChecked) {
@@ -647,7 +714,7 @@ fun HadithDetailScreen(
     }
 }
 
-private fun buildShareText(h: HadithWithContext): String {
+private fun buildShareText(h: HadithWithContext, grades: List<HadithGradeEntity>): String {
     return buildString {
         if (!h.arabicText.isNullOrBlank()) appendLine(h.arabicText)
         if (!h.englishText.isNullOrBlank()) {
@@ -655,8 +722,18 @@ private fun buildShareText(h: HadithWithContext): String {
             appendLine(h.englishText)
         }
         appendLine()
-        append("${h.collectionNameEnglish} #${h.hadithNumber} (${h.bookTitleEnglish})")
-        if (!h.grading.isNullOrBlank()) {
+        val refLabel = if (h.hadithNumber.isNotBlank()) {
+            "${h.collectionNameEnglish} #${h.hadithNumber} (${h.bookTitleEnglish})"
+        } else {
+            "${h.collectionNameEnglish} (${h.bookTitleEnglish})"
+        }
+        append(refLabel)
+        if (grades.isNotEmpty()) {
+            val summary = grades.joinToString("; ") { g ->
+                if (g.gradedBy.isNotBlank()) "${g.grade} — ${g.gradedBy}" else g.grade
+            }
+            append(" — $summary")
+        } else if (!h.grading.isNullOrBlank()) {
             append(" — ${h.grading}")
             if (!h.gradingScholar.isNullOrBlank()) append(" (${h.gradingScholar})")
         }

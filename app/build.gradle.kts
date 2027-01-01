@@ -63,9 +63,16 @@ android {
         }
     }
 
+    androidResources {
+        noCompress += "gzbin"
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "1536m"
+            }
         }
     }
 }

@@ -35,12 +35,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
 import com.sadaqahapps.hadithlibrary.ui.components.SadaqahCrestLogo
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.ArabicFontChoice
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
@@ -55,7 +57,8 @@ fun SettingsScreen(
     repository: HadithRepository,
     onBackClick: () -> Unit,
     onManageDatasetsClick: () -> Unit,
-    onAboutClick: () -> Unit
+    onAboutClick: () -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
@@ -73,7 +76,9 @@ fun SettingsScreen(
                         text = "Reading & App Settings",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = SadaqahColors.WarmIvory
+                        color = SadaqahColors.WarmIvory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -83,6 +88,11 @@ fun SettingsScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)
@@ -265,7 +275,8 @@ fun SettingsScreen(
 @Composable
 fun AboutSadaqahAppsScreen(
     collections: List<CollectionEntity>,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     Scaffold(
@@ -277,7 +288,9 @@ fun AboutSadaqahAppsScreen(
                         text = "About SadaqahApps",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = SadaqahColors.WarmIvory
+                        color = SadaqahColors.WarmIvory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -287,6 +300,11 @@ fun AboutSadaqahAppsScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

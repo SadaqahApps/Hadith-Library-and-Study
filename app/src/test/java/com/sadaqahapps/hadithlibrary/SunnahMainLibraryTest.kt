@@ -27,9 +27,17 @@ import com.sadaqahapps.hadithlibrary.data.importexport.SunnahRefreshImporter
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import com.sadaqahapps.hadithlibrary.data.local.HadithDatabase
+import com.sadaqahapps.hadithlibrary.data.local.entity.AdvancedDatabaseEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.BookEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.ChapterEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.HadithEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.JamiiNarratorEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.KgRawiEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.MemorisationProgressEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.SearchFilter
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
+import com.sadaqahapps.hadithlibrary.data.search.ArabicTextNormalizer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -569,7 +577,8 @@ class SunnahMainLibraryTest {
                     val tampered = "{}".toByteArray(Charsets.UTF_8)
                     target.writeBytes(tampered)
                     onProgress(tampered.size.toLong(), tampered.size.toLong())
-                }
+                },
+                assetDir = "sunnah_unbundled_test"
             )
             assertEquals(SunnahAssetCheckResult.NoBundledAsset, badInstaller.installBundledAssetIfPresent())
             val failedResult = badInstaller.downloadAndInstallFromManifestUrl(
@@ -1043,6 +1052,230 @@ class SunnahMainLibraryTest {
             assertEquals(bukhariCh.id, h2.chapterId) // Linked cleanly across chunk boundary!
         } finally {
             chunkDir.deleteRecursively()
+            db.close()
+        }
+    }
+
+    @Test
+    fun realSunnahBundleAndBundledAsset_importIntoRoom_verifyAllCountsExceptionsSearchAndProtection() = runBlocking {
+        val db = openFreshDb("sunnah_full_e2e_${UUID.randomUUID()}.db")
+        try {
+            val repository = HadithRepository(db)
+
+            // 1. Seed pre-existing Bukhari #1 with all 5 study tables, plus Hadith-KG and Al-Jamii records.
+            val preColId = db.hadithDao().insertCollectionIgnore(
+                CollectionEntity(
+                    slug = "bukhari",
+                    nameEnglish = "Sahih al-Bukhari",
+                    nameArabic = "صحيح البخاري",
+                    compiler = null,
+                    description = null,
+                    sourceAttribution = "Sunnah.com",
+                    licenseInfo = "All rights reserved",
+                    totalHadithCount = 1,
+                    importedAtEpochMs = 1_000L
+                )
+            )
+            val preBookId = db.hadithDao().insertBookIgnore(
+                BookEntity(
+                    collectionId = preColId,
+                    bookNumber = "1",
+                    titleEnglish = "Revelation",
+                    titleArabic = null,
+                    sortOrder = 0
+                )
+            )
+            val preChId = db.hadithDao().insertChapterIgnore(
+                ChapterEntity(
+                    collectionId = preColId,
+                    bookId = preBookId,
+                    sourceChapterId = "1.00",
+                    chapterNumber = "1",
+                    titleEnglish = "Revelation",
+                    titleArabic = null,
+                    sortOrder = 0
+                )
+            )
+            val preHadithId = db.hadithDao().insertHadithIgnore(
+                HadithEntity(
+                    collectionId = preColId,
+                    bookId = preBookId,
+                    chapterId = preChId,
+                    hadithNumber = "1",
+                    collectionReference = null,
+                    englishUrn = 10L,
+                    arabicUrn = 100010L,
+                    arabicText = "إنما الأعمال بالنيات",
+                    arabicTextNormalized = ArabicTextNormalizer.normalizeForSearch("إنما الأعمال بالنيات"),
+                    englishText = "Placeholder before full import",
+                    narrator = null,
+                    topics = null,
+                    grading = null,
+                    gradingScholar = null,
+                    sourceProvenance = null,
+                    sortOrder = 0
+                )
+            )
+            repository.setBookmarked(preHadithId, true)
+            repository.saveNote(preHadithId, "Pre-existing note", "Must survive bundle import.")
+            val preFolderId = repository.createFolder("Protected Study", "Must stay intact", null)
+            repository.addHadithToFolder(preFolderId, preHadithId)
+            repository.updateMemorisationEntity(
+                MemorisationProgressEntity(
+                    hadithId = preHadithId,
+                    difficultyPercent = 35,
+                    repetitionsCompleted = 4,
+                    isMastered = false
+                )
+            )
+
+            val kgDbId = db.hadithKgDao().upsertDatabase(
+                AdvancedDatabaseEntity(
+                    slug = HadithDatabase.HADITH_KG_SLUG,
+                    nameEnglish = "Hadith KG",
+                    description = "Protected research graph",
+                    repositoryUrl = HadithDatabase.HADITH_KG_REPO_URL,
+                    authorAttribution = "EmadJumaah",
+                    licenseInfo = "CC-BY",
+                    storageMode = "ROOM",
+                    isInstalled = true,
+                    rawiCount = 1
+                )
+            )
+            db.hadithKgDao().insertRawis(
+                listOf(
+                    KgRawiEntity(
+                        databaseId = kgDbId,
+                        externalId = "kg_rawi_1",
+                        fullNameArabic = "يحيى بن سعيد الأنصاري",
+                        arabicNameNormalized = ArabicTextNormalizer.normalizeForSearch("يحيى بن سعيد الأنصاري")
+                    )
+                )
+            )
+            db.jamiiNarratorDao().insertNarratorIgnore(
+                JamiiNarratorEntity(
+                    jamiiRawiId = "jamii_9001",
+                    fullNameArabic = "عمر بن الخطاب",
+                    arabicNameNormalized = ArabicTextNormalizer.normalizeForSearch("عمر بن الخطاب")
+                )
+            )
+
+            // Clear any cached installed version from prior tests using fresh prefs key check via context
+            context.getSharedPreferences("sunnah_bundle_installer", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+
+            // 2. Verify direct asset stream & install from pre-bundled APK offline asset (`assets/sunnah/sunnah_bundle.json.gzbin`)
+            val directSha = context.assets.open("sunnah/sunnah_bundle.json.gzbin").use { SunnahBundleInstaller.sha256Hex(it) }
+            assertEquals("ca5bfeae5ea7e7726f47b3625de95ef4e0f9d90fbaf814949b5c5720e08c00ee", directSha)
+            val installer = SunnahBundleInstaller(context, db)
+            val assetResult = installer.installBundledAssetIfPresent()
+            assertTrue("Expected Imported result, got $assetResult", assetResult is SunnahAssetCheckResult.Imported)
+            val importReport = (assetResult as SunnahAssetCheckResult.Imported).report
+            assertEquals("Conflicts detected: ${importReport.conflicts}", 0, importReport.conflicts.size)
+            assertEquals("2027.01.01", installer.getLastInstalledVersion())
+
+            // 3. Verify exact Room SQLite counts across all 5 core library tables
+            fun countQuery(sql: String): Int {
+                db.openHelper.readableDatabase.query(sql).use { c ->
+                    assertTrue(c.moveToFirst())
+                    return c.getInt(0)
+                }
+            }
+            assertEquals(29, countQuery("SELECT COUNT(*) FROM collections"))
+            assertEquals(513, countQuery("SELECT COUNT(*) FROM books"))
+            assertEquals(15_588, countQuery("SELECT COUNT(*) FROM chapters"))
+            assertEquals(45_350, countQuery("SELECT COUNT(*) FROM hadiths"))
+            assertEquals(62_257, countQuery("SELECT COUNT(*) FROM hadith_grades"))
+
+            // 4. Verify chapterless books (72 total) and direct hadith browsing under book (e.g. shamail)
+            assertEquals(
+                72,
+                countQuery("SELECT COUNT(*) FROM books b WHERE NOT EXISTS (SELECT 1 FROM chapters c WHERE c.bookId = b.id)")
+            )
+            val shamailCol = db.hadithDao().getCollectionBySlug("shamail")!!
+            val shamailBooks = repository.observeBooksForCollection(shamailCol.id).first()
+            assertEquals(57, shamailBooks.size)
+            val shamailFirstBookHadiths = repository.getHadithsForBookPaged(shamailBooks.first().id, chapterId = null, limit = 100, offset = 0)
+            assertTrue(shamailFirstBookHadiths.isNotEmpty())
+            assertTrue(shamailFirstBookHadiths.all { it.chapterId == null })
+
+            // 5. Verify sentinel sourceChapterId="0.00" preservation (1,564 unlinked + 5 linked in bukhari book 96)
+            assertEquals(
+                1_564,
+                countQuery("SELECT COUNT(*) FROM hadiths WHERE chapterId IS NULL AND sourceChapterId = '0.00'")
+            )
+            val bukhariCol = db.hadithDao().getCollectionBySlug("bukhari")!!
+            val bukhariBook96 = db.hadithDao().getBookByNaturalKey(bukhariCol.id, "96")!!
+            assertEquals(0, repository.countUnlinkedHadithsInBook(bukhariBook96.id))
+            val bulughCol = db.hadithDao().getCollectionBySlug("bulugh")!!
+            val bulughBook14 = db.hadithDao().getBookByNaturalKey(bulughCol.id, "14")!!
+            assertEquals(17, repository.countUnlinkedHadithsInBook(bulughBook14.id))
+            val bulughUnlinked = repository.getHadithsForBookPaged(bulughBook14.id, chapterId = -1L, limit = 50, offset = 0)
+            assertEquals(17, bulughUnlinked.size)
+            assertTrue(bulughUnlinked.all { it.chapterId == null })
+
+            // 6. Verify distinct records sharing displayed hadithNumber with distinct URNs (e.g. bulugh #6)
+            val bulugh6a = db.hadithDao().getHadithByUrn(bulughCol.id, 2_000_060L, 2_100_060L)
+            val bulugh6b = db.hadithDao().getHadithByUrn(bulughCol.id, 2_000_070L, 2_100_070L)
+            assertNotNull(bulugh6a)
+            assertNotNull(bulugh6b)
+            assertTrue(bulugh6a!!.id != bulugh6b!!.id)
+            assertEquals("6", bulugh6a.hadithNumber)
+            assertEquals("6", bulugh6b.hadithNumber)
+
+            // 7. Verify the 1 record with empty displayed hadithNumber and valid URNs (mishkat)
+            val mishkatCol = db.hadithDao().getCollectionBySlug("mishkat")!!
+            val mishkatEmpty = db.hadithDao().getHadithByUrn(mishkatCol.id, 5_711_540L, 5_601_605L)
+            assertNotNull(mishkatEmpty)
+            assertEquals("", mishkatEmpty!!.hadithNumber)
+            assertNotNull(mishkatEmpty.chapterId)
+            assertEquals(2, db.hadithGradeDao().getGradesForHadith(mishkatEmpty.id).size)
+
+            // 8. Verify Bukhari #1 preserved exact pre-existing ID, text, gradings, and ALL protected data
+            val refreshedBukhari1 = db.hadithDao().getHadithEntityById(preHadithId)!!
+            assertEquals(preHadithId, refreshedBukhari1.id)
+            assertNotNull(refreshedBukhari1.rawArabicBody)
+            assertNotNull(refreshedBukhari1.rawEnglishBody)
+            assertTrue(refreshedBukhari1.englishText!!.contains("intentions", ignoreCase = true))
+            assertEquals(2, db.hadithGradeDao().getGradesForHadith(preHadithId).size)
+
+            assertEquals(1, repository.observeBookmarkedHadiths().first().size)
+            assertEquals(1, repository.observeNotesForHadith(preHadithId).first().size)
+            assertEquals(1, repository.observeAllFolders().first().size)
+            assertEquals(1, repository.observeHadithsInFolder(preFolderId).first().size)
+            assertEquals(35, repository.observeMemorisationProgress(preHadithId).first()!!.difficultyPercent)
+            assertEquals(1, countQuery("SELECT COUNT(*) FROM kg_databases"))
+            assertEquals(1, countQuery("SELECT COUNT(*) FROM kg_rawis"))
+            assertEquals(1, countQuery("SELECT COUNT(*) FROM jamii_narrators"))
+
+            // 9. Verify offline Arabic, English, and citation search
+            val arSearch = repository.searchHadiths(SearchFilter(query = "انما الاعمال بالنيات"), limit = 20)
+            assertTrue(arSearch.any { it.hadith.id == preHadithId })
+            val enSearch = repository.searchHadiths(SearchFilter(query = "Actions are judged by intentions"), limit = 20)
+            assertTrue(enSearch.isNotEmpty())
+            val citationSearch = repository.searchHadiths(SearchFilter(query = "Bukhari 1"), limit = 20)
+            assertTrue(citationSearch.any { it.hadith.id == preHadithId })
+
+            // 10. Verify bundled installer skips cleanly on subsequent launch
+            assertEquals(
+                SunnahAssetCheckResult.AlreadyInstalled("2027.01.01"),
+                installer.installBundledAssetIfPresent()
+            )
+
+            // 11. Verify direct streaming against the workspace 108 MB JSON bundle is 100% idempotent
+            val workspaceBundle = listOf(
+                File("tools/sunnah_sync/dist/2027.01.01/sunnah_bundle_2027.01.01.json"),
+                File("../tools/sunnah_sync/dist/2027.01.01/sunnah_bundle_2027.01.01.json")
+            ).firstOrNull { it.exists() }
+            assertNotNull("Verified workspace JSON bundle must exist", workspaceBundle)
+            val reimportReport = SunnahRefreshImporter(db).importBundleFile(workspaceBundle!!).getOrThrow()
+            assertEquals(0, reimportReport.conflicts.size)
+            assertEquals(0, reimportReport.hadithsInserted)
+            assertEquals(0, reimportReport.hadithsUpdated)
+            assertEquals(45_350, reimportReport.hadithsUnchanged)
+            assertEquals(45_350, countQuery("SELECT COUNT(*) FROM hadiths"))
+            assertEquals(62_257, countQuery("SELECT COUNT(*) FROM hadith_grades"))
+        } finally {
             db.close()
         }
     }

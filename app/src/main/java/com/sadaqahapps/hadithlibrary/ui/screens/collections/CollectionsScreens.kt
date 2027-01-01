@@ -71,6 +71,7 @@ import com.sadaqahapps.hadithlibrary.data.local.model.HadithWithContext
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
 import com.sadaqahapps.hadithlibrary.ui.components.OpenBookDuotoneIcon
 import com.sadaqahapps.hadithlibrary.ui.components.StackedBooksIcon
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
@@ -227,7 +228,17 @@ fun CollectionsScreen(
                     }
                 }
                 is SunnahInstallState.VerifyingChecksum -> "Verifying SHA-256 checksum…"
-                is SunnahInstallState.Importing -> "Importing Sunnah.com bundle (${st.sourceVersion})…"
+                is SunnahInstallState.Importing -> {
+                    val countPart = if (st.totalCollections != null) {
+                        " (${st.processedCollections}/${st.totalCollections})"
+                    } else if (st.processedCollections > 0) {
+                        " (${st.processedCollections})"
+                    } else {
+                        ""
+                    }
+                    val colPart = st.currentCollectionName?.let { " — $it" }.orEmpty()
+                    "Importing Sunnah.com bundle (${st.sourceVersion})$countPart$colPart…"
+                }
                 is SunnahInstallState.Installed ->
                     "Synced Sunnah.com bundle ${st.report.sourceVersion}: ${st.report.totalHadithsProcessed} hadiths processed (${st.report.hadithsInserted} added, ${st.report.hadithsUpdated} updated)."
                 is SunnahInstallState.Error -> "Sync failed: ${st.message}"
@@ -335,6 +346,7 @@ fun CollectionsScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .testTag("collection_card_${collection.slug}")
                             .clickable { onCollectionClick(collection.id) },
                         shape = RoundedCornerShape(14.dp),
                         color = colors.cardIvory,
@@ -532,7 +544,8 @@ fun CollectionDetailScreen(
     collectionId: Long,
     repository: HadithRepository,
     onBackClick: () -> Unit,
-    onBookClick: (Long) -> Unit
+    onBookClick: (Long) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     var collection by remember { mutableStateOf<CollectionEntity?>(null) }
@@ -551,7 +564,9 @@ fun CollectionDetailScreen(
                         text = collection?.nameEnglish ?: "Collection",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = SadaqahColors.WarmIvory
+                        color = SadaqahColors.WarmIvory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -561,6 +576,11 @@ fun CollectionDetailScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)
@@ -623,8 +643,27 @@ fun CollectionDetailScreen(
                 }
             }
 
-            items(books, key = { it.id }) { book ->
-                BookRowCard(book = book, onClick = { onBookClick(book.id) })
+            if (books.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.cardIvory,
+                        border = BorderStroke(1.dp, colors.cardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "This collection is listed in the Sunnah.com catalog metadata; 0 digitized books or hadiths are published in this snapshot.",
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                }
+            } else {
+                items(books, key = { it.id }) { book ->
+                    BookRowCard(book = book, onClick = { onBookClick(book.id) })
+                }
             }
         }
     }
@@ -636,6 +675,7 @@ private fun BookRowCard(book: BookEntity, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("book_card_${book.bookNumber}")
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         color = colors.cardIvory,
@@ -705,18 +745,30 @@ fun BookChaptersAndHadithsScreen(
     bookId: Long,
     repository: HadithRepository,
     onBackClick: () -> Unit,
-    onHadithClick: (Long) -> Unit
+    onHadithClick: (Long) -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
+    var bookEntity by remember { mutableStateOf<BookEntity?>(null) }
+    var unlinkedHadithsCount by remember { mutableIntStateOf(0) }
     val chapters by repository.observeChaptersForBook(bookId).collectAsState(initial = emptyList())
     var selectedChapterId by remember { mutableStateOf<Long?>(null) }
     var hadiths by remember { mutableStateOf<List<HadithWithContext>>(emptyList()) }
     var currentOffset by remember { mutableIntStateOf(0) }
     var hasMore by remember { mutableStateOf(true) }
+    var isLoading by remember { mutableStateOf(false) }
+    var queryGeneration by remember { mutableIntStateOf(0) }
     val pageSize = 30
 
+    LaunchedEffect(bookId) {
+        bookEntity = repository.getBookById(bookId)
+        unlinkedHadithsCount = repository.countUnlinkedHadithsInBook(bookId)
+    }
+
     fun loadFirstPage() {
+        val gen = ++queryGeneration
+        isLoading = true
         scope.launch {
             val firstBatch = repository.getHadithsForBookPaged(
                 bookId = bookId,
@@ -724,14 +776,19 @@ fun BookChaptersAndHadithsScreen(
                 limit = pageSize,
                 offset = 0
             )
-            hadiths = firstBatch
-            currentOffset = firstBatch.size
-            hasMore = firstBatch.size == pageSize
+            if (gen == queryGeneration) {
+                hadiths = firstBatch
+                currentOffset = firstBatch.size
+                hasMore = firstBatch.size == pageSize
+                isLoading = false
+            }
         }
     }
 
     fun loadMore() {
-        if (!hasMore) return
+        if (!hasMore || isLoading) return
+        val gen = queryGeneration
+        isLoading = true
         scope.launch {
             val nextBatch = repository.getHadithsForBookPaged(
                 bookId = bookId,
@@ -739,9 +796,14 @@ fun BookChaptersAndHadithsScreen(
                 limit = pageSize,
                 offset = currentOffset
             )
-            hadiths = hadiths + nextBatch
-            currentOffset += nextBatch.size
-            hasMore = nextBatch.size == pageSize
+            if (gen == queryGeneration) {
+                val existingIds = hadiths.map { it.id }.toHashSet()
+                val deduped = nextBatch.filter { existingIds.add(it.id) }
+                hadiths = hadiths + deduped
+                currentOffset += nextBatch.size
+                hasMore = nextBatch.size == pageSize
+                isLoading = false
+            }
         }
     }
 
@@ -755,7 +817,9 @@ fun BookChaptersAndHadithsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = hadiths.firstOrNull()?.bookTitleEnglish ?: "Book & Chapters",
+                        text = bookEntity?.titleEnglish
+                            ?: hadiths.firstOrNull()?.bookTitleEnglish
+                            ?: "Book & Chapters",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         color = SadaqahColors.WarmIvory,
@@ -770,6 +834,11 @@ fun BookChaptersAndHadithsScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)
@@ -794,6 +863,16 @@ fun BookChaptersAndHadithsScreen(
                             modifier = Modifier.testTag("book_chapter_all_chip")
                         )
                     }
+                    if (unlinkedHadithsCount > 0) {
+                        item {
+                            FilterChip(
+                                selected = selectedChapterId == -1L,
+                                onClick = { selectedChapterId = -1L },
+                                label = { Text("General / Unassigned ($unlinkedHadithsCount)") },
+                                modifier = Modifier.testTag("book_chapter_unlinked_chip")
+                            )
+                        }
+                    }
                     items(chapters, key = { it.id }) { chapter: ChapterEntity ->
                         FilterChip(
                             selected = selectedChapterId == chapter.id,
@@ -810,7 +889,8 @@ fun BookChaptersAndHadithsScreen(
                                     "$numLabel${chapter.titleEnglish.ifBlank { chapter.titleArabic.orEmpty() }}",
                                     maxLines = 1
                                 )
-                            }
+                            },
+                            modifier = Modifier.testTag("book_chapter_chip_${chapter.id}")
                         )
                     }
                 }
@@ -911,6 +991,7 @@ fun BookChaptersAndHadithsScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .testTag("hadith_card_${item.id}")
                             .clickable { onHadithClick(item.id) },
                         shape = RoundedCornerShape(12.dp),
                         color = colors.cardIvory,
@@ -922,10 +1003,15 @@ fun BookChaptersAndHadithsScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Hadith ${item.hadithNumber}",
+                                    text = if (item.hadithNumber.isNotBlank()) {
+                                        "Hadith ${item.hadithNumber}"
+                                    } else {
+                                        item.collectionReference?.takeIf { it.isNotBlank() } ?: "Unnumbered Hadith"
+                                    },
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen,
                                     fontSize = 13.sp
@@ -937,6 +1023,16 @@ fun BookChaptersAndHadithsScreen(
                                         fontSize = 11.5.sp
                                     )
                                 }
+                            }
+                            if (selectedChapterId == null && !item.chapterTitleEnglish.isNullOrBlank()) {
+                                val chNumPrefix = item.chapterNumber?.takeIf { it.isNotBlank() }?.let { "Ch. $it: " }.orEmpty()
+                                Text(
+                                    text = "$chNumPrefix${item.chapterTitleEnglish}",
+                                    fontSize = 11.5.sp,
+                                    color = colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                             if (!item.arabicText.isNullOrBlank()) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -971,9 +1067,12 @@ fun BookChaptersAndHadithsScreen(
                     item {
                         OutlinedButton(
                             onClick = { loadMore() },
-                            modifier = Modifier.fillMaxWidth()
+                            enabled = !isLoading,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("book_load_more_button")
                         ) {
-                            Text("Load More Hadiths")
+                            Text(if (isLoading) "Loading Hadiths…" else "Load More Hadiths")
                         }
                     }
                 }

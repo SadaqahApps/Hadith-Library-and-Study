@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.local.entity.BookEntity
@@ -47,6 +48,7 @@ import com.sadaqahapps.hadithlibrary.data.local.entity.ChapterEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.HadithWithContext
 import com.sadaqahapps.hadithlibrary.data.repository.HadithRepository
+import com.sadaqahapps.hadithlibrary.ui.components.TopBarHomeButton
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.SadaqahColors
@@ -210,7 +212,8 @@ object VerifiedQuizGenerator {
 fun QuizScreen(
     collections: List<CollectionEntity>,
     repository: HadithRepository,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onHomeClick: (() -> Unit)? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
@@ -299,7 +302,9 @@ fun QuizScreen(
                         text = "Hadith Knowledge Quiz",
                         fontFamily = LoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = SadaqahColors.WarmIvory
+                        color = SadaqahColors.WarmIvory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -309,6 +314,11 @@ fun QuizScreen(
                             contentDescription = "Back",
                             tint = SadaqahColors.WarmIvory
                         )
+                    }
+                },
+                actions = {
+                    if (onHomeClick != null) {
+                        TopBarHomeButton(onClick = onHomeClick)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SadaqahColors.ForestGreen)

@@ -49,6 +49,12 @@ class HadithRepository(
     suspend fun getCollectionById(collectionId: Long): CollectionEntity? =
         hadithDao.getCollectionById(collectionId)
 
+    suspend fun getBookById(bookId: Long): BookEntity? =
+        hadithDao.getBookById(bookId)
+
+    suspend fun countUnlinkedHadithsInBook(bookId: Long): Int =
+        hadithDao.countUnlinkedHadithsInBook(bookId)
+
     suspend fun deleteCollection(collectionId: Long) =
         hadithDao.deleteCollectionById(collectionId)
 
@@ -111,8 +117,45 @@ class HadithRepository(
         }
 
         val seenIds = exactMatches.map { it.id }.toHashSet()
+        val plan = MultilingualHadithQueryEngine.analyzeQuery(raw)
+
+        // Prioritize citation-resolved collection + hadithNumber matches (e.g., "Bukhari 1", "Muslim 5")
+        val citation = plan.parsedCitation
+        if (citation != null && citation.matchedCollection != null && citation.hadithNumber != null && filter.collectionId == null) {
+            val allCols = hadithDao.observeCollections().first()
+            val targetEntry = citation.matchedCollection
+            val targetNormEn = MultilingualHadithQueryEngine.foldLatinDiacritics(targetEntry.englishName)
+            val targetNormAr = ArabicTextNormalizer.normalizeForSearch(targetEntry.arabicName)
+            val resolvedCol = allCols.firstOrNull { col ->
+                val colEn = MultilingualHadithQueryEngine.foldLatinDiacritics(col.nameEnglish)
+                val colAr = col.nameArabic?.let { ArabicTextNormalizer.normalizeForSearch(it) }.orEmpty()
+                colEn.contains(targetNormEn) || targetNormEn.contains(colEn) ||
+                    (colAr.isNotEmpty() && colAr == targetNormAr) ||
+                    targetEntry.aliases.any { alias ->
+                        col.slug.equals(alias.replace(" ", ""), ignoreCase = true)
+                    }
+            }
+            if (resolvedCol != null && offset == 0) {
+                hadithDao.searchExactMatches(
+                    rawQuery = citation.hadithNumber,
+                    normalizedArabicQuery = citation.hadithNumber,
+                    collectionId = resolvedCol.id,
+                    bookId = filter.bookId,
+                    chapterId = filter.chapterId,
+                    narrator = filter.narratorQuery.trim(),
+                    topic = filter.topicQuery.trim(),
+                    limit = limit,
+                    offset = 0
+                ).forEach { item ->
+                    if (seenIds.add(item.id)) {
+                        results.add(HadithSearchResult(item, SearchMatchType.EXACT))
+                    }
+                }
+            }
+        }
+
         val ftsTokens = ArabicTextNormalizer.buildSafeFtsMatchQuery(raw)
-        if (ftsTokens.isNotBlank()) {
+        if (ftsTokens.isNotBlank() && results.size < limit) {
             val approxMatches = runCatching {
                 hadithDao.searchFtsMatches(
                     ftsMatchQuery = ftsTokens,
@@ -134,7 +177,6 @@ class HadithRepository(
         }
 
         // Multilingual concept / narrator / citation expansion (English, French, transliteration, Arabic)
-        val plan = MultilingualHadithQueryEngine.analyzeQuery(raw)
         val extraTerms = (plan.arabicKeywords + plan.latinVariants + listOfNotNull(plan.parsedCitation?.hadithNumber))
             .map { it.trim() }
             .filter { it.length >= 2 && it != raw }

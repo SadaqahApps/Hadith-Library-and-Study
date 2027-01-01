@@ -20,6 +20,23 @@ on:
         type: boolean
         required: false
         default: true
+      build_bundle:
+        description: "Build versioned app bundle after audit and validation pass"
+        type: boolean
+        required: false
+        default: true
+      snapshot_id:
+        description: "Optional snapshot ID (blank = current UTC YYYY-MM-DD, e.g. 2027-01-01)"
+        required: false
+        default: ""
+      existing_snapshot_run_id:
+        description: "Optional prior workflow run ID holding a preserved raw snapshot artifact (skips API acquisition)"
+        required: false
+        default: ""
+      existing_snapshot_artifact_name:
+        description: "Optional artifact name holding a preserved raw snapshot (requires existing_snapshot_run_id)"
+        required: false
+        default: ""
 
 concurrency:
   group: sunnah-com-data-sync
@@ -33,6 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
+      actions: read
       contents: write
     steps:
       - name: Checkout repository
@@ -46,7 +64,67 @@ jobs:
       - name: Run Sunnah sync unit tests
         run: python -m unittest discover -s tools/sunnah_sync/tests -v
 
+      - name: Resolve snapshot paths and mode
+        env:
+          SNAPSHOT_ID_INPUT: ${{ inputs.snapshot_id }}
+          EXISTING_RUN_ID: ${{ inputs.existing_snapshot_run_id }}
+          EXISTING_ARTIFACT_NAME: ${{ inputs.existing_snapshot_artifact_name }}
+        run: |
+          if [ -n "${EXISTING_RUN_ID}" ] && [ -z "${EXISTING_ARTIFACT_NAME}" ]; then
+            echo "::error::existing_snapshot_artifact_name is required when existing_snapshot_run_id is set."
+            exit 1
+          fi
+          if [ -z "${EXISTING_RUN_ID}" ] && [ -n "${EXISTING_ARTIFACT_NAME}" ]; then
+            echo "::error::existing_snapshot_run_id is required when existing_snapshot_artifact_name is set."
+            exit 1
+          fi
+          if [ -n "${EXISTING_RUN_ID}" ] && ! printf '%s' "${EXISTING_RUN_ID}" | grep -Eq '^[0-9]+$'; then
+            echo "::error::existing_snapshot_run_id must be numeric."
+            exit 1
+          fi
+
+          if [ -n "${EXISTING_RUN_ID}" ]; then
+            REUSE_SNAPSHOT="true"
+          else
+            REUSE_SNAPSHOT="false"
+          fi
+
+          if [ -n "${SNAPSHOT_ID_INPUT}" ]; then
+            SNAPSHOT_ID="${SNAPSHOT_ID_INPUT}"
+          else
+            SNAPSHOT_ID="$(date -u +%Y-%m-%d)"
+          fi
+
+          if ! printf '%s' "${SNAPSHOT_ID}" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+            echo "::error::snapshot_id may contain only letters, numbers, dots, underscores, and hyphens."
+            exit 1
+          fi
+
+          SOURCE_VERSION="${SNAPSHOT_ID//-/.}"
+          SNAPSHOT_DIR="tools/sunnah_sync/raw_snapshots/${SNAPSHOT_ID}"
+          OUT_DIR="tools/sunnah_sync/dist/${SOURCE_VERSION}"
+
+          {
+            echo "REUSE_SNAPSHOT=${REUSE_SNAPSHOT}"
+            echo "SNAPSHOT_ID=${SNAPSHOT_ID}"
+            echo "SOURCE_VERSION=${SOURCE_VERSION}"
+            echo "SNAPSHOT_DIR=${SNAPSHOT_DIR}"
+            echo "OUT_DIR=${OUT_DIR}"
+          } >> "$GITHUB_ENV"
+
+          mkdir -p "${OUT_DIR}"
+
+      - name: Download preserved raw snapshot artifact (skips API acquisition)
+        if: env.REUSE_SNAPSHOT == 'true' && inputs.dry_run != true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.existing_snapshot_artifact_name }}
+          run-id: ${{ inputs.existing_snapshot_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ env.SNAPSHOT_DIR }}
+
       - name: Restore resumable sync state cache
+        if: env.REUSE_SNAPSHOT != 'true'
         uses: actions/cache@v4
         with:
           path: tools/sunnah_sync/state
@@ -55,6 +133,7 @@ jobs:
             sunnah-sync-state-
 
       - name: Acquire immutable Sunnah.com raw snapshot
+        if: env.REUSE_SNAPSHOT != 'true'
         env:
           SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
           COLLECTIONS_INPUT: ${{ inputs.collections }}
@@ -64,9 +143,8 @@ jobs:
             echo "::error::SUNNAH_API_KEY repository secret is missing or empty."
             exit 1
           fi
-          SNAPSHOT_ID="$(date -u +%Y-%m-%d)"
           ARGS=(
-            "--snapshot-dir" "tools/sunnah_sync/raw_snapshots/${SNAPSHOT_ID}"
+            "--snapshot-dir" "${SNAPSHOT_DIR}"
             "--state-dir" "tools/sunnah_sync/state"
             "--max-rps" "4.0"
             "--max-daily-requests" "4500"
@@ -79,22 +157,104 @@ jobs:
           fi
           python tools/sunnah_sync/sync_sunnah.py "${ARGS[@]}"
 
-      - name: Validate snapshot and build versioned app bundle
-        if: inputs.dry_run != true
+      - name: Record raw snapshot SHA-256 inventory (read-only)
+        if: always() && inputs.dry_run != true && env.SNAPSHOT_DIR != ''
         run: |
-          SNAPSHOT_ID="$(date -u +%Y-%m-%d)"
-          SOURCE_VERSION="$(date -u +%Y.%m.%d)"
-          OUT_DIR="tools/sunnah_sync/dist/${SOURCE_VERSION}"
+          if [ -d "${SNAPSHOT_DIR}" ] && [ -n "$(find "${SNAPSHOT_DIR}" -type f -print -quit)" ]; then
+            mkdir -p "${OUT_DIR}"
+            find "${SNAPSHOT_DIR}" -type f -print0 | sort -z | xargs -0 sha256sum > "${OUT_DIR}/raw_snapshot_sha256.txt"
+          fi
+
+      - name: Preserve raw Sunnah.com snapshot as downloadable artifact
+        if: always() && inputs.dry_run != true && env.REUSE_SNAPSHOT != 'true' && env.SNAPSHOT_DIR != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnah-raw-snapshot-${{ env.SNAPSHOT_ID }}-run-${{ github.run_number }}
+          path: ${{ env.SNAPSHOT_DIR }}/
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+
+      - name: Run read-only snapshot audit and validation reports
+        if: always() && inputs.dry_run != true && env.SNAPSHOT_DIR != ''
+        run: |
+          if [ ! -d "${SNAPSHOT_DIR}" ] || [ -z "$(find "${SNAPSHOT_DIR}" -type f -print -quit)" ]; then
+            echo "::warning::Raw snapshot directory ${SNAPSHOT_DIR} is missing or empty; skipping audit and validation."
+            exit 0
+          fi
+
+          mkdir -p "${OUT_DIR}"
+          AUDIT_EXIT=0
+          VALIDATE_EXIT=0
+
+          python tools/sunnah_sync/audit_snapshot.py \
+            --snapshot-dir "${SNAPSHOT_DIR}" \
+            --output "${OUT_DIR}/audit_report.json" >/dev/null || AUDIT_EXIT=$?
+
+          python tools/sunnah_sync/validate_export.py \
+            --snapshot-dir "${SNAPSHOT_DIR}" \
+            --report "${OUT_DIR}/validation_report.json" >/dev/null || VALIDATE_EXIT=$?
+
+          python - "${OUT_DIR}/audit_report.json" "${OUT_DIR}/validation_report.json" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          from pathlib import Path
+
+          audit_path, val_path = Path(sys.argv[1]), Path(sys.argv[2])
+          print("### Sunnah.com Snapshot Diagnostic Summary")
+          if val_path.exists():
+              vr = json.loads(val_path.read_text(encoding="utf-8"))
+              print(f"- Validation status: `{vr.get('status')}` (errors={vr.get('totalErrors')}, warnings={vr.get('totalWarnings')})")
+              print(f"- Counts: `{json.dumps(vr.get('counts', {}), ensure_ascii=False)}`")
+              if vr.get("errorCategories"):
+                  print(f"- Error categories: `{json.dumps(vr['errorCategories'], ensure_ascii=False)}`")
+              if vr.get("warningCategories"):
+                  print(f"- Warning categories: `{json.dumps(vr['warningCategories'], ensure_ascii=False)}`")
+          if audit_path.exists():
+              ar = json.loads(audit_path.read_text(encoding="utf-8"))
+              ch = {k: v.get("count", 0) for k, v in ar.get("chapterIdMismatches", {}).items()}
+              sh = {k: v.get("count", 0) for k, v in ar.get("sharedHadithNumbers", {}).items()}
+              ms = {k: v.get("count", 0) for k, v in ar.get("missingHadithNumbers", {}).items()}
+              print(f"- Chapter mismatches: `{json.dumps(ch)}`")
+              print(f"- Shared hadith numbers: `{json.dumps(sh)}`")
+              print(f"- Missing hadith numbers: `{json.dumps(ms)}`")
+          PY
+
+          if [ "${AUDIT_EXIT}" -ne 0 ] || [ "${VALIDATE_EXIT}" -ne 0 ]; then
+            echo "::error::Snapshot audit/validation failed (audit_exit=${AUDIT_EXIT}, validate_exit=${VALIDATE_EXIT}). Download the separate sunnah-audit-report and sunnah-validation-report artifacts to inspect full details."
+            exit 1
+          fi
+
+      - name: Build versioned app bundle
+        if: success() && inputs.dry_run != true && inputs.build_bundle != false
+        run: |
           python tools/sunnah_sync/build_app_bundle.py \
-            --snapshot-dir "tools/sunnah_sync/raw_snapshots/${SNAPSHOT_ID}" \
+            --snapshot-dir "${SNAPSHOT_DIR}" \
             --output-dir "${OUT_DIR}" \
             --source-version "${SOURCE_VERSION}"
           cp "${OUT_DIR}/sunnah_bundle_${SOURCE_VERSION}.json" "${OUT_DIR}/sunnah_bundle_latest.json"
-          echo "OUT_DIR=${OUT_DIR}" >> "$GITHUB_ENV"
-          echo "SOURCE_VERSION=${SOURCE_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Upload audit report as separate downloadable artifact
+        if: always() && inputs.dry_run != true && env.OUT_DIR != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnah-audit-report-${{ env.SNAPSHOT_ID }}-run-${{ github.run_number }}
+          path: ${{ env.OUT_DIR }}/audit_report.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload validation report and SHA-256 inventory as separate downloadable artifact
+        if: always() && inputs.dry_run != true && env.OUT_DIR != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnah-validation-report-${{ env.SNAPSHOT_ID }}-run-${{ github.run_number }}
+          path: |
+            ${{ env.OUT_DIR }}/validation_report.json
+            ${{ env.OUT_DIR }}/raw_snapshot_sha256.txt
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Upload validated Sunnah.com bundle and reports as workflow artifact
-        if: always() && inputs.dry_run != true
+        if: always() && inputs.dry_run != true && inputs.build_bundle != false
         uses: actions/upload-artifact@v4
         with:
           name: sunnah-library-bundle-${{ github.run_number }}
@@ -104,7 +264,7 @@ jobs:
           retention-days: 30
 
       - name: Publish validated bundle to rolling GitHub Release (sunnah-data-latest)
-        if: success() && inputs.dry_run != true && inputs.publish_release != false
+        if: success() && inputs.dry_run != true && inputs.build_bundle != false && inputs.publish_release != false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}

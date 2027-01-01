@@ -6,7 +6,7 @@ and missing hadithNumber record with representative original raw JSON records.
 
 Usage:
     python3 tools/sunnah_sync/audit_snapshot.py \\
-        --snapshot-dir tools/sunnah_sync/raw_snapshots/2027.01.01 \\
+        --snapshot-dir tools/sunnah_sync/raw_snapshots/2027-01-01 \\
         --output tools/sunnah_sync/dist/2027.01.01/audit_report.json
 """
 

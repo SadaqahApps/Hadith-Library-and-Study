@@ -339,6 +339,23 @@ class SunnahSyncTests(unittest.TestCase):
             self.assertIn("&amp;", h1["rawArabicBody"])
             self.assertEqual(len(h1["grades"]), 2)
 
+            # build_app_bundle.py must directly emit and verify chunk files + chunks_manifest.json.
+            chunk_manifest_path = out_dir / "chunks" / "chunks_manifest.json"
+            self.assertTrue(chunk_manifest_path.exists())
+            self.assertIn("chunkedExport", report)
+            self.assertEqual(report["chunkedExport"]["totalCounts"]["hadiths"], 4)
+            verified_manifest, reassembled = verify_and_reassemble_chunks(chunk_manifest_path)
+            self.assertEqual(verified_manifest["totalCounts"]["collections"], 2)
+            self.assertEqual(verified_manifest["totalCounts"]["books"], 3)
+            self.assertEqual(verified_manifest["totalCounts"]["chapters"], 1)
+            self.assertEqual(verified_manifest["totalCounts"]["hadiths"], 4)
+            self.assertEqual(verified_manifest["totalCounts"]["grades"], 2)
+            for part in verified_manifest["parts"]:
+                part_file = out_dir / "chunks" / part["fileName"]
+                self.assertTrue(part_file.exists())
+                self.assertLess(part_file.stat().st_size, 25_000_000)
+            self.assertEqual(len(reassembled["collections"]), 2)
+
     def test_validation_handles_sentinel_zero_format_diff_shared_numbers_and_missing_number_with_urn(self) -> None:
         fixtures = _sample_fixtures()
         clock = FakeClock()

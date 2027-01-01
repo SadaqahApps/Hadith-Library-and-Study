@@ -208,6 +208,8 @@ def export_validated_bundle(
     snapshot_dir: Path,
     output_dir: Path,
     source_version: str,
+    build_chunks: bool = True,
+    max_chunk_bytes: int = 24_000_000,
 ) -> Dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     bundle_name = f"sunnah_bundle_{source_version}.json"
@@ -250,6 +252,40 @@ def export_validated_bundle(
             f"Export blocked by post-build validation failure ({full_report['totalErrors']} errors). "
             f"See {report_path}"
         )
+
+    if build_chunks:
+        # Lazy import avoids circular dependency with chunk_bundle importing build_bundle_payload.
+        try:
+            from .chunk_bundle import create_chunked_export, verify_and_reassemble_chunks
+        except ImportError:
+            from chunk_bundle import create_chunked_export, verify_and_reassemble_chunks  # type: ignore
+
+        chunks_dir = output_dir / "chunks"
+        create_chunked_export(
+            output_dir=chunks_dir,
+            bundle_path=bundle_path,
+            source_version=source_version,
+            snapshot_id=source_version.replace(".", "-"),
+            max_chunk_bytes=max_chunk_bytes,
+        )
+        verified_manifest, _ = verify_and_reassemble_chunks(
+            chunks_dir / "chunks_manifest.json",
+            enforce_max_bytes=max_chunk_bytes,
+        )
+        if verified_manifest["totalCounts"] != payload["counts"]:
+            raise RuntimeError(
+                f"Chunked export count mismatch: chunks={verified_manifest['totalCounts']} "
+                f"bundle={payload['counts']}."
+            )
+        full_report["chunkedExport"] = {
+            "manifestFile": str(chunks_dir / "chunks_manifest.json"),
+            "totalParts": verified_manifest["totalParts"],
+            "maxChunkBytes": max_chunk_bytes,
+            "maxObservedBytes": max(p["sizeBytes"] for p in verified_manifest["parts"]),
+            "totalCounts": verified_manifest["totalCounts"],
+        }
+        report_path.write_text(json.dumps(full_report, ensure_ascii=False, indent=2), encoding="utf-8")
+
     return full_report
 
 
@@ -262,9 +298,25 @@ def main(argv: Optional[List[str]] = None) -> int:
         type=str,
         default=dt.datetime.now(dt.timezone.utc).strftime("%Y.%m.%d"),
     )
+    parser.add_argument(
+        "--max-chunk-bytes",
+        type=int,
+        default=24_000_000,
+    )
+    parser.add_argument(
+        "--skip-chunks",
+        action="store_true",
+        help="Skip generating < 25 MB chunked JSON parts alongside the full bundle.",
+    )
     args = parser.parse_args(argv)
     try:
-        report = export_validated_bundle(args.snapshot_dir, args.output_dir, args.source_version)
+        report = export_validated_bundle(
+            args.snapshot_dir,
+            args.output_dir,
+            args.source_version,
+            build_chunks=not args.skip_chunks,
+            max_chunk_bytes=args.max_chunk_bytes,
+        )
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)
         return 1

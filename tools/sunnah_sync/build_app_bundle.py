@@ -98,7 +98,8 @@ def build_bundle_payload(snapshot_dir: Path, source_version: str) -> Dict[str, A
 
             hadiths_out: List[Dict[str, Any]] = []
             for h_sort, h_raw in enumerate(hadiths_raw):
-                h_num = str(h_raw["hadithNumber"])
+                raw_h_num = h_raw.get("hadithNumber")
+                h_num = "" if raw_h_num is None else str(raw_h_num).strip()
                 h_ch_id = h_raw.get("chapterId")
                 h_ch_id_str = (
                     str(h_ch_id).strip()
@@ -130,13 +131,19 @@ def build_bundle_payload(snapshot_dir: Path, source_version: str) -> Dict[str, A
 
                 en_urn = en_h.get("urn")
                 ar_urn = ar_h.get("urn")
-                source_url = f"https://sunnah.com/{col_slug}:{h_num}"
+                if h_num:
+                    source_url = f"https://sunnah.com/{col_slug}:{h_num}"
+                    col_ref = f"{en_col.get('title') or col_slug} {h_num}"
+                else:
+                    fallback_urn = _safe_int(en_urn) or _safe_int(ar_urn)
+                    source_url = f"https://sunnah.com/urn/{fallback_urn}" if fallback_urn is not None else None
+                    col_ref = (en_col.get('title') or col_slug) + (f" (URN {fallback_urn})" if fallback_urn is not None else "")
 
                 hadiths_out.append(
                     {
                         "hadithNumber": h_num,
                         "sourceChapterId": h_ch_id_str,
-                        "collectionReference": f"{en_col.get('title') or col_slug} {h_num}",
+                        "collectionReference": col_ref,
                         "englishUrn": _safe_int(en_urn),
                         "arabicUrn": _safe_int(ar_urn),
                         "rawArabicBody": ar_h.get("body"),

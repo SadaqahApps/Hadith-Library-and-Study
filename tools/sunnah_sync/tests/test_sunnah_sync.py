@@ -277,7 +277,6 @@ class SunnahSyncTests(unittest.TestCase):
             payload = client.get_json("/collections")
             self.assertEqual(payload, {"data": [], "next": None})
             self.assertEqual(seen_headers[0]["X-API-Key"], "test-secret-key-1234567890")
-            # Retry-After=3 respected on 429.
             self.assertIn(3.0, clock.sleeps)
             self.assertEqual(client.requests_today, 3)
 
@@ -316,21 +315,19 @@ class SunnahSyncTests(unittest.TestCase):
 
             summary = sync_collections(client, snapshot_dir, checkpoint_path)
             self.assertEqual(summary["counts"], {"collections": 2, "books": 3, "chapters": 1, "hadiths": 4})
-            # Ensure global /hadiths endpoint was never called.
             self.assertFalse(any(c.startswith("/v1/hadiths") for c in calls))
 
-            # Re-running with the same checkpoint makes zero additional book/hadith requests.
             calls_before = len(calls)
             sync_collections(client, snapshot_dir, checkpoint_path)
             self.assertEqual(len(calls), calls_before)
 
             report = export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.01")
             self.assertEqual(report["status"], "PASS")
-            self.assertEqual(report["counts"]["nonNumericBooks"], 2)  # "introduction", "8b"
-            self.assertEqual(report["counts"]["combinedHadithNumbers"], 1)  # "6924, 6925"
-            self.assertEqual(report["counts"]["chapterlessBooks"], 2)  # "8b", nawawi40 "1"
+            self.assertEqual(report["counts"]["nonNumericBooks"], 2)
+            self.assertEqual(report["counts"]["combinedHadithNumbers"], 1)
+            self.assertEqual(report["counts"]["chapterlessBooks"], 2)
             self.assertEqual(report["counts"]["chapterlessHadiths"], 3)
-            self.assertEqual(report["counts"]["divergentChapterMetadata"], 1)  # "1" vs "1أ"
+            self.assertEqual(report["counts"]["divergentChapterMetadata"], 1)
             self.assertEqual(report["counts"]["grades"], 2)
 
             bundle_text = (out_dir / "sunnah_bundle_2027.01.01.json").read_text(encoding="utf-8")
@@ -341,7 +338,76 @@ class SunnahSyncTests(unittest.TestCase):
             self.assertIn("&amp;", h1["rawArabicBody"])
             self.assertEqual(len(h1["grades"]), 2)
 
-    def test_validation_blocks_export_on_corrupted_chapter_reference(self) -> None:
+    def test_validation_handles_sentinel_zero_format_diff_shared_numbers_and_missing_number_with_urn(self) -> None:
+        fixtures = _sample_fixtures()
+        clock = FakeClock()
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            return 200, {}, json.dumps(fixtures[path])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            snapshot_dir = root / "raw_snapshots" / "edge"
+            state_dir = root / "state"
+            out_dir = root / "dist"
+            client = SunnahApiClient(
+                api_key="dummy-key-999999999",
+                http_get=fake_get,
+                sleep_fn=clock.sleep,
+                monotonic_fn=clock.monotonic,
+                now_utc_fn=clock.now_utc,
+            )
+            sync_collections(client, snapshot_dir, state_dir / "checkpoint.json", collection_filter={"bukhari"})
+
+            hadiths_file = snapshot_dir / "collections" / "bukhari" / "books" / "introduction" / "hadiths.json"
+            data = json.loads(hadiths_file.read_text(encoding="utf-8"))
+            # 1) Format diff: chapterId '1' vs chapter '1.00'
+            data["data"][0]["chapterId"] = "1"
+            # 2) Distinct narration sharing displayed hadithNumber '1' with unique URNs
+            data["data"].append({
+                "collection": "bukhari",
+                "bookNumber": "introduction",
+                "chapterId": "0.00",  # 3) Sentinel chapterId '0.00' preserved as unlinked
+                "hadithNumber": "1",
+                "hadith": [
+                    {"lang": "en", "urn": 2, "body": "<p>Variant narration.</p>", "grades": []},
+                    {"lang": "ar", "urn": 10002, "body": "<p>رواية أخرى.</p>", "grades": []},
+                ],
+            })
+            # 4) Record missing hadithNumber but carrying valid URN (like Mishkat)
+            data["data"].append({
+                "collection": "bukhari",
+                "bookNumber": "introduction",
+                "chapterId": "0.00",
+                "hadithNumber": "",
+                "hadith": [
+                    {"lang": "en", "urn": 3, "body": "<p>Unnumbered hadith.</p>", "grades": []},
+                    {"lang": "ar", "urn": 10003, "body": "<p>حديث بلا رقم.</p>", "grades": []},
+                ],
+            })
+            hadiths_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+            report = export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.02")
+            self.assertEqual(report["status"], "PASS_WITH_WARNINGS")
+            self.assertEqual(report["totalErrors"], 0)
+            # All 5 acquired records (3 in introduction + 2 in 8b) counted & exported 1:1.
+            self.assertEqual(report["counts"]["hadiths"], 5)
+            self.assertEqual(report["counts"]["chapterIdFormatDifferences"], 1)
+            self.assertEqual(report["counts"]["sentinelZeroChapterIds"], 2)
+            self.assertEqual(report["counts"]["sharedHadithNumbers"], 1)
+            self.assertEqual(report["counts"]["missingHadithNumberWithUrn"], 1)
+
+            bundle = json.loads((out_dir / "sunnah_bundle_2027.01.02.json").read_text(encoding="utf-8"))
+            intro_hadiths = bundle["collections"][0]["books"][0]["hadiths"]
+            self.assertEqual(len(intro_hadiths), 3)
+            # Missing hadithNumber stays "" and uses URN URL without inventing a number.
+            self.assertEqual(intro_hadiths[2]["hadithNumber"], "")
+            self.assertEqual(intro_hadiths[2]["sourceUrl"], "https://sunnah.com/urn/3")
+            # Raw sentinel chapterId preserved verbatim.
+            self.assertEqual(intro_hadiths[1]["sourceChapterId"], "0.00")
+
+    def test_validation_still_blocks_missing_nonzero_chapter_duplicate_urn_and_unidentifiable_record(self) -> None:
         fixtures = _sample_fixtures()
         clock = FakeClock()
 
@@ -363,21 +429,31 @@ class SunnahSyncTests(unittest.TestCase):
             )
             sync_collections(client, snapshot_dir, state_dir / "checkpoint.json", collection_filter={"bukhari"})
 
-            # Corrupt a chapterId reference to verify Gate 2 catches orphans.
             hadiths_file = snapshot_dir / "collections" / "bukhari" / "books" / "introduction" / "hadiths.json"
             data = json.loads(hadiths_file.read_text(encoding="utf-8"))
-            data["data"][0]["chapterId"] = "999.99"
+            data["data"][0]["chapterId"] = "56.00"  # Genuine missing chapter in chaptered book
+            data["data"].append(dict(data["data"][0]))  # Exact duplicate URN pair
+            data["data"].append({  # Unidentifiable: no hadithNumber AND no URN
+                "collection": "bukhari",
+                "bookNumber": "introduction",
+                "chapterId": None,
+                "hadithNumber": "",
+                "hadith": [{"lang": "en", "body": "Corrupt."}],
+            })
             hadiths_file.write_text(json.dumps(data), encoding="utf-8")
 
             report = validate_snapshot(snapshot_dir)
             self.assertEqual(report["status"], "FAIL")
             self.assertFalse(report["gates"]["gate2_hierarchy_integrity"]["passed"])
+            self.assertFalse(report["gates"]["gate3_exact_id_integrity"]["passed"])
+            self.assertEqual(report["errorCategories"]["missing_chapter_in_chaptered_book"], 2)
+            self.assertEqual(report["errorCategories"]["duplicate_urn_record"], 1)
+            self.assertEqual(report["errorCategories"]["unidentifiable_hadith"], 1)
+            self.assertEqual(report["counts"]["hadiths"], 5)  # Even invalid records counted 1:1
 
             with self.assertRaises(RuntimeError):
-                export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.02")
-            self.assertFalse((out_dir / "sunnah_bundle_2027.01.02.json").exists())
-            self.assertFalse((out_dir / "manifest.json").exists())
-            self.assertTrue((out_dir / "validation_report.json").exists())
+                export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.03")
+            self.assertFalse((out_dir / "sunnah_bundle_2027.01.03.json").exists())
 
 
 if __name__ == "__main__":

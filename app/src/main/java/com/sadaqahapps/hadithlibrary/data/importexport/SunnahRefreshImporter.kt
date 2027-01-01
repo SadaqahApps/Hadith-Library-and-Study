@@ -15,13 +15,20 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import java.io.File
 import java.io.InputStream
+import java.math.BigDecimal
 
 /**
  * Non-destructive, ID-preserving importer & monthly refresh engine for Sunnah.com bundles.
  *
  * Guarantees:
  * - Never uses OnConflictStrategy.REPLACE on collections, books, chapters, or hadiths.
- * - Matches existing records strictly by exact natural keys (with URN fallback for hadiths).
+ * - Matches existing hadiths by collection-scoped URN first when available, falling back to
+ *   natural key (collectionId, bookId, hadithNumber) only when no conflicting URN exists, so
+ *   distinct narrations sharing a displayed hadithNumber never overwrite each other.
+ * - Preserves records with an empty hadithNumber when a valid englishUrn or arabicUrn is present
+ *   without inventing a synthetic number.
+ * - Links sourceChapterId by exact string first, with an exact canonical decimal fallback
+ *   (e.g. "1" <-> "1.00") while storing the unmodified raw sourceChapterId verbatim.
  * - Preserves existing hadiths.id so bookmarks, notes, study_folders, folder_hadith_refs,
  *   and memorisation_progress NEVER cascade-delete.
  * - Preserves raw HTML verbatim in rawArabicBody / rawEnglishBody and derives clean display/FTS text.
@@ -211,8 +218,10 @@ class SunnahRefreshImporter(
                             booksUpdated++
                         }
 
-                        // Map exact sourceChapterId -> local Room chapters.id (never fuzzy matched).
+                        // Map exact sourceChapterId -> local Room chapters.id (never fuzzy matched),
+                        // plus an unambiguous exact canonical-decimal fallback (e.g. "56" <-> "56.00").
                         val chapterIdBySourceId = HashMap<String, Long>()
+                        val chapterIdByCanonicalDecimal = HashMap<String, Long>()
                         for (chPayload in bookPayload.chapters) {
                             val srcChapterId = chPayload.sourceChapterId.trim()
                             if (srcChapterId.isEmpty()) {
@@ -279,24 +288,61 @@ class SunnahRefreshImporter(
                                 chaptersUpdated++
                             }
                             chapterIdBySourceId[srcChapterId] = chId
+                            val canonChId = canonicalDecimal(srcChapterId)
+                            if (canonChId != null) {
+                                val existingCanon = chapterIdByCanonicalDecimal[canonChId]
+                                chapterIdByCanonicalDecimal[canonChId] =
+                                    if (existingCanon == null || existingCanon == chId) chId else AMBIGUOUS_CHAPTER_ID
+                            }
                         }
 
                         for (hPayload in bookPayload.hadiths) {
                             val hadithNumber = hPayload.hadithNumber.trim()
-                            if (hadithNumber.isEmpty()) {
-                                conflicts.add("$slug book '$bookNumber': skipped hadith with empty hadithNumber.")
+                            val hasIncomingUrn = hPayload.englishUrn != null || hPayload.arabicUrn != null
+                            if (hadithNumber.isEmpty() && !hasIncomingUrn) {
+                                conflicts.add("$slug book '$bookNumber': skipped unidentifiable hadith missing both hadithNumber and URN.")
                                 continue
+                            }
+                            if (hadithNumber.isEmpty()) {
+                                warnings.add(
+                                    "$slug book '$bookNumber': preserved hadith with empty hadithNumber via URN " +
+                                        "(en=${hPayload.englishUrn}, ar=${hPayload.arabicUrn}); no synthetic number invented."
+                                )
                             }
 
                             val srcChId = hPayload.sourceChapterId?.trim()?.takeIf { it.isNotEmpty() }
                             val resolvedChapterId = if (srcChId != null) {
-                                val mapped = chapterIdBySourceId[srcChId]
-                                if (mapped == null) {
-                                    warnings.add(
-                                        "$slug book '$bookNumber' hadith '$hadithNumber': sourceChapterId '$srcChId' not present in book chapters; stored unlinked."
-                                    )
+                                val exactMapped = chapterIdBySourceId[srcChId]
+                                if (exactMapped != null) {
+                                    exactMapped
+                                } else {
+                                    val canonSrcCh = canonicalDecimal(srcChId)
+                                    val canonMapped = canonSrcCh?.let { chapterIdByCanonicalDecimal[it] }
+                                        ?.takeIf { it != AMBIGUOUS_CHAPTER_ID }
+                                    when {
+                                        canonMapped != null -> {
+                                            warnings.add(
+                                                "$slug book '$bookNumber' hadith '${hadithNumber.ifEmpty { "urn:${hPayload.englishUrn ?: hPayload.arabicUrn}" }}': " +
+                                                    "sourceChapterId '$srcChId' linked via exact decimal equivalence; raw sourceChapterId preserved."
+                                            )
+                                            canonMapped
+                                        }
+                                        canonSrcCh == "0" -> {
+                                            warnings.add(
+                                                "$slug book '$bookNumber' hadith '${hadithNumber.ifEmpty { "urn:${hPayload.englishUrn ?: hPayload.arabicUrn}" }}': " +
+                                                    "sentinel sourceChapterId '$srcChId' stored unlinked; raw sourceChapterId preserved."
+                                            )
+                                            null
+                                        }
+                                        else -> {
+                                            warnings.add(
+                                                "$slug book '$bookNumber' hadith '${hadithNumber.ifEmpty { "urn:${hPayload.englishUrn ?: hPayload.arabicUrn}" }}': " +
+                                                    "sourceChapterId '$srcChId' not present in book chapters; stored unlinked."
+                                            )
+                                            null
+                                        }
+                                    }
                                 }
-                                mapped
                             } else {
                                 null
                             }
@@ -310,24 +356,50 @@ class SunnahRefreshImporter(
                             val provenance = hPayload.sourceProvenance?.trim()
                                 ?: "Sunnah.com API v1 (${payload.sourceVersion})"
 
-                            // Natural-key lookup first, then URN fallback scoped strictly to same collection.
-                            var existingHadith = hadithDao.getHadithByNaturalKey(
-                                collectionId = collectionId,
-                                bookId = bookId,
-                                hadithNumber = hadithNumber
-                            )
-                            if (existingHadith == null && (hPayload.englishUrn != null || hPayload.arabicUrn != null)) {
+                            // URN-first lookup when URNs exist so distinct narrations sharing a displayed
+                            // hadithNumber never overwrite each other.
+                            var existingHadith: HadithEntity? = null
+                            if (hasIncomingUrn) {
                                 val urnMatch = hadithDao.getHadithByUrn(
                                     collectionId = collectionId,
                                     englishUrn = hPayload.englishUrn,
                                     arabicUrn = hPayload.arabicUrn
                                 )
                                 if (urnMatch != null) {
-                                    conflicts.add(
-                                        "$slug: matched hadith via URN fallback (existing id=${urnMatch.id}, " +
-                                            "old=${urnMatch.hadithNumber}, new=$hadithNumber); preserved existing id."
-                                    )
-                                    existingHadith = urnMatch
+                                    if (hasConflictingUrn(urnMatch, hPayload.englishUrn, hPayload.arabicUrn)) {
+                                        conflicts.add(
+                                            "$slug book '$bookNumber': partial URN conflict for existing id=${urnMatch.id} " +
+                                                "(existing en=${urnMatch.englishUrn}, ar=${urnMatch.arabicUrn}; " +
+                                                "incoming en=${hPayload.englishUrn}, ar=${hPayload.arabicUrn}); preserved both records."
+                                        )
+                                    } else {
+                                        if (urnMatch.hadithNumber != hadithNumber) {
+                                            conflicts.add(
+                                                "$slug: matched hadith via URN (existing id=${urnMatch.id}, " +
+                                                    "old=${urnMatch.hadithNumber}, new=$hadithNumber); preserved existing id."
+                                            )
+                                        }
+                                        existingHadith = urnMatch
+                                    }
+                                }
+                            }
+                            if (existingHadith == null && hadithNumber.isNotEmpty()) {
+                                val natMatch = hadithDao.getHadithByNaturalKey(
+                                    collectionId = collectionId,
+                                    bookId = bookId,
+                                    hadithNumber = hadithNumber
+                                )
+                                if (natMatch != null) {
+                                    val natHasUrn = natMatch.englishUrn != null || natMatch.arabicUrn != null
+                                    if (!hasIncomingUrn || !natHasUrn) {
+                                        existingHadith = natMatch
+                                    } else {
+                                        warnings.add(
+                                            "$slug book '$bookNumber' hadith '$hadithNumber': distinct record with " +
+                                                "en_urn=${hPayload.englishUrn}, ar_urn=${hPayload.arabicUrn} kept separate from id=${natMatch.id} " +
+                                                "(en_urn=${natMatch.englishUrn}, ar_urn=${natMatch.arabicUrn})."
+                                        )
+                                    }
                                 }
                             }
 
@@ -361,8 +433,11 @@ class SunnahRefreshImporter(
                                     hadithsInserted++
                                     insertedId
                                 } else {
-                                    hadithDao.getHadithByNaturalKey(collectionId, bookId, hadithNumber)?.id
-                                        ?: error("Failed to resolve hadith '$slug:$bookNumber:$hadithNumber'.")
+                                    if (hasIncomingUrn) {
+                                        hadithDao.getHadithByUrn(collectionId, hPayload.englishUrn, hPayload.arabicUrn)?.id
+                                    } else {
+                                        hadithDao.getHadithByNaturalKey(collectionId, bookId, hadithNumber)?.id
+                                    } ?: error("Failed to resolve hadith '$slug:$bookNumber:$hadithNumber'.")
                                 }
                             } else {
                                 targetHadithId = existingHadith.id
@@ -439,4 +514,29 @@ class SunnahRefreshImporter(
                 warnings = warnings
             )
         }
+
+    private fun hasConflictingUrn(
+        existing: HadithEntity,
+        incomingEn: Long?,
+        incomingAr: Long?
+    ): Boolean {
+        val enConflict = incomingEn != null && existing.englishUrn != null && existing.englishUrn != incomingEn
+        val arConflict = incomingAr != null && existing.arabicUrn != null && existing.arabicUrn != incomingAr
+        return enConflict || arConflict
+    }
+
+    private fun canonicalDecimal(raw: String): String? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        return try {
+            val bd = BigDecimal(trimmed)
+            if (bd.compareTo(BigDecimal.ZERO) == 0) "0" else bd.stripTrailingZeros().toPlainString()
+        } catch (_: NumberFormatException) {
+            null
+        }
+    }
+
+    companion object {
+        private const val AMBIGUOUS_CHAPTER_ID = -1L
+    }
 }

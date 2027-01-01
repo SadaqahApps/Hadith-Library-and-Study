@@ -594,4 +594,142 @@ class SunnahMainLibraryTest {
             db.close()
         }
     }
+
+    @Test
+    fun sharedNumbers_missingNumberWithUrn_andCanonicalChapterId_arePreservedAndLinked() = runBlocking {
+        val db = openFreshDb("sunnah_identity_${UUID.randomUUID()}.db")
+        try {
+            val importer = SunnahRefreshImporter(db)
+            val bundle = SunnahBundlePayload(
+                format = "sunnah_bundle",
+                schemaVersion = 1,
+                source = "sunnah.com",
+                sourceVersion = "2027.01.01",
+                generatedAtUtc = "2027-01-01T00:00:00Z",
+                generatedAtEpochMs = 1_700_000_000_000L,
+                collections = listOf(
+                    SunnahBundleCollection(
+                        slug = "mishkat",
+                        nameEnglish = "Mishkat al-Masabih",
+                        nameArabic = "مشكاة المصابيح",
+                        hasBooks = true,
+                        hasChapters = true,
+                        totalHadithCount = 4,
+                        books = listOf(
+                            SunnahBundleBook(
+                                bookNumber = "1",
+                                titleEnglish = "Faith",
+                                titleArabic = "كتاب الإيمان",
+                                sortOrder = 0,
+                                chapters = listOf(
+                                    SunnahBundleChapter(
+                                        sourceChapterId = "1.00",
+                                        chapterNumberEnglish = "1",
+                                        titleEnglish = "Belief",
+                                        sortOrder = 0
+                                    )
+                                ),
+                                hadiths = listOf(
+                                    // Two distinct narrations sharing hadithNumber "42" with distinct URNs
+                                    SunnahBundleHadith(
+                                        hadithNumber = "42",
+                                        sourceChapterId = "1", // Format difference vs "1.00"
+                                        englishUrn = 100L,
+                                        arabicUrn = 1000L,
+                                        rawArabicBody = "<p>رواية أولى</p>",
+                                        rawEnglishBody = "<p>First narration numbered 42.</p>",
+                                        sortOrder = 0
+                                    ),
+                                    SunnahBundleHadith(
+                                        hadithNumber = "42",
+                                        sourceChapterId = "0.00", // Sentinel zero -> unlinked, raw preserved
+                                        englishUrn = 101L,
+                                        arabicUrn = 1001L,
+                                        rawArabicBody = "<p>رواية ثانية</p>",
+                                        rawEnglishBody = "<p>Second distinct narration numbered 42.</p>",
+                                        sortOrder = 1
+                                    ),
+                                    // Missing hadithNumber with valid URN -> preserved without synthetic number
+                                    SunnahBundleHadith(
+                                        hadithNumber = "",
+                                        sourceChapterId = "1.00",
+                                        englishUrn = 200L,
+                                        arabicUrn = 2000L,
+                                        rawArabicBody = "<p>حديث بلا رقم</p>",
+                                        rawEnglishBody = "<p>Hadith missing displayed number but carrying URN.</p>",
+                                        sourceUrl = "https://sunnah.com/urn/200",
+                                        sortOrder = 2
+                                    ),
+                                    // Missing both hadithNumber and URN -> rejected as conflict
+                                    SunnahBundleHadith(
+                                        hadithNumber = "",
+                                        sourceChapterId = null,
+                                        englishUrn = null,
+                                        arabicUrn = null,
+                                        rawArabicBody = "<p>مجهول</p>",
+                                        rawEnglishBody = "<p>Unidentifiable.</p>",
+                                        sortOrder = 3
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+
+            val initialReport = importer.importBundle(bundle)
+            assertEquals(3, initialReport.hadithsInserted)
+            assertEquals(1, initialReport.conflicts.size)
+            assertTrue(initialReport.warnings.any { it.contains("empty hadithNumber via URN") })
+            assertTrue(initialReport.warnings.any { it.contains("exact decimal equivalence") })
+            assertTrue(initialReport.warnings.any { it.contains("sentinel sourceChapterId '0.00'") })
+            assertEquals(3, db.hadithDao().getTotalHadithCountSnapshot())
+
+            val colId = db.hadithDao().getCollectionBySlug("mishkat")!!.id
+            val bookId = db.hadithDao().getBookByNaturalKey(colId, "1")!!.id
+            val chapterId = db.hadithDao().getChapterBySourceId(colId, bookId, "1.00")!!.id
+
+            val first42 = db.hadithDao().getHadithByUrn(colId, 100L, 1000L)!!
+            val second42 = db.hadithDao().getHadithByUrn(colId, 101L, 1001L)!!
+            val missingNum = db.hadithDao().getHadithByUrn(colId, 200L, 2000L)!!
+
+            assertTrue(first42.id != second42.id)
+            assertEquals("First narration numbered 42.", first42.englishText)
+            assertEquals("Second distinct narration numbered 42.", second42.englishText)
+            assertEquals(chapterId, first42.chapterId)
+            assertEquals("1", first42.sourceChapterId) // Raw string preserved untouched
+            assertNull(second42.chapterId)
+            assertEquals("0.00", second42.sourceChapterId) // Raw sentinel preserved untouched
+            assertEquals("", missingNum.hadithNumber) // Never invented
+            assertEquals(chapterId, missingNum.chapterId)
+
+            // Re-importing updated text for only second narration must NOT touch first narration
+            val refreshBundle = bundle.copy(
+                sourceVersion = "2027.02.01",
+                collections = listOf(
+                    bundle.collections.first().copy(
+                        books = listOf(
+                            bundle.collections.first().books.first().copy(
+                                hadiths = listOf(
+                                    bundle.collections.first().books.first().hadiths[0],
+                                    bundle.collections.first().books.first().hadiths[1].copy(
+                                        rawEnglishBody = "<p>Second narration updated.</p>"
+                                    ),
+                                    bundle.collections.first().books.first().hadiths[2]
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+            val refreshReport = importer.importBundle(refreshBundle)
+            assertEquals(0, refreshReport.hadithsInserted)
+            assertEquals(3, db.hadithDao().getTotalHadithCountSnapshot())
+            assertEquals("First narration numbered 42.", db.hadithDao().getHadithByUrn(colId, 100L, 1000L)!!.englishText)
+            assertEquals("Second narration updated.", db.hadithDao().getHadithByUrn(colId, 101L, 1001L)!!.englishText)
+            assertEquals("", db.hadithDao().getHadithByUrn(colId, 200L, 2000L)!!.hadithNumber)
+        } finally {
+            db.close()
+        }
+    }
 }

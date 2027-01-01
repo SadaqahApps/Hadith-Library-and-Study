@@ -18,5 +18,13 @@ data class CollectionEntity(
     val sourceAttribution: String,
     val licenseInfo: String,
     val totalHadithCount: Int = 0,
-    val importedAtEpochMs: Long = System.currentTimeMillis()
+    val importedAtEpochMs: Long = System.currentTimeMillis(),
+    val sourceSlug: String? = null,
+    val sourceVersion: String? = null,
+    val shortIntroEnglish: String? = null,
+    val shortIntroArabic: String? = null,
+    val lastSyncedAtEpochMs: Long? = null,
+    val hasBooks: Boolean? = null,
+    val hasChapters: Boolean? = null,
+    val totalAvailableHadith: Int? = null
 )

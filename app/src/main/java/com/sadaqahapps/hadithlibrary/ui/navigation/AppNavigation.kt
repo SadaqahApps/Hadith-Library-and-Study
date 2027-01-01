@@ -20,6 +20,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.sadaqahapps.hadithlibrary.data.importexport.HadithDatasetImporter
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleInstaller
 import com.sadaqahapps.hadithlibrary.data.kg.HadithAppDbDownloadManager
 import com.sadaqahapps.hadithlibrary.data.kg.HadithKgImporter
 import com.sadaqahapps.hadithlibrary.data.local.entity.UserPreferencesEntity
@@ -118,6 +119,7 @@ fun HadithLibraryNavHost(
     advancedRepository: AdvancedStudiesRepository,
     hadithKgImporter: HadithKgImporter,
     researchDbManager: HadithAppDbDownloadManager? = null,
+    sunnahBundleInstaller: SunnahBundleInstaller? = null,
     preferences: UserPreferencesEntity
 ) {
     val navController = rememberNavController()
@@ -204,7 +206,9 @@ fun HadithLibraryNavHost(
                         onFoldersClick = { navController.navigate(AppRoutes.FOLDERS) },
                         onMemoriseClick = { navController.navigate(AppRoutes.memorise(dailyHadithId)) },
                         onQuizClick = { navController.navigate(AppRoutes.QUIZ) },
-                        onProgressDetailClick = { navController.navigate(AppRoutes.PROGRESS) }
+                        onProgressDetailClick = { navController.navigate(AppRoutes.PROGRESS) },
+                        onOpenLibraryClick = { navController.navigate(AppRoutes.COLLECTIONS) },
+                        onSearchClick = { navController.navigate(AppRoutes.search("", advanced = false)) }
                     )
                 }
 
@@ -213,7 +217,8 @@ fun HadithLibraryNavHost(
                         collections = collections,
                         importer = importer,
                         repository = repository,
-                        onCollectionClick = { id -> navController.navigate(AppRoutes.collectionDetail(id)) }
+                        onCollectionClick = { id -> navController.navigate(AppRoutes.collectionDetail(id)) },
+                        sunnahBundleInstaller = sunnahBundleInstaller
                     )
                 }
 

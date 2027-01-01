@@ -1,0 +1,4246 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 8,
+    "identityHash": "0faa691a053dc8b6b2fa288335651ffe",
+    "entities": [
+      {
+        "tableName": "collections",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `slug` TEXT NOT NULL, `nameEnglish` TEXT NOT NULL, `nameArabic` TEXT, `compiler` TEXT, `description` TEXT, `sourceAttribution` TEXT NOT NULL, `licenseInfo` TEXT NOT NULL, `totalHadithCount` INTEGER NOT NULL, `importedAtEpochMs` INTEGER NOT NULL, `sourceSlug` TEXT, `sourceVersion` TEXT, `shortIntroEnglish` TEXT, `shortIntroArabic` TEXT, `lastSyncedAtEpochMs` INTEGER, `hasBooks` INTEGER, `hasChapters` INTEGER, `totalAvailableHadith` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "slug",
+            "columnName": "slug",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEnglish",
+            "columnName": "nameEnglish",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameArabic",
+            "columnName": "nameArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "compiler",
+            "columnName": "compiler",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceAttribution",
+            "columnName": "sourceAttribution",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licenseInfo",
+            "columnName": "licenseInfo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalHadithCount",
+            "columnName": "totalHadithCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importedAtEpochMs",
+            "columnName": "importedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceSlug",
+            "columnName": "sourceSlug",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceVersion",
+            "columnName": "sourceVersion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "shortIntroEnglish",
+            "columnName": "shortIntroEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "shortIntroArabic",
+            "columnName": "shortIntroArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastSyncedAtEpochMs",
+            "columnName": "lastSyncedAtEpochMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hasBooks",
+            "columnName": "hasBooks",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hasChapters",
+            "columnName": "hasChapters",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "totalAvailableHadith",
+            "columnName": "totalAvailableHadith",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_collections_slug",
+            "unique": true,
+            "columnNames": [
+              "slug"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_collections_slug` ON `${TABLE_NAME}` (`slug`)"
+          }
+        ]
+      },
+      {
+        "tableName": "books",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `collectionId` INTEGER NOT NULL, `bookNumber` TEXT NOT NULL, `titleEnglish` TEXT NOT NULL, `titleArabic` TEXT, `sortOrder` INTEGER NOT NULL, `hadithStartNumber` INTEGER, `hadithEndNumber` INTEGER, `numberOfHadith` INTEGER, FOREIGN KEY(`collectionId`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionId",
+            "columnName": "collectionId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookNumber",
+            "columnName": "bookNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleEnglish",
+            "columnName": "titleEnglish",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleArabic",
+            "columnName": "titleArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithStartNumber",
+            "columnName": "hadithStartNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hadithEndNumber",
+            "columnName": "hadithEndNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "numberOfHadith",
+            "columnName": "numberOfHadith",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_books_collectionId_bookNumber",
+            "unique": false,
+            "columnNames": [
+              "collectionId",
+              "bookNumber"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_books_collectionId_bookNumber` ON `${TABLE_NAME}` (`collectionId`, `bookNumber`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "collections",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "collectionId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "chapters",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `collectionId` INTEGER NOT NULL, `bookId` INTEGER NOT NULL, `chapterNumber` TEXT, `titleEnglish` TEXT NOT NULL, `titleArabic` TEXT, `sortOrder` INTEGER NOT NULL, `sourceChapterId` TEXT, `chapterNumberEnglish` TEXT, `chapterNumberArabic` TEXT, `introEnglish` TEXT, `introArabic` TEXT, `endingEnglish` TEXT, `endingArabic` TEXT, FOREIGN KEY(`collectionId`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionId",
+            "columnName": "collectionId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookId",
+            "columnName": "bookId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterNumber",
+            "columnName": "chapterNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleEnglish",
+            "columnName": "titleEnglish",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleArabic",
+            "columnName": "titleArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceChapterId",
+            "columnName": "sourceChapterId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "chapterNumberEnglish",
+            "columnName": "chapterNumberEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "chapterNumberArabic",
+            "columnName": "chapterNumberArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "introEnglish",
+            "columnName": "introEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "introArabic",
+            "columnName": "introArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "endingEnglish",
+            "columnName": "endingEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "endingArabic",
+            "columnName": "endingArabic",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_chapters_collectionId",
+            "unique": false,
+            "columnNames": [
+              "collectionId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_chapters_collectionId` ON `${TABLE_NAME}` (`collectionId`)"
+          },
+          {
+            "name": "index_chapters_bookId_sortOrder",
+            "unique": false,
+            "columnNames": [
+              "bookId",
+              "sortOrder"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_chapters_bookId_sortOrder` ON `${TABLE_NAME}` (`bookId`, `sortOrder`)"
+          },
+          {
+            "name": "index_chapters_collectionId_bookId_sourceChapterId",
+            "unique": false,
+            "columnNames": [
+              "collectionId",
+              "bookId",
+              "sourceChapterId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_chapters_collectionId_bookId_sourceChapterId` ON `${TABLE_NAME}` (`collectionId`, `bookId`, `sourceChapterId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "collections",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "collectionId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "books",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "hadiths",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `collectionId` INTEGER NOT NULL, `bookId` INTEGER NOT NULL, `chapterId` INTEGER, `hadithNumber` TEXT NOT NULL, `collectionReference` TEXT, `arabicText` TEXT, `arabicTextNormalized` TEXT, `englishText` TEXT, `narrator` TEXT, `topics` TEXT, `grading` TEXT, `gradingScholar` TEXT, `sourceProvenance` TEXT, `sortOrder` INTEGER NOT NULL, `englishUrn` INTEGER, `arabicUrn` INTEGER, `sourceChapterId` TEXT, `rawArabicBody` TEXT, `rawEnglishBody` TEXT, `lastSyncedAtEpochMs` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`collectionId`) REFERENCES `collections`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`chapterId`) REFERENCES `chapters`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionId",
+            "columnName": "collectionId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookId",
+            "columnName": "bookId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterId",
+            "columnName": "chapterId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hadithNumber",
+            "columnName": "hadithNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionReference",
+            "columnName": "collectionReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "arabicText",
+            "columnName": "arabicText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "arabicTextNormalized",
+            "columnName": "arabicTextNormalized",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "englishText",
+            "columnName": "englishText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "narrator",
+            "columnName": "narrator",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "topics",
+            "columnName": "topics",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "grading",
+            "columnName": "grading",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "gradingScholar",
+            "columnName": "gradingScholar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceProvenance",
+            "columnName": "sourceProvenance",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "englishUrn",
+            "columnName": "englishUrn",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "arabicUrn",
+            "columnName": "arabicUrn",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceChapterId",
+            "columnName": "sourceChapterId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rawArabicBody",
+            "columnName": "rawArabicBody",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rawEnglishBody",
+            "columnName": "rawEnglishBody",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastSyncedAtEpochMs",
+            "columnName": "lastSyncedAtEpochMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_hadiths_collectionId_sortOrder",
+            "unique": false,
+            "columnNames": [
+              "collectionId",
+              "sortOrder"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_collectionId_sortOrder` ON `${TABLE_NAME}` (`collectionId`, `sortOrder`)"
+          },
+          {
+            "name": "index_hadiths_bookId_sortOrder",
+            "unique": false,
+            "columnNames": [
+              "bookId",
+              "sortOrder"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_bookId_sortOrder` ON `${TABLE_NAME}` (`bookId`, `sortOrder`)"
+          },
+          {
+            "name": "index_hadiths_chapterId",
+            "unique": false,
+            "columnNames": [
+              "chapterId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_chapterId` ON `${TABLE_NAME}` (`chapterId`)"
+          },
+          {
+            "name": "index_hadiths_hadithNumber",
+            "unique": false,
+            "columnNames": [
+              "hadithNumber"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_hadithNumber` ON `${TABLE_NAME}` (`hadithNumber`)"
+          },
+          {
+            "name": "index_hadiths_narrator",
+            "unique": false,
+            "columnNames": [
+              "narrator"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_narrator` ON `${TABLE_NAME}` (`narrator`)"
+          },
+          {
+            "name": "index_hadiths_collectionId_bookId_hadithNumber",
+            "unique": false,
+            "columnNames": [
+              "collectionId",
+              "bookId",
+              "hadithNumber"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_collectionId_bookId_hadithNumber` ON `${TABLE_NAME}` (`collectionId`, `bookId`, `hadithNumber`)"
+          },
+          {
+            "name": "index_hadiths_englishUrn",
+            "unique": false,
+            "columnNames": [
+              "englishUrn"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_englishUrn` ON `${TABLE_NAME}` (`englishUrn`)"
+          },
+          {
+            "name": "index_hadiths_arabicUrn",
+            "unique": false,
+            "columnNames": [
+              "arabicUrn"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadiths_arabicUrn` ON `${TABLE_NAME}` (`arabicUrn`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "collections",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "collectionId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "books",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "bookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "chapters",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "chapterId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "hadiths_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`hadithNumber` TEXT NOT NULL, `collectionReference` TEXT, `arabicText` TEXT, `arabicTextNormalized` TEXT, `englishText` TEXT, `narrator` TEXT, `topics` TEXT, content=`hadiths`)",
+        "fields": [
+          {
+            "fieldPath": "hadithNumber",
+            "columnName": "hadithNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionReference",
+            "columnName": "collectionReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "arabicText",
+            "columnName": "arabicText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "arabicTextNormalized",
+            "columnName": "arabicTextNormalized",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "englishText",
+            "columnName": "englishText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "narrator",
+            "columnName": "narrator",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "topics",
+            "columnName": "topics",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "rowid"
+          ]
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "simple",
+          "tokenizerArgs": [],
+          "contentTable": "hadiths",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadiths_fts_BEFORE_UPDATE BEFORE UPDATE ON `hadiths` BEGIN DELETE FROM `hadiths_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadiths_fts_BEFORE_DELETE BEFORE DELETE ON `hadiths` BEGIN DELETE FROM `hadiths_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadiths_fts_AFTER_UPDATE AFTER UPDATE ON `hadiths` BEGIN INSERT INTO `hadiths_fts`(`docid`, `hadithNumber`, `collectionReference`, `arabicText`, `arabicTextNormalized`, `englishText`, `narrator`, `topics`) VALUES (NEW.`rowid`, NEW.`hadithNumber`, NEW.`collectionReference`, NEW.`arabicText`, NEW.`arabicTextNormalized`, NEW.`englishText`, NEW.`narrator`, NEW.`topics`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadiths_fts_AFTER_INSERT AFTER INSERT ON `hadiths` BEGIN INSERT INTO `hadiths_fts`(`docid`, `hadithNumber`, `collectionReference`, `arabicText`, `arabicTextNormalized`, `englishText`, `narrator`, `topics`) VALUES (NEW.`rowid`, NEW.`hadithNumber`, NEW.`collectionReference`, NEW.`arabicText`, NEW.`arabicTextNormalized`, NEW.`englishText`, NEW.`narrator`, NEW.`topics`); END"
+        ]
+      },
+      {
+        "tableName": "hadith_grades",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hadithId` INTEGER NOT NULL, `lang` TEXT NOT NULL, `gradedBy` TEXT NOT NULL, `grade` TEXT NOT NULL, `sourceProvenance` TEXT, `sortOrder` INTEGER NOT NULL, FOREIGN KEY(`hadithId`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadithId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lang",
+            "columnName": "lang",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gradedBy",
+            "columnName": "gradedBy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grade",
+            "columnName": "grade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceProvenance",
+            "columnName": "sourceProvenance",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_hadith_grades_hadithId",
+            "unique": false,
+            "columnNames": [
+              "hadithId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_grades_hadithId` ON `${TABLE_NAME}` (`hadithId`)"
+          },
+          {
+            "name": "index_hadith_grades_hadithId_lang_gradedBy_grade",
+            "unique": true,
+            "columnNames": [
+              "hadithId",
+              "lang",
+              "gradedBy",
+              "grade"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_hadith_grades_hadithId_lang_gradedBy_grade` ON `${TABLE_NAME}` (`hadithId`, `lang`, `gradedBy`, `grade`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadiths",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadithId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "bookmarks",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hadithId` INTEGER NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, FOREIGN KEY(`hadithId`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadithId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "createdAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bookmarks_hadithId",
+            "unique": true,
+            "columnNames": [
+              "hadithId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_bookmarks_hadithId` ON `${TABLE_NAME}` (`hadithId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadiths",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadithId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "notes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hadithId` INTEGER NOT NULL, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, FOREIGN KEY(`hadithId`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadithId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "content",
+            "columnName": "content",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "createdAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_notes_hadithId",
+            "unique": false,
+            "columnNames": [
+              "hadithId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notes_hadithId` ON `${TABLE_NAME}` (`hadithId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadiths",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadithId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "study_folders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `parentFolderId` INTEGER, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, FOREIGN KEY(`parentFolderId`) REFERENCES `study_folders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentFolderId",
+            "columnName": "parentFolderId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "createdAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_study_folders_parentFolderId",
+            "unique": false,
+            "columnNames": [
+              "parentFolderId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_study_folders_parentFolderId` ON `${TABLE_NAME}` (`parentFolderId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "study_folders",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parentFolderId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "folder_hadith_refs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`folderId` INTEGER NOT NULL, `hadithId` INTEGER NOT NULL, `addedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`folderId`, `hadithId`), FOREIGN KEY(`folderId`) REFERENCES `study_folders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`hadithId`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "folderId",
+            "columnName": "folderId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadithId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAtEpochMs",
+            "columnName": "addedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "folderId",
+            "hadithId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_folder_hadith_refs_folderId",
+            "unique": false,
+            "columnNames": [
+              "folderId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_folder_hadith_refs_folderId` ON `${TABLE_NAME}` (`folderId`)"
+          },
+          {
+            "name": "index_folder_hadith_refs_hadithId",
+            "unique": false,
+            "columnNames": [
+              "hadithId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_folder_hadith_refs_hadithId` ON `${TABLE_NAME}` (`hadithId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "study_folders",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "folderId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "hadiths",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadithId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "memorisation_progress",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hadithId` INTEGER NOT NULL, `studyLanguageMode` TEXT NOT NULL, `difficultyPercent` INTEGER NOT NULL, `repetitionsCompleted` INTEGER NOT NULL, `isMastered` INTEGER NOT NULL, `lastPractisedEpochMs` INTEGER NOT NULL, FOREIGN KEY(`hadithId`) REFERENCES `hadiths`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadithId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "studyLanguageMode",
+            "columnName": "studyLanguageMode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "difficultyPercent",
+            "columnName": "difficultyPercent",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repetitionsCompleted",
+            "columnName": "repetitionsCompleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isMastered",
+            "columnName": "isMastered",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastPractisedEpochMs",
+            "columnName": "lastPractisedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_memorisation_progress_hadithId",
+            "unique": true,
+            "columnNames": [
+              "hadithId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_memorisation_progress_hadithId` ON `${TABLE_NAME}` (`hadithId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadiths",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadithId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "quiz_attempts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `scopeTitle` TEXT NOT NULL, `totalQuestions` INTEGER NOT NULL, `correctAnswers` INTEGER NOT NULL, `completedAtEpochMs` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scopeTitle",
+            "columnName": "scopeTitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalQuestions",
+            "columnName": "totalQuestions",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "correctAnswers",
+            "columnName": "correctAnswers",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedAtEpochMs",
+            "columnName": "completedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "user_preferences",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `arabicFontSizeSp` REAL NOT NULL, `englishFontSizeSp` REAL NOT NULL, `arabicFontChoice` TEXT NOT NULL, `themePreference` TEXT NOT NULL, `showArabicDiacritics` INTEGER NOT NULL, `readingLayout` TEXT NOT NULL, `hasAcknowledgedScholarlyDisclaimer` INTEGER NOT NULL, `scholarlyDisclaimerAcknowledgedAtEpochMs` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arabicFontSizeSp",
+            "columnName": "arabicFontSizeSp",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "englishFontSizeSp",
+            "columnName": "englishFontSizeSp",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arabicFontChoice",
+            "columnName": "arabicFontChoice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "themePreference",
+            "columnName": "themePreference",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "showArabicDiacritics",
+            "columnName": "showArabicDiacritics",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "readingLayout",
+            "columnName": "readingLayout",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasAcknowledgedScholarlyDisclaimer",
+            "columnName": "hasAcknowledgedScholarlyDisclaimer",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scholarlyDisclaimerAcknowledgedAtEpochMs",
+            "columnName": "scholarlyDisclaimerAcknowledgedAtEpochMs",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "kg_databases",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `slug` TEXT NOT NULL, `nameEnglish` TEXT NOT NULL, `nameArabic` TEXT, `description` TEXT NOT NULL, `repositoryUrl` TEXT NOT NULL, `authorAttribution` TEXT NOT NULL, `licenseInfo` TEXT NOT NULL, `storageMode` TEXT NOT NULL, `localFilePath` TEXT, `fileSizeBytes` INTEGER NOT NULL, `isInstalled` INTEGER NOT NULL, `hadithCount` INTEGER NOT NULL, `sanadCount` INTEGER NOT NULL, `rawiCount` INTEGER NOT NULL, `scholarCount` INTEGER NOT NULL, `aqwalCount` INTEGER NOT NULL, `schemaSummaryJson` TEXT, `installedAtEpochMs` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "slug",
+            "columnName": "slug",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEnglish",
+            "columnName": "nameEnglish",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameArabic",
+            "columnName": "nameArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repositoryUrl",
+            "columnName": "repositoryUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorAttribution",
+            "columnName": "authorAttribution",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licenseInfo",
+            "columnName": "licenseInfo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "storageMode",
+            "columnName": "storageMode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localFilePath",
+            "columnName": "localFilePath",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fileSizeBytes",
+            "columnName": "fileSizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isInstalled",
+            "columnName": "isInstalled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithCount",
+            "columnName": "hadithCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sanadCount",
+            "columnName": "sanadCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawiCount",
+            "columnName": "rawiCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scholarCount",
+            "columnName": "scholarCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aqwalCount",
+            "columnName": "aqwalCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "schemaSummaryJson",
+            "columnName": "schemaSummaryJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "installedAtEpochMs",
+            "columnName": "installedAtEpochMs",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_databases_slug",
+            "unique": true,
+            "columnNames": [
+              "slug"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_kg_databases_slug` ON `${TABLE_NAME}` (`slug`)"
+          }
+        ]
+      },
+      {
+        "tableName": "kg_rawis",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `databaseId` INTEGER NOT NULL, `externalId` TEXT NOT NULL, `fullNameArabic` TEXT NOT NULL, `arabicNameNormalized` TEXT NOT NULL, `nameEnglish` TEXT, `alternativeNames` TEXT, `kunyah` TEXT, `lineage` TEXT, `birthDate` TEXT, `deathDate` TEXT, `generationTabaqa` TEXT, `locationPlaces` TEXT, `biographyArabic` TEXT, `biographyEnglish` TEXT, `familyInfo` TEXT, `recordedGrade` TEXT, `tadlisFlag` TEXT, `ikhtilatFlag` TEXT, `isStub` INTEGER NOT NULL, `sourceReference` TEXT, `extraFieldsJson` TEXT, FOREIGN KEY(`databaseId`) REFERENCES `kg_databases`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "externalId",
+            "columnName": "externalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullNameArabic",
+            "columnName": "fullNameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arabicNameNormalized",
+            "columnName": "arabicNameNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEnglish",
+            "columnName": "nameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "alternativeNames",
+            "columnName": "alternativeNames",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "kunyah",
+            "columnName": "kunyah",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lineage",
+            "columnName": "lineage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "birthDate",
+            "columnName": "birthDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deathDate",
+            "columnName": "deathDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "generationTabaqa",
+            "columnName": "generationTabaqa",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "locationPlaces",
+            "columnName": "locationPlaces",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "biographyArabic",
+            "columnName": "biographyArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "biographyEnglish",
+            "columnName": "biographyEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "familyInfo",
+            "columnName": "familyInfo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recordedGrade",
+            "columnName": "recordedGrade",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tadlisFlag",
+            "columnName": "tadlisFlag",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ikhtilatFlag",
+            "columnName": "ikhtilatFlag",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isStub",
+            "columnName": "isStub",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "sourceReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "extraFieldsJson",
+            "columnName": "extraFieldsJson",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_rawis_databaseId_externalId",
+            "unique": true,
+            "columnNames": [
+              "databaseId",
+              "externalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_kg_rawis_databaseId_externalId` ON `${TABLE_NAME}` (`databaseId`, `externalId`)"
+          },
+          {
+            "name": "index_kg_rawis_databaseId",
+            "unique": false,
+            "columnNames": [
+              "databaseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_rawis_databaseId` ON `${TABLE_NAME}` (`databaseId`)"
+          },
+          {
+            "name": "index_kg_rawis_arabicNameNormalized",
+            "unique": false,
+            "columnNames": [
+              "arabicNameNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_rawis_arabicNameNormalized` ON `${TABLE_NAME}` (`arabicNameNormalized`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "kg_databases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "databaseId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "kg_scholars",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `databaseId` INTEGER NOT NULL, `externalId` TEXT NOT NULL, `nameArabic` TEXT NOT NULL, `nameEnglish` TEXT, `deathDate` TEXT, `biographicalNote` TEXT, FOREIGN KEY(`databaseId`) REFERENCES `kg_databases`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "externalId",
+            "columnName": "externalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameArabic",
+            "columnName": "nameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEnglish",
+            "columnName": "nameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deathDate",
+            "columnName": "deathDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "biographicalNote",
+            "columnName": "biographicalNote",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_scholars_databaseId_externalId",
+            "unique": true,
+            "columnNames": [
+              "databaseId",
+              "externalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_kg_scholars_databaseId_externalId` ON `${TABLE_NAME}` (`databaseId`, `externalId`)"
+          },
+          {
+            "name": "index_kg_scholars_databaseId",
+            "unique": false,
+            "columnNames": [
+              "databaseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_scholars_databaseId` ON `${TABLE_NAME}` (`databaseId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "kg_databases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "databaseId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "kg_hadiths",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `databaseId` INTEGER NOT NULL, `externalId` TEXT NOT NULL, `collectionNameArabic` TEXT, `collectionNameEnglish` TEXT, `hadithNumber` TEXT, `bookTitle` TEXT, `chapterTitle` TEXT, `matnArabic` TEXT NOT NULL, `arabicTextNormalized` TEXT NOT NULL, `matnEnglish` TEXT, `hadithGrading` TEXT, `hadithGradingScholar` TEXT, `hadithGradingSource` TEXT, `sourceReference` TEXT, `originalBookId` TEXT, `pageNumber` TEXT, `editionNote` TEXT, `takhrijId` TEXT, `meaningGroupId` TEXT, `hadithTypeLabel` TEXT, `inBookReference` TEXT, `uscMsaReference` TEXT, `verifiedSunnahUrl` TEXT, `additionalReferencesJson` TEXT, FOREIGN KEY(`databaseId`) REFERENCES `kg_databases`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "externalId",
+            "columnName": "externalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionNameArabic",
+            "columnName": "collectionNameArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "collectionNameEnglish",
+            "columnName": "collectionNameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hadithNumber",
+            "columnName": "hadithNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bookTitle",
+            "columnName": "bookTitle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "chapterTitle",
+            "columnName": "chapterTitle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "matnArabic",
+            "columnName": "matnArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arabicTextNormalized",
+            "columnName": "arabicTextNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "matnEnglish",
+            "columnName": "matnEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hadithGrading",
+            "columnName": "hadithGrading",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hadithGradingScholar",
+            "columnName": "hadithGradingScholar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hadithGradingSource",
+            "columnName": "hadithGradingSource",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "sourceReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "originalBookId",
+            "columnName": "originalBookId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "editionNote",
+            "columnName": "editionNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "takhrijId",
+            "columnName": "takhrijId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "meaningGroupId",
+            "columnName": "meaningGroupId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hadithTypeLabel",
+            "columnName": "hadithTypeLabel",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inBookReference",
+            "columnName": "inBookReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "uscMsaReference",
+            "columnName": "uscMsaReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verifiedSunnahUrl",
+            "columnName": "verifiedSunnahUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "additionalReferencesJson",
+            "columnName": "additionalReferencesJson",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_hadiths_databaseId_externalId",
+            "unique": true,
+            "columnNames": [
+              "databaseId",
+              "externalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_kg_hadiths_databaseId_externalId` ON `${TABLE_NAME}` (`databaseId`, `externalId`)"
+          },
+          {
+            "name": "index_kg_hadiths_databaseId",
+            "unique": false,
+            "columnNames": [
+              "databaseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_hadiths_databaseId` ON `${TABLE_NAME}` (`databaseId`)"
+          },
+          {
+            "name": "index_kg_hadiths_arabicTextNormalized",
+            "unique": false,
+            "columnNames": [
+              "arabicTextNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_hadiths_arabicTextNormalized` ON `${TABLE_NAME}` (`arabicTextNormalized`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "kg_databases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "databaseId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "kg_sanads",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `databaseId` INTEGER NOT NULL, `hadithId` INTEGER NOT NULL, `externalId` TEXT NOT NULL, `label` TEXT, `chainLength` INTEGER NOT NULL, `maxRank` INTEGER, `recordedDirectionNote` TEXT, FOREIGN KEY(`databaseId`) REFERENCES `kg_databases`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`hadithId`) REFERENCES `kg_hadiths`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadithId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "externalId",
+            "columnName": "externalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "chainLength",
+            "columnName": "chainLength",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxRank",
+            "columnName": "maxRank",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "recordedDirectionNote",
+            "columnName": "recordedDirectionNote",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_sanads_databaseId_externalId",
+            "unique": true,
+            "columnNames": [
+              "databaseId",
+              "externalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_kg_sanads_databaseId_externalId` ON `${TABLE_NAME}` (`databaseId`, `externalId`)"
+          },
+          {
+            "name": "index_kg_sanads_hadithId",
+            "unique": false,
+            "columnNames": [
+              "hadithId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_sanads_hadithId` ON `${TABLE_NAME}` (`hadithId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "kg_databases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "databaseId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "kg_hadiths",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadithId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "kg_sanad_rawis",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `databaseId` INTEGER NOT NULL, `sanadId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `rawiExternalId` TEXT, `displayNameArabic` TEXT NOT NULL, `displayNameEnglish` TEXT, `transmissionPhraseArabic` TEXT, `isUnmatched` INTEGER NOT NULL, FOREIGN KEY(`sanadId`) REFERENCES `kg_sanads`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sanadId",
+            "columnName": "sanadId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawiExternalId",
+            "columnName": "rawiExternalId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "displayNameArabic",
+            "columnName": "displayNameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayNameEnglish",
+            "columnName": "displayNameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "transmissionPhraseArabic",
+            "columnName": "transmissionPhraseArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isUnmatched",
+            "columnName": "isUnmatched",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_sanad_rawis_sanadId_position",
+            "unique": false,
+            "columnNames": [
+              "sanadId",
+              "position"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_sanad_rawis_sanadId_position` ON `${TABLE_NAME}` (`sanadId`, `position`)"
+          },
+          {
+            "name": "index_kg_sanad_rawis_rawiExternalId",
+            "unique": false,
+            "columnNames": [
+              "rawiExternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_sanad_rawis_rawiExternalId` ON `${TABLE_NAME}` (`rawiExternalId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "kg_sanads",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sanadId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "kg_aqwal",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `databaseId` INTEGER NOT NULL, `externalId` TEXT, `rawiExternalId` TEXT NOT NULL, `scholarExternalId` TEXT, `scholarNameArabic` TEXT NOT NULL, `scholarNameEnglish` TEXT, `statementArabic` TEXT NOT NULL, `statementEnglishVerified` TEXT, `sourceReference` TEXT, `recordedEvaluation` TEXT, FOREIGN KEY(`databaseId`) REFERENCES `kg_databases`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "externalId",
+            "columnName": "externalId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rawiExternalId",
+            "columnName": "rawiExternalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scholarExternalId",
+            "columnName": "scholarExternalId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "scholarNameArabic",
+            "columnName": "scholarNameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scholarNameEnglish",
+            "columnName": "scholarNameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "statementArabic",
+            "columnName": "statementArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statementEnglishVerified",
+            "columnName": "statementEnglishVerified",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "sourceReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recordedEvaluation",
+            "columnName": "recordedEvaluation",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_aqwal_databaseId",
+            "unique": false,
+            "columnNames": [
+              "databaseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_aqwal_databaseId` ON `${TABLE_NAME}` (`databaseId`)"
+          },
+          {
+            "name": "index_kg_aqwal_rawiExternalId",
+            "unique": false,
+            "columnNames": [
+              "rawiExternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_aqwal_rawiExternalId` ON `${TABLE_NAME}` (`rawiExternalId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "kg_databases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "databaseId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "kg_rawi_relations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `databaseId` INTEGER NOT NULL, `rawiExternalId` TEXT NOT NULL, `relatedExternalId` TEXT, `relatedNameArabic` TEXT NOT NULL, `relatedNameEnglish` TEXT, `relationType` TEXT NOT NULL, FOREIGN KEY(`databaseId`) REFERENCES `kg_databases`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawiExternalId",
+            "columnName": "rawiExternalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relatedExternalId",
+            "columnName": "relatedExternalId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "relatedNameArabic",
+            "columnName": "relatedNameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relatedNameEnglish",
+            "columnName": "relatedNameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "relationType",
+            "columnName": "relationType",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_kg_rawi_relations_databaseId_rawiExternalId",
+            "unique": false,
+            "columnNames": [
+              "databaseId",
+              "rawiExternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_kg_rawi_relations_databaseId_rawiExternalId` ON `${TABLE_NAME}` (`databaseId`, `rawiExternalId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "kg_databases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "databaseId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "record_issue_reports",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `targetType` TEXT NOT NULL, `databaseId` INTEGER NOT NULL, `targetExternalId` TEXT NOT NULL, `secondaryExternalId` TEXT, `recordTitle` TEXT NOT NULL, `issueCategory` TEXT NOT NULL, `description` TEXT NOT NULL, `submittedAtEpochMs` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetType",
+            "columnName": "targetType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "databaseId",
+            "columnName": "databaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetExternalId",
+            "columnName": "targetExternalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "secondaryExternalId",
+            "columnName": "secondaryExternalId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recordTitle",
+            "columnName": "recordTitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "issueCategory",
+            "columnName": "issueCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "submittedAtEpochMs",
+            "columnName": "submittedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_record_issue_reports_targetType",
+            "unique": false,
+            "columnNames": [
+              "targetType"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_record_issue_reports_targetType` ON `${TABLE_NAME}` (`targetType`)"
+          },
+          {
+            "name": "index_record_issue_reports_targetExternalId",
+            "unique": false,
+            "columnNames": [
+              "targetExternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_record_issue_reports_targetExternalId` ON `${TABLE_NAME}` (`targetExternalId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_import_batches",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `datasetIdentifier` TEXT NOT NULL, `datasetVersion` TEXT, `sourceChecksumSha256` TEXT, `status` TEXT NOT NULL, `startedAtEpochMs` INTEGER NOT NULL, `completedAtEpochMs` INTEGER, `resumeCursor` TEXT, `narratorsInserted` INTEGER NOT NULL, `narratorsUpdated` INTEGER NOT NULL, `narratorsSkipped` INTEGER NOT NULL, `childRecordsInserted` INTEGER NOT NULL, `duplicatesSkipped` INTEGER NOT NULL, `errorMessage` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datasetIdentifier",
+            "columnName": "datasetIdentifier",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datasetVersion",
+            "columnName": "datasetVersion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceChecksumSha256",
+            "columnName": "sourceChecksumSha256",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedAtEpochMs",
+            "columnName": "startedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedAtEpochMs",
+            "columnName": "completedAtEpochMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "resumeCursor",
+            "columnName": "resumeCursor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "narratorsInserted",
+            "columnName": "narratorsInserted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorsUpdated",
+            "columnName": "narratorsUpdated",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorsSkipped",
+            "columnName": "narratorsSkipped",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "childRecordsInserted",
+            "columnName": "childRecordsInserted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicatesSkipped",
+            "columnName": "duplicatesSkipped",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "errorMessage",
+            "columnName": "errorMessage",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_import_batches_datasetIdentifier",
+            "unique": false,
+            "columnNames": [
+              "datasetIdentifier"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_import_batches_datasetIdentifier` ON `${TABLE_NAME}` (`datasetIdentifier`)"
+          },
+          {
+            "name": "index_jamii_import_batches_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_import_batches_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_jamii_import_batches_startedAtEpochMs",
+            "unique": false,
+            "columnNames": [
+              "startedAtEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_import_batches_startedAtEpochMs` ON `${TABLE_NAME}` (`startedAtEpochMs`)"
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_sources",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `jamiiSourceId` TEXT, `titleArabic` TEXT NOT NULL, `titleArabicNormalized` TEXT NOT NULL, `titleEnglish` TEXT, `authorArabic` TEXT NOT NULL, `authorArabicNormalized` TEXT NOT NULL, `authorEnglish` TEXT, `authorDeathYearHijri` INTEGER, `editionNote` TEXT, `publisher` TEXT, `publicationYear` TEXT, `volumeCount` INTEGER, `originalReferenceCode` TEXT, `sourceKeyHash` TEXT NOT NULL, `sourceUrl` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiSourceId",
+            "columnName": "jamiiSourceId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleArabic",
+            "columnName": "titleArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleArabicNormalized",
+            "columnName": "titleArabicNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleEnglish",
+            "columnName": "titleEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "authorArabic",
+            "columnName": "authorArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorArabicNormalized",
+            "columnName": "authorArabicNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorEnglish",
+            "columnName": "authorEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "authorDeathYearHijri",
+            "columnName": "authorDeathYearHijri",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "editionNote",
+            "columnName": "editionNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publisher",
+            "columnName": "publisher",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publicationYear",
+            "columnName": "publicationYear",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "volumeCount",
+            "columnName": "volumeCount",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "originalReferenceCode",
+            "columnName": "originalReferenceCode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceKeyHash",
+            "columnName": "sourceKeyHash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_sources_sourceKeyHash",
+            "unique": true,
+            "columnNames": [
+              "sourceKeyHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_sources_sourceKeyHash` ON `${TABLE_NAME}` (`sourceKeyHash`)"
+          },
+          {
+            "name": "index_jamii_sources_jamiiSourceId",
+            "unique": true,
+            "columnNames": [
+              "jamiiSourceId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_sources_jamiiSourceId` ON `${TABLE_NAME}` (`jamiiSourceId`)"
+          },
+          {
+            "name": "index_jamii_sources_titleArabicNormalized",
+            "unique": false,
+            "columnNames": [
+              "titleArabicNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_sources_titleArabicNormalized` ON `${TABLE_NAME}` (`titleArabicNormalized`)"
+          },
+          {
+            "name": "index_jamii_sources_authorArabicNormalized",
+            "unique": false,
+            "columnNames": [
+              "authorArabicNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_sources_authorArabicNormalized` ON `${TABLE_NAME}` (`authorArabicNormalized`)"
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_critics",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `jamiiCriticId` TEXT, `nameArabic` TEXT NOT NULL, `nameArabicNormalized` TEXT NOT NULL, `nameEnglish` TEXT, `deathYearHijri` INTEGER, `deathYearRaw` TEXT, `biographicalNoteArabic` TEXT, `linkedJamiiRawiId` TEXT, `criticKeyHash` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiCriticId",
+            "columnName": "jamiiCriticId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nameArabic",
+            "columnName": "nameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameArabicNormalized",
+            "columnName": "nameArabicNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEnglish",
+            "columnName": "nameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deathYearHijri",
+            "columnName": "deathYearHijri",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deathYearRaw",
+            "columnName": "deathYearRaw",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "biographicalNoteArabic",
+            "columnName": "biographicalNoteArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "linkedJamiiRawiId",
+            "columnName": "linkedJamiiRawiId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "criticKeyHash",
+            "columnName": "criticKeyHash",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_critics_criticKeyHash",
+            "unique": true,
+            "columnNames": [
+              "criticKeyHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_critics_criticKeyHash` ON `${TABLE_NAME}` (`criticKeyHash`)"
+          },
+          {
+            "name": "index_jamii_critics_jamiiCriticId",
+            "unique": true,
+            "columnNames": [
+              "jamiiCriticId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_critics_jamiiCriticId` ON `${TABLE_NAME}` (`jamiiCriticId`)"
+          },
+          {
+            "name": "index_jamii_critics_nameArabicNormalized",
+            "unique": false,
+            "columnNames": [
+              "nameArabicNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_critics_nameArabicNormalized` ON `${TABLE_NAME}` (`nameArabicNormalized`)"
+          },
+          {
+            "name": "index_jamii_critics_linkedJamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "linkedJamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_critics_linkedJamiiRawiId` ON `${TABLE_NAME}` (`linkedJamiiRawiId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_narrators",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `jamiiRawiId` TEXT NOT NULL, `fullNameArabic` TEXT NOT NULL, `arabicNameNormalized` TEXT NOT NULL, `nameEnglish` TEXT, `alternativeNamesJson` TEXT, `kunyah` TEXT, `lineage` TEXT, `generationTabaqa` TEXT, `primaryLocation` TEXT, `classificationStatus` TEXT, `isStub` INTEGER NOT NULL, `sourceDatasetId` TEXT, `recordChecksumSha256` TEXT, `importBatchId` INTEGER, `updatedAtEpochMs` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullNameArabic",
+            "columnName": "fullNameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arabicNameNormalized",
+            "columnName": "arabicNameNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEnglish",
+            "columnName": "nameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "alternativeNamesJson",
+            "columnName": "alternativeNamesJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "kunyah",
+            "columnName": "kunyah",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lineage",
+            "columnName": "lineage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "generationTabaqa",
+            "columnName": "generationTabaqa",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "primaryLocation",
+            "columnName": "primaryLocation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "classificationStatus",
+            "columnName": "classificationStatus",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isStub",
+            "columnName": "isStub",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceDatasetId",
+            "columnName": "sourceDatasetId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recordChecksumSha256",
+            "columnName": "recordChecksumSha256",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_narrators_jamiiRawiId",
+            "unique": true,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_narrators_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_narrators_arabicNameNormalized",
+            "unique": false,
+            "columnNames": [
+              "arabicNameNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrators_arabicNameNormalized` ON `${TABLE_NAME}` (`arabicNameNormalized`)"
+          },
+          {
+            "name": "index_jamii_narrators_generationTabaqa",
+            "unique": false,
+            "columnNames": [
+              "generationTabaqa"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrators_generationTabaqa` ON `${TABLE_NAME}` (`generationTabaqa`)"
+          },
+          {
+            "name": "index_jamii_narrators_primaryLocation",
+            "unique": false,
+            "columnNames": [
+              "primaryLocation"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrators_primaryLocation` ON `${TABLE_NAME}` (`primaryLocation`)"
+          },
+          {
+            "name": "index_jamii_narrators_classificationStatus",
+            "unique": false,
+            "columnNames": [
+              "classificationStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrators_classificationStatus` ON `${TABLE_NAME}` (`classificationStatus`)"
+          },
+          {
+            "name": "index_jamii_narrators_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrators_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_narrator_alt_names",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `narratorInternalId` INTEGER NOT NULL, `jamiiRawiId` TEXT NOT NULL, `nameArabic` TEXT NOT NULL, `nameArabicNormalized` TEXT NOT NULL, `nameEnglish` TEXT, `nameFormType` TEXT NOT NULL, `sourceBookId` INTEGER, `sourceContentId` TEXT, `contentHash` TEXT NOT NULL, `importBatchId` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`narratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sourceBookId`) REFERENCES `jamii_sources`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`importBatchId`) REFERENCES `jamii_import_batches`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorInternalId",
+            "columnName": "narratorInternalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameArabic",
+            "columnName": "nameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameArabicNormalized",
+            "columnName": "nameArabicNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEnglish",
+            "columnName": "nameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nameFormType",
+            "columnName": "nameFormType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceBookId",
+            "columnName": "sourceBookId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceContentId",
+            "columnName": "sourceContentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "contentHash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_narrator_alt_names_narratorInternalId_contentHash",
+            "unique": true,
+            "columnNames": [
+              "narratorInternalId",
+              "contentHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_narratorInternalId_contentHash` ON `${TABLE_NAME}` (`narratorInternalId`, `contentHash`)"
+          },
+          {
+            "name": "index_jamii_narrator_alt_names_narratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "narratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_narratorInternalId` ON `${TABLE_NAME}` (`narratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_narrator_alt_names_jamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_narrator_alt_names_nameArabicNormalized",
+            "unique": false,
+            "columnNames": [
+              "nameArabicNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_nameArabicNormalized` ON `${TABLE_NAME}` (`nameArabicNormalized`)"
+          },
+          {
+            "name": "index_jamii_narrator_alt_names_nameEnglish",
+            "unique": false,
+            "columnNames": [
+              "nameEnglish"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_nameEnglish` ON `${TABLE_NAME}` (`nameEnglish`)"
+          },
+          {
+            "name": "index_jamii_narrator_alt_names_nameFormType",
+            "unique": false,
+            "columnNames": [
+              "nameFormType"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_nameFormType` ON `${TABLE_NAME}` (`nameFormType`)"
+          },
+          {
+            "name": "index_jamii_narrator_alt_names_sourceBookId",
+            "unique": false,
+            "columnNames": [
+              "sourceBookId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_sourceBookId` ON `${TABLE_NAME}` (`sourceBookId`)"
+          },
+          {
+            "name": "index_jamii_narrator_alt_names_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_alt_names_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "jamii_narrators",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_sources",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceBookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_import_batches",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "importBatchId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_narrator_attributes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `narratorInternalId` INTEGER NOT NULL, `jamiiRawiId` TEXT NOT NULL, `attributeType` TEXT NOT NULL, `valueArabic` TEXT NOT NULL, `valueArabicNormalized` TEXT NOT NULL, `valueEnglish` TEXT, `attributionScholarName` TEXT, `sourceBookId` INTEGER, `sourceBookName` TEXT, `volumeNumber` TEXT, `pageNumber` TEXT, `sourceContentId` TEXT, `isContradictory` INTEGER NOT NULL, `contentHash` TEXT NOT NULL, `importBatchId` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`narratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sourceBookId`) REFERENCES `jamii_sources`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`importBatchId`) REFERENCES `jamii_import_batches`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorInternalId",
+            "columnName": "narratorInternalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attributeType",
+            "columnName": "attributeType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valueArabic",
+            "columnName": "valueArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valueArabicNormalized",
+            "columnName": "valueArabicNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valueEnglish",
+            "columnName": "valueEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "attributionScholarName",
+            "columnName": "attributionScholarName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceBookId",
+            "columnName": "sourceBookId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceBookName",
+            "columnName": "sourceBookName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "volumeNumber",
+            "columnName": "volumeNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceContentId",
+            "columnName": "sourceContentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isContradictory",
+            "columnName": "isContradictory",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "contentHash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_narrator_attributes_narratorInternalId_contentHash",
+            "unique": true,
+            "columnNames": [
+              "narratorInternalId",
+              "contentHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_narrator_attributes_narratorInternalId_contentHash` ON `${TABLE_NAME}` (`narratorInternalId`, `contentHash`)"
+          },
+          {
+            "name": "index_jamii_narrator_attributes_narratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "narratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_attributes_narratorInternalId` ON `${TABLE_NAME}` (`narratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_narrator_attributes_jamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_attributes_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_narrator_attributes_attributeType",
+            "unique": false,
+            "columnNames": [
+              "attributeType"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_attributes_attributeType` ON `${TABLE_NAME}` (`attributeType`)"
+          },
+          {
+            "name": "index_jamii_narrator_attributes_valueArabicNormalized",
+            "unique": false,
+            "columnNames": [
+              "valueArabicNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_attributes_valueArabicNormalized` ON `${TABLE_NAME}` (`valueArabicNormalized`)"
+          },
+          {
+            "name": "index_jamii_narrator_attributes_sourceBookId",
+            "unique": false,
+            "columnNames": [
+              "sourceBookId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_attributes_sourceBookId` ON `${TABLE_NAME}` (`sourceBookId`)"
+          },
+          {
+            "name": "index_jamii_narrator_attributes_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_narrator_attributes_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "jamii_narrators",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_sources",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceBookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_import_batches",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "importBatchId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_biographies",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `narratorInternalId` INTEGER NOT NULL, `jamiiRawiId` TEXT NOT NULL, `sourceBookName` TEXT NOT NULL, `authorName` TEXT NOT NULL, `volumeNumber` TEXT, `pageNumber` TEXT, `biographyArabic` TEXT NOT NULL, `sourceContentId` TEXT, `editionNote` TEXT, `sourceBookId` INTEGER, `contentHash` TEXT, `importBatchId` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`narratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sourceBookId`) REFERENCES `jamii_sources`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`importBatchId`) REFERENCES `jamii_import_batches`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorInternalId",
+            "columnName": "narratorInternalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceBookName",
+            "columnName": "sourceBookName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorName",
+            "columnName": "authorName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "volumeNumber",
+            "columnName": "volumeNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "biographyArabic",
+            "columnName": "biographyArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceContentId",
+            "columnName": "sourceContentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "editionNote",
+            "columnName": "editionNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceBookId",
+            "columnName": "sourceBookId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "contentHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_biographies_narratorInternalId_contentHash",
+            "unique": true,
+            "columnNames": [
+              "narratorInternalId",
+              "contentHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_biographies_narratorInternalId_contentHash` ON `${TABLE_NAME}` (`narratorInternalId`, `contentHash`)"
+          },
+          {
+            "name": "index_jamii_biographies_narratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "narratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_biographies_narratorInternalId` ON `${TABLE_NAME}` (`narratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_biographies_jamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_biographies_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_biographies_sourceBookId",
+            "unique": false,
+            "columnNames": [
+              "sourceBookId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_biographies_sourceBookId` ON `${TABLE_NAME}` (`sourceBookId`)"
+          },
+          {
+            "name": "index_jamii_biographies_sourceContentId",
+            "unique": false,
+            "columnNames": [
+              "sourceContentId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_biographies_sourceContentId` ON `${TABLE_NAME}` (`sourceContentId`)"
+          },
+          {
+            "name": "index_jamii_biographies_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_biographies_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "jamii_narrators",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_sources",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceBookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_import_batches",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "importBatchId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_vital_reports",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `narratorInternalId` INTEGER NOT NULL, `jamiiRawiId` TEXT NOT NULL, `reportType` TEXT NOT NULL, `reportedYearValue` TEXT, `attributionScholarName` TEXT NOT NULL, `sourceBookName` TEXT NOT NULL, `statementArabic` TEXT NOT NULL, `isContradictoryReport` INTEGER NOT NULL, `sourceBookId` INTEGER, `criticId` INTEGER, `volumeNumber` TEXT, `pageNumber` TEXT, `sourceContentId` TEXT, `reportedYearHijriNumeric` INTEGER, `reportedPlaceArabic` TEXT, `contentHash` TEXT, `importBatchId` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`narratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sourceBookId`) REFERENCES `jamii_sources`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`criticId`) REFERENCES `jamii_critics`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`importBatchId`) REFERENCES `jamii_import_batches`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorInternalId",
+            "columnName": "narratorInternalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reportType",
+            "columnName": "reportType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reportedYearValue",
+            "columnName": "reportedYearValue",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "attributionScholarName",
+            "columnName": "attributionScholarName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceBookName",
+            "columnName": "sourceBookName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statementArabic",
+            "columnName": "statementArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isContradictoryReport",
+            "columnName": "isContradictoryReport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceBookId",
+            "columnName": "sourceBookId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "criticId",
+            "columnName": "criticId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "volumeNumber",
+            "columnName": "volumeNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceContentId",
+            "columnName": "sourceContentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reportedYearHijriNumeric",
+            "columnName": "reportedYearHijriNumeric",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "reportedPlaceArabic",
+            "columnName": "reportedPlaceArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "contentHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_vital_reports_narratorInternalId_contentHash",
+            "unique": true,
+            "columnNames": [
+              "narratorInternalId",
+              "contentHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_vital_reports_narratorInternalId_contentHash` ON `${TABLE_NAME}` (`narratorInternalId`, `contentHash`)"
+          },
+          {
+            "name": "index_jamii_vital_reports_narratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "narratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_vital_reports_narratorInternalId` ON `${TABLE_NAME}` (`narratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_vital_reports_jamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_vital_reports_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_vital_reports_reportType",
+            "unique": false,
+            "columnNames": [
+              "reportType"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_vital_reports_reportType` ON `${TABLE_NAME}` (`reportType`)"
+          },
+          {
+            "name": "index_jamii_vital_reports_sourceBookId",
+            "unique": false,
+            "columnNames": [
+              "sourceBookId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_vital_reports_sourceBookId` ON `${TABLE_NAME}` (`sourceBookId`)"
+          },
+          {
+            "name": "index_jamii_vital_reports_criticId",
+            "unique": false,
+            "columnNames": [
+              "criticId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_vital_reports_criticId` ON `${TABLE_NAME}` (`criticId`)"
+          },
+          {
+            "name": "index_jamii_vital_reports_sourceContentId",
+            "unique": false,
+            "columnNames": [
+              "sourceContentId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_vital_reports_sourceContentId` ON `${TABLE_NAME}` (`sourceContentId`)"
+          },
+          {
+            "name": "index_jamii_vital_reports_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_vital_reports_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "jamii_narrators",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_sources",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceBookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_critics",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "criticId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_import_batches",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "importBatchId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_jarh_tadil",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `narratorInternalId` INTEGER NOT NULL, `jamiiRawiId` TEXT NOT NULL, `criticNameArabic` TEXT NOT NULL, `criticNameEnglish` TEXT, `evaluationCategory` TEXT, `statementArabic` TEXT NOT NULL, `sourceBookName` TEXT NOT NULL, `volumeNumber` TEXT, `pageNumber` TEXT, `sourceContentId` TEXT, `criticId` INTEGER, `sourceBookId` INTEGER, `editionNote` TEXT, `contentHash` TEXT, `importBatchId` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`narratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`criticId`) REFERENCES `jamii_critics`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`sourceBookId`) REFERENCES `jamii_sources`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`importBatchId`) REFERENCES `jamii_import_batches`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorInternalId",
+            "columnName": "narratorInternalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "criticNameArabic",
+            "columnName": "criticNameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "criticNameEnglish",
+            "columnName": "criticNameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "evaluationCategory",
+            "columnName": "evaluationCategory",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "statementArabic",
+            "columnName": "statementArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceBookName",
+            "columnName": "sourceBookName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "volumeNumber",
+            "columnName": "volumeNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceContentId",
+            "columnName": "sourceContentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "criticId",
+            "columnName": "criticId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceBookId",
+            "columnName": "sourceBookId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "editionNote",
+            "columnName": "editionNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "contentHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_jarh_tadil_narratorInternalId_contentHash",
+            "unique": true,
+            "columnNames": [
+              "narratorInternalId",
+              "contentHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_narratorInternalId_contentHash` ON `${TABLE_NAME}` (`narratorInternalId`, `contentHash`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_narratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "narratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_narratorInternalId` ON `${TABLE_NAME}` (`narratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_jamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_criticNameArabic",
+            "unique": false,
+            "columnNames": [
+              "criticNameArabic"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_criticNameArabic` ON `${TABLE_NAME}` (`criticNameArabic`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_criticId",
+            "unique": false,
+            "columnNames": [
+              "criticId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_criticId` ON `${TABLE_NAME}` (`criticId`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_sourceBookId",
+            "unique": false,
+            "columnNames": [
+              "sourceBookId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_sourceBookId` ON `${TABLE_NAME}` (`sourceBookId`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_evaluationCategory",
+            "unique": false,
+            "columnNames": [
+              "evaluationCategory"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_evaluationCategory` ON `${TABLE_NAME}` (`evaluationCategory`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_sourceContentId",
+            "unique": false,
+            "columnNames": [
+              "sourceContentId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_sourceContentId` ON `${TABLE_NAME}` (`sourceContentId`)"
+          },
+          {
+            "name": "index_jamii_jarh_tadil_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_jarh_tadil_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "jamii_narrators",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_critics",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "criticId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_sources",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceBookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_import_batches",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "importBatchId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_teacher_student_relations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `narratorInternalId` INTEGER NOT NULL, `jamiiRawiId` TEXT NOT NULL, `relatedJamiiRawiId` TEXT, `relatedNameArabic` TEXT NOT NULL, `relatedNameEnglish` TEXT, `relationType` TEXT NOT NULL, `transmissionNoteArabic` TEXT, `sourceReference` TEXT, `relatedNarratorInternalId` INTEGER, `sourceBookId` INTEGER, `volumeNumber` TEXT, `pageNumber` TEXT, `sourceContentId` TEXT, `contentHash` TEXT, `importBatchId` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`narratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`relatedNarratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`sourceBookId`) REFERENCES `jamii_sources`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`importBatchId`) REFERENCES `jamii_import_batches`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorInternalId",
+            "columnName": "narratorInternalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relatedJamiiRawiId",
+            "columnName": "relatedJamiiRawiId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "relatedNameArabic",
+            "columnName": "relatedNameArabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relatedNameEnglish",
+            "columnName": "relatedNameEnglish",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "relationType",
+            "columnName": "relationType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transmissionNoteArabic",
+            "columnName": "transmissionNoteArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "sourceReference",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "relatedNarratorInternalId",
+            "columnName": "relatedNarratorInternalId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceBookId",
+            "columnName": "sourceBookId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "volumeNumber",
+            "columnName": "volumeNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceContentId",
+            "columnName": "sourceContentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "contentHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_teacher_student_relations_narratorInternalId_contentHash",
+            "unique": true,
+            "columnNames": [
+              "narratorInternalId",
+              "contentHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_narratorInternalId_contentHash` ON `${TABLE_NAME}` (`narratorInternalId`, `contentHash`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_narratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "narratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_narratorInternalId` ON `${TABLE_NAME}` (`narratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_jamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_relatedJamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "relatedJamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_relatedJamiiRawiId` ON `${TABLE_NAME}` (`relatedJamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_relatedNarratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "relatedNarratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_relatedNarratorInternalId` ON `${TABLE_NAME}` (`relatedNarratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_relationType",
+            "unique": false,
+            "columnNames": [
+              "relationType"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_relationType` ON `${TABLE_NAME}` (`relationType`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_sourceBookId",
+            "unique": false,
+            "columnNames": [
+              "sourceBookId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_sourceBookId` ON `${TABLE_NAME}` (`sourceBookId`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_sourceContentId",
+            "unique": false,
+            "columnNames": [
+              "sourceContentId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_sourceContentId` ON `${TABLE_NAME}` (`sourceContentId`)"
+          },
+          {
+            "name": "index_jamii_teacher_student_relations_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_teacher_student_relations_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "jamii_narrators",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_narrators",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "relatedNarratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_sources",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceBookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_import_batches",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "importBatchId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "jamii_transmission_evidence",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `narratorInternalId` INTEGER NOT NULL, `jamiiRawiId` TEXT NOT NULL, `sourceBookTitle` TEXT NOT NULL, `authorName` TEXT NOT NULL, `volumeNumber` TEXT, `pageNumber` TEXT, `hadithOrReferenceNumber` TEXT, `originalContentSnippetArabic` TEXT, `sourceContentId` TEXT, `relatedJamiiRawiId` TEXT, `transmissionType` TEXT, `sourceBookId` INTEGER, `editionNote` TEXT, `contentHash` TEXT, `importBatchId` INTEGER, `sourceUrl` TEXT, FOREIGN KEY(`narratorInternalId`) REFERENCES `jamii_narrators`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sourceBookId`) REFERENCES `jamii_sources`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`importBatchId`) REFERENCES `jamii_import_batches`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorInternalId",
+            "columnName": "narratorInternalId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jamiiRawiId",
+            "columnName": "jamiiRawiId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceBookTitle",
+            "columnName": "sourceBookTitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorName",
+            "columnName": "authorName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "volumeNumber",
+            "columnName": "volumeNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hadithOrReferenceNumber",
+            "columnName": "hadithOrReferenceNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "originalContentSnippetArabic",
+            "columnName": "originalContentSnippetArabic",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceContentId",
+            "columnName": "sourceContentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "relatedJamiiRawiId",
+            "columnName": "relatedJamiiRawiId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "transmissionType",
+            "columnName": "transmissionType",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceBookId",
+            "columnName": "sourceBookId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "editionNote",
+            "columnName": "editionNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "contentHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "importBatchId",
+            "columnName": "importBatchId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceUrl",
+            "columnName": "sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_jamii_transmission_evidence_narratorInternalId_contentHash",
+            "unique": true,
+            "columnNames": [
+              "narratorInternalId",
+              "contentHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_jamii_transmission_evidence_narratorInternalId_contentHash` ON `${TABLE_NAME}` (`narratorInternalId`, `contentHash`)"
+          },
+          {
+            "name": "index_jamii_transmission_evidence_narratorInternalId",
+            "unique": false,
+            "columnNames": [
+              "narratorInternalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_transmission_evidence_narratorInternalId` ON `${TABLE_NAME}` (`narratorInternalId`)"
+          },
+          {
+            "name": "index_jamii_transmission_evidence_jamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "jamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_transmission_evidence_jamiiRawiId` ON `${TABLE_NAME}` (`jamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_transmission_evidence_relatedJamiiRawiId",
+            "unique": false,
+            "columnNames": [
+              "relatedJamiiRawiId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_transmission_evidence_relatedJamiiRawiId` ON `${TABLE_NAME}` (`relatedJamiiRawiId`)"
+          },
+          {
+            "name": "index_jamii_transmission_evidence_sourceBookId",
+            "unique": false,
+            "columnNames": [
+              "sourceBookId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_transmission_evidence_sourceBookId` ON `${TABLE_NAME}` (`sourceBookId`)"
+          },
+          {
+            "name": "index_jamii_transmission_evidence_sourceContentId",
+            "unique": false,
+            "columnNames": [
+              "sourceContentId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_transmission_evidence_sourceContentId` ON `${TABLE_NAME}` (`sourceContentId`)"
+          },
+          {
+            "name": "index_jamii_transmission_evidence_importBatchId",
+            "unique": false,
+            "columnNames": [
+              "importBatchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_jamii_transmission_evidence_importBatchId` ON `${TABLE_NAME}` (`importBatchId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "jamii_narrators",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narratorInternalId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_sources",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceBookId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "jamii_import_batches",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "importBatchId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0faa691a053dc8b6b2fa288335651ffe')"
+    ]
+  }
+}

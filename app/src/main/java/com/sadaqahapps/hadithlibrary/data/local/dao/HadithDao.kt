@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.sadaqahapps.hadithlibrary.data.local.entity.BookEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.ChapterEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
@@ -24,6 +25,66 @@ interface HadithDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHadiths(hadiths: List<HadithEntity>)
+
+    // ID-preserving non-destructive helpers used by SunnahRefreshImporter
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertCollectionIgnore(collection: CollectionEntity): Long
+
+    @Update
+    suspend fun updateCollection(collection: CollectionEntity)
+
+    @Query("SELECT * FROM collections WHERE slug = :slug LIMIT 1")
+    suspend fun getCollectionBySlug(slug: String): CollectionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBookIgnore(book: BookEntity): Long
+
+    @Update
+    suspend fun updateBook(book: BookEntity)
+
+    @Query("SELECT * FROM books WHERE collectionId = :collectionId AND bookNumber = :bookNumber LIMIT 1")
+    suspend fun getBookByNaturalKey(collectionId: Long, bookNumber: String): BookEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertChapterIgnore(chapter: ChapterEntity): Long
+
+    @Update
+    suspend fun updateChapter(chapter: ChapterEntity)
+
+    @Query("SELECT * FROM chapters WHERE collectionId = :collectionId AND bookId = :bookId AND sourceChapterId = :sourceChapterId LIMIT 1")
+    suspend fun getChapterBySourceId(collectionId: Long, bookId: Long, sourceChapterId: String): ChapterEntity?
+
+    @Query("SELECT * FROM chapters WHERE id = :chapterId LIMIT 1")
+    fun observeChapterById(chapterId: Long): Flow<ChapterEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertHadithIgnore(hadith: HadithEntity): Long
+
+    @Update
+    suspend fun updateHadith(hadith: HadithEntity)
+
+    @Query("SELECT * FROM hadiths WHERE collectionId = :collectionId AND bookId = :bookId AND hadithNumber = :hadithNumber LIMIT 1")
+    suspend fun getHadithByNaturalKey(collectionId: Long, bookId: Long, hadithNumber: String): HadithEntity?
+
+    @Query(
+        """
+        SELECT * FROM hadiths
+        WHERE collectionId = :collectionId
+          AND ((:englishUrn IS NOT NULL AND englishUrn = :englishUrn)
+               OR (:arabicUrn IS NOT NULL AND arabicUrn = :arabicUrn))
+        LIMIT 1
+        """
+    )
+    suspend fun getHadithByUrn(collectionId: Long, englishUrn: Long?, arabicUrn: Long?): HadithEntity?
+
+    @Query("SELECT id FROM hadiths WHERE collectionId = :collectionId")
+    suspend fun getHadithIdsForCollection(collectionId: Long): List<Long>
+
+    @Query("SELECT * FROM hadiths WHERE id = :hadithId LIMIT 1")
+    fun observeHadithEntity(hadithId: Long): Flow<HadithEntity?>
+
+    @Query("SELECT * FROM hadiths WHERE id = :hadithId LIMIT 1")
+    suspend fun getHadithEntityById(hadithId: Long): HadithEntity?
 
     @Query("SELECT * FROM collections ORDER BY id ASC")
     fun observeCollections(): Flow<List<CollectionEntity>>
@@ -109,6 +170,7 @@ interface HadithDao {
         LEFT JOIN chapters ch ON h.chapterId = ch.id
         WHERE (:collectionId IS NULL OR h.collectionId = :collectionId)
           AND (:bookId IS NULL OR h.bookId = :bookId)
+          AND (:chapterId IS NULL OR h.chapterId = :chapterId)
           AND (:narrator = '' OR LOWER(COALESCE(h.narrator, '')) LIKE '%' || LOWER(:narrator) || '%')
           AND (:topic = '' OR LOWER(COALESCE(h.topics, '')) LIKE '%' || LOWER(:topic) || '%')
           AND (
@@ -129,6 +191,7 @@ interface HadithDao {
         normalizedArabicQuery: String,
         collectionId: Long?,
         bookId: Long?,
+        chapterId: Long? = null,
         narrator: String,
         topic: String,
         limit: Int,
@@ -151,6 +214,7 @@ interface HadithDao {
         WHERE hadiths_fts MATCH :ftsMatchQuery
           AND (:collectionId IS NULL OR h.collectionId = :collectionId)
           AND (:bookId IS NULL OR h.bookId = :bookId)
+          AND (:chapterId IS NULL OR h.chapterId = :chapterId)
           AND (:narrator = '' OR LOWER(COALESCE(h.narrator, '')) LIKE '%' || LOWER(:narrator) || '%')
           AND (:topic = '' OR LOWER(COALESCE(h.topics, '')) LIKE '%' || LOWER(:topic) || '%')
         LIMIT :limit OFFSET :offset
@@ -160,6 +224,7 @@ interface HadithDao {
         ftsMatchQuery: String,
         collectionId: Long?,
         bookId: Long?,
+        chapterId: Long? = null,
         narrator: String,
         topic: String,
         limit: Int,

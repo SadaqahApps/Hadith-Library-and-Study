@@ -69,8 +69,30 @@ class HadithDatasetImporter(
         isLenient = true
     }
 
+    private val sunnahImporter = SunnahRefreshImporter(database)
+
     suspend fun importFromUri(uri: Uri): DatasetImportResult = withContext(Dispatchers.IO) {
         try {
+            val isSunnahBundle = context.contentResolver.openInputStream(uri)?.use { stream ->
+                val headBytes = ByteArray(2048)
+                val read = stream.read(headBytes)
+                if (read > 0) String(headBytes, 0, read, Charsets.UTF_8).contains("\"sunnah_bundle\"") else false
+            } ?: return@withContext DatasetImportResult.Failure("Unable to open the selected dataset file.")
+
+            if (isSunnahBundle) {
+                val report = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    sunnahImporter.importBundleStream(stream).getOrElse { err ->
+                        return@withContext DatasetImportResult.Failure(
+                            err.localizedMessage ?: "Failed to import Sunnah.com bundle."
+                        )
+                    }
+                } ?: return@withContext DatasetImportResult.Failure("Unable to re-open the selected Sunnah.com bundle.")
+                return@withContext DatasetImportResult.Success(
+                    collectionName = "Sunnah.com Bundle (${report.sourceVersion.ifBlank { "latest" }})",
+                    hadithCount = report.totalHadithsProcessed
+                )
+            }
+
             val rawJson = context.contentResolver.openInputStream(uri)?.use { stream ->
                 stream.bufferedReader(Charsets.UTF_8).readText()
             } ?: return@withContext DatasetImportResult.Failure("Unable to open the selected dataset file.")
@@ -83,6 +105,18 @@ class HadithDatasetImporter(
 
     suspend fun importFromJsonString(rawJson: String): DatasetImportResult = withContext(Dispatchers.IO) {
         try {
+            if (rawJson.contains("\"sunnah_bundle\"")) {
+                val report = sunnahImporter.importBundleJson(rawJson).getOrElse { err ->
+                    return@withContext DatasetImportResult.Failure(
+                        err.localizedMessage ?: "Failed to import Sunnah.com bundle."
+                    )
+                }
+                return@withContext DatasetImportResult.Success(
+                    collectionName = "Sunnah.com Bundle (${report.sourceVersion.ifBlank { "latest" }})",
+                    hadithCount = report.totalHadithsProcessed
+                )
+            }
+
             val payload = json.decodeFromString<ImportedCollectionPayload>(rawJson)
             if (payload.slug.isBlank() || payload.nameEnglish.isBlank()) {
                 return@withContext DatasetImportResult.Failure("Dataset is missing required collection metadata (slug or nameEnglish).")

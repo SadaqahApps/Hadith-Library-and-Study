@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.importexport.DatasetImportResult
 import com.sadaqahapps.hadithlibrary.data.importexport.HadithDatasetImporter
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahBundleInstaller
+import com.sadaqahapps.hadithlibrary.data.importexport.SunnahInstallState
 import com.sadaqahapps.hadithlibrary.data.local.entity.BookEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.ChapterEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
@@ -74,6 +76,8 @@ import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.SadaqahColors
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,7 +86,8 @@ fun CollectionsScreen(
     importer: HadithDatasetImporter,
     repository: HadithRepository,
     onCollectionClick: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sunnahBundleInstaller: SunnahBundleInstaller? = null
 ) {
     val colors = LocalSadaqahColors.current
     val scope = rememberCoroutineScope()
@@ -91,6 +96,12 @@ fun CollectionsScreen(
     var pendingDelete by remember { mutableStateOf<CollectionEntity?>(null) }
     var showPasteJsonDialog by remember { mutableStateOf(false) }
     var pastedJson by remember { mutableStateOf("") }
+    var showManifestDialog by remember { mutableStateOf(false) }
+    var manifestUrlInput by remember(sunnahBundleInstaller) {
+        mutableStateOf(sunnahBundleInstaller?.getSavedManifestUrl().orEmpty())
+    }
+    val installerState by (sunnahBundleInstaller?.state?.collectAsState()
+        ?: remember { mutableStateOf<SunnahInstallState>(SunnahInstallState.Idle) })
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -123,6 +134,16 @@ fun CollectionsScreen(
                     )
                 },
                 actions = {
+                    if (sunnahBundleInstaller != null) {
+                        TextButton(
+                            onClick = { showManifestDialog = true },
+                            enabled = !isImporting && installerState !is SunnahInstallState.Downloading &&
+                                installerState !is SunnahInstallState.Importing,
+                            modifier = Modifier.testTag("collections_sync_release_button")
+                        ) {
+                            Text("Sync Bundle", color = SadaqahColors.MutedGold, fontSize = 12.5.sp)
+                        }
+                    }
                     TextButton(
                         onClick = { showPasteJsonDialog = true },
                         enabled = !isImporting,
@@ -194,6 +215,63 @@ fun CollectionsScreen(
                 }
             }
 
+            val activeInstallText = when (val st = installerState) {
+                is SunnahInstallState.CheckingManifest -> "Checking Sunnah.com manifest…"
+                is SunnahInstallState.Downloading -> {
+                    val mbDown = st.bytesDownloaded / (1024.0 * 1024.0)
+                    if (st.totalBytes > 0L) {
+                        val mbTotal = st.totalBytes / (1024.0 * 1024.0)
+                        "Downloading Sunnah.com bundle (%.1f / %.1f MB)…".format(mbDown, mbTotal)
+                    } else {
+                        "Downloading Sunnah.com bundle (%.1f MB)…".format(mbDown)
+                    }
+                }
+                is SunnahInstallState.VerifyingChecksum -> "Verifying SHA-256 checksum…"
+                is SunnahInstallState.Importing -> "Importing Sunnah.com bundle (${st.sourceVersion})…"
+                is SunnahInstallState.Installed ->
+                    "Synced Sunnah.com bundle ${st.report.sourceVersion}: ${st.report.totalHadithsProcessed} hadiths processed (${st.report.hadithsInserted} added, ${st.report.hadithsUpdated} updated)."
+                is SunnahInstallState.Error -> "Sync failed: ${st.message}"
+                SunnahInstallState.Idle -> null
+            }
+
+            if (activeInstallText != null) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.cardIvory,
+                        border = BorderStroke(1.dp, colors.cardBorderGold),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (installerState is SunnahInstallState.CheckingManifest ||
+                                installerState is SunnahInstallState.Downloading ||
+                                installerState is SunnahInstallState.VerifyingChecksum ||
+                                installerState is SunnahInstallState.Importing
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = SadaqahColors.ForestGreen
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                            }
+                            Text(
+                                text = activeInstallText,
+                                color = if (installerState is SunnahInstallState.Error) {
+                                    SadaqahColors.SemanticDanger
+                                } else {
+                                    colors.textPrimary
+                                },
+                                fontSize = 13.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
             if (collections.isEmpty()) {
                 item {
                     Surface(
@@ -209,25 +287,35 @@ fun CollectionsScreen(
                         ) {
                             StackedBooksIcon(size = 42.dp, tint = SadaqahColors.ForestGreen)
                             Text(
-                                text = "Library Database Empty",
+                                text = "No Sunnah.com Data Imported Yet",
                                 fontFamily = LoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 18.sp,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "Only collections actually installed on your device are shown here. Import a sourced Hadith JSON dataset with provenance and license metadata to browse offline.",
+                                text = "No fabricated or placeholder records are bundled. Run the GitHub Actions workflow \"Sync Sunnah.com Library Data\" with your SUNNAH_API_KEY secret to publish a validated bundle, then sync via the release manifest.json URL or import the JSON file below.",
                                 fontSize = 13.5.sp,
                                 lineHeight = 20.sp,
                                 color = colors.textSecondary
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (sunnahBundleInstaller != null) {
                                 Button(
-                                    onClick = { filePicker.launch(arrayOf("application/json", "text/plain")) },
+                                    onClick = { showManifestDialog = true },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = SadaqahColors.ForestGreen,
                                         contentColor = SadaqahColors.WarmIvory
                                     ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("collections_empty_sync_release_button")
+                                ) {
+                                    Text("Download from Release Manifest URL")
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(
+                                    onClick = { filePicker.launch(arrayOf("application/json", "text/plain")) },
                                     modifier = Modifier.testTag("collections_select_file_button")
                                 ) {
                                     Text("Select JSON File")
@@ -278,11 +366,14 @@ fun CollectionsScreen(
                                         color = colors.goldAccent
                                     )
                                 }
+                                val syncLabel = collection.lastSyncedAtEpochMs?.let { ts ->
+                                    "  •  Synced ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(ts))}"
+                                }.orEmpty()
                                 Text(
-                                    text = "${collection.totalHadithCount} hadiths  •  ${collection.sourceAttribution}",
+                                    text = "${collection.totalHadithCount} hadiths$syncLabel  •  ${collection.sourceAttribution}",
                                     fontSize = 12.sp,
                                     color = colors.textSecondary,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
@@ -308,6 +399,49 @@ fun CollectionsScreen(
                 }
             }
         }
+    }
+
+    if (showManifestDialog && sunnahBundleInstaller != null) {
+        AlertDialog(
+            onDismissRequest = { showManifestDialog = false },
+            title = { Text("Sync Sunnah.com Release Bundle") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Enter the HTTPS URL of the validated manifest.json published by the Sync Sunnah.com Library Data GitHub Actions workflow (release tag: sunnah-data-latest). The download is SHA-256 verified before non-destructive import.",
+                        fontSize = 12.5.sp,
+                        color = colors.textSecondary
+                    )
+                    OutlinedTextField(
+                        value = manifestUrlInput,
+                        onValueChange = { manifestUrlInput = it },
+                        label = { Text("Manifest URL (https://.../manifest.json)") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("collections_manifest_url_input")
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showManifestDialog = false
+                        scope.launch {
+                            sunnahBundleInstaller.downloadAndInstallFromManifestUrl(manifestUrlInput)
+                        }
+                    },
+                    enabled = manifestUrlInput.trim().startsWith("https://", ignoreCase = true),
+                    colors = ButtonDefaults.buttonColors(containerColor = SadaqahColors.ForestGreen),
+                    modifier = Modifier.testTag("collections_manifest_sync_confirm_button")
+                ) {
+                    Text("Download & Import")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showManifestDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showPasteJsonDialog) {
@@ -455,6 +589,30 @@ fun CollectionDetailScreen(
                             if (!col.description.isNullOrBlank()) {
                                 Text(col.description, fontSize = 12.5.sp, color = colors.textSecondary)
                             }
+                            if (!col.shortIntroArabic.isNullOrBlank() && col.shortIntroArabic != col.shortIntroEnglish) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                    Text(
+                                        text = col.shortIntroArabic,
+                                        fontFamily = NotoNaskhArabicFontFamily,
+                                        fontSize = 13.5.sp,
+                                        color = colors.textSecondary,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            val availabilityText = buildList {
+                                add("${col.totalHadithCount} indexed")
+                                col.totalAvailableHadith?.let { add("$it available at source") }
+                                col.sourceVersion?.let { add("v$it") }
+                                col.lastSyncedAtEpochMs?.let {
+                                    add("Synced ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it))}")
+                                }
+                            }.joinToString("  •  ")
+                            Text(
+                                text = availabilityText,
+                                fontSize = 11.5.sp,
+                                color = colors.textSecondary
+                            )
                             Text(
                                 "Source: ${col.sourceAttribution} (${col.licenseInfo})",
                                 fontSize = 11.5.sp,
@@ -514,6 +672,21 @@ private fun BookRowCard(book: BookEntity, onClick: () -> Unit) {
                         fontFamily = NotoNaskhArabicFontFamily,
                         fontSize = 14.sp,
                         color = colors.textSecondary
+                    )
+                }
+                val rangeMeta = buildList {
+                    if (book.hadithStartNumber != null && book.hadithEndNumber != null) {
+                        add("Hadiths ${book.hadithStartNumber}–${book.hadithEndNumber}")
+                    }
+                    if (book.numberOfHadith != null) {
+                        add("${book.numberOfHadith} records")
+                    }
+                }.joinToString("  •  ")
+                if (rangeMeta.isNotBlank()) {
+                    Text(
+                        text = rangeMeta,
+                        fontSize = 11.5.sp,
+                        color = colors.textMuted
                     )
                 }
             }
@@ -617,7 +790,8 @@ fun BookChaptersAndHadithsScreen(
                         FilterChip(
                             selected = selectedChapterId == null,
                             onClick = { selectedChapterId = null },
-                            label = { Text("All Chapters") }
+                            label = { Text("All Chapters") },
+                            modifier = Modifier.testTag("book_chapter_all_chip")
                         )
                     }
                     items(chapters, key = { it.id }) { chapter: ChapterEntity ->
@@ -625,19 +799,114 @@ fun BookChaptersAndHadithsScreen(
                             selected = selectedChapterId == chapter.id,
                             onClick = { selectedChapterId = chapter.id },
                             label = {
-                                val prefix = chapter.chapterNumber?.let { "$it. " } ?: ""
-                                Text("$prefix${chapter.titleEnglish}", maxLines = 1)
+                                val enNum = chapter.chapterNumberEnglish ?: chapter.chapterNumber
+                                val arNum = chapter.chapterNumberArabic
+                                val numLabel = if (!enNum.isNullOrBlank() && !arNum.isNullOrBlank() && enNum != arNum) {
+                                    "$enNum / $arNum. "
+                                } else {
+                                    enNum?.let { "$it. " } ?: ""
+                                }
+                                Text(
+                                    "$numLabel${chapter.titleEnglish.ifBlank { chapter.titleArabic.orEmpty() }}",
+                                    maxLines = 1
+                                )
                             }
                         )
                     }
                 }
+            } else {
+                Text(
+                    text = "No chapters recorded for this book — showing all hadiths directly.",
+                    fontSize = 12.sp,
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
             }
 
+            val activeChapter = chapters.firstOrNull { it.id == selectedChapterId }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (activeChapter != null) {
+                    item(key = "active_chapter_meta") {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.cardIvory,
+                            border = BorderStroke(1.dp, colors.cardBorderGold),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val enNum = activeChapter.chapterNumberEnglish ?: activeChapter.chapterNumber
+                                val arNum = activeChapter.chapterNumberArabic
+                                Text(
+                                    text = buildString {
+                                        if (!enNum.isNullOrBlank()) append("Chapter $enNum: ")
+                                        append(activeChapter.titleEnglish)
+                                    },
+                                    fontFamily = LoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.5.sp,
+                                    color = colors.textPrimary
+                                )
+                                if (!activeChapter.titleArabic.isNullOrBlank()) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Text(
+                                            text = buildString {
+                                                if (!arNum.isNullOrBlank()) append("باب $arNum: ")
+                                                append(activeChapter.titleArabic)
+                                            },
+                                            fontFamily = NotoNaskhArabicFontFamily,
+                                            fontSize = 14.5.sp,
+                                            color = colors.goldAccent,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                                if (!activeChapter.introEnglish.isNullOrBlank()) {
+                                    Text(
+                                        text = activeChapter.introEnglish,
+                                        fontSize = 12.5.sp,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                                if (!activeChapter.introArabic.isNullOrBlank()) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Text(
+                                            text = activeChapter.introArabic,
+                                            fontFamily = NotoNaskhArabicFontFamily,
+                                            fontSize = 13.5.sp,
+                                            color = colors.textSecondary,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                                if (!activeChapter.endingEnglish.isNullOrBlank()) {
+                                    Text(
+                                        text = "Chapter Ending: ${activeChapter.endingEnglish}",
+                                        fontSize = 12.sp,
+                                        color = colors.textMuted
+                                    )
+                                }
+                                if (!activeChapter.endingArabic.isNullOrBlank()) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Text(
+                                            text = activeChapter.endingArabic,
+                                            fontFamily = NotoNaskhArabicFontFamily,
+                                            fontSize = 13.sp,
+                                            color = colors.textMuted,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 items(hadiths, key = { it.id }) { item ->
                     Surface(
                         modifier = Modifier

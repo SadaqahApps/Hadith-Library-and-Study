@@ -73,6 +73,7 @@ import com.sadaqahapps.hadithlibrary.ui.components.RosetteDivider
 import com.sadaqahapps.hadithlibrary.ui.theme.ArabicFontChoice
 import com.sadaqahapps.hadithlibrary.ui.theme.LocalSadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.LoraFontFamily
+import com.sadaqahapps.hadithlibrary.ui.theme.NotoNaskhArabicFontFamily
 import com.sadaqahapps.hadithlibrary.ui.theme.SadaqahColors
 import com.sadaqahapps.hadithlibrary.ui.theme.arabicReadingTextStyle
 import kotlinx.coroutines.launch
@@ -92,6 +93,9 @@ fun HadithDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     val hadith by repository.observeHadith(hadithId).collectAsState(initial = null)
+    val hadithEntity by repository.observeHadithEntity(hadithId).collectAsState(initial = null)
+    val hadithGrades by repository.observeGradesForHadith(hadithId).collectAsState(initial = emptyList())
+    val chapterEntity by repository.observeChapterById(hadith?.chapterId ?: -1L).collectAsState(initial = null)
     val notes by repository.observeNotesForHadith(hadithId).collectAsState(initial = emptyList())
     val allFolders by repository.observeAllFolders().collectAsState(initial = emptyList())
     val assignedFolderIds by repository.observeFolderIdsForHadith(hadithId).collectAsState(initial = emptyList())
@@ -214,7 +218,27 @@ fun HadithDetailScreen(
                         fontSize = 13.sp,
                         color = colors.textPrimary
                     )
-                    if (!current.chapterTitleEnglish.isNullOrBlank()) {
+                    val ch = chapterEntity
+                    if (ch != null) {
+                        val enNum = ch.chapterNumberEnglish ?: ch.chapterNumber
+                        val arNum = ch.chapterNumberArabic
+                        Text(
+                            text = "Chapter ${enNum ?: ""}: ${ch.titleEnglish}",
+                            fontSize = 12.5.sp,
+                            color = colors.textSecondary
+                        )
+                        if (!ch.titleArabic.isNullOrBlank()) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Text(
+                                    text = "${arNum?.let { "باب $it: " } ?: ""}${ch.titleArabic}",
+                                    fontFamily = NotoNaskhArabicFontFamily,
+                                    fontSize = 13.5.sp,
+                                    color = colors.textSecondary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    } else if (!current.chapterTitleEnglish.isNullOrBlank()) {
                         Text(
                             text = "Chapter ${current.chapterNumber ?: ""}: ${current.chapterTitleEnglish}",
                             fontSize = 12.5.sp,
@@ -315,7 +339,24 @@ fun HadithDetailScreen(
                         fontSize = 12.5.sp,
                         color = colors.textSecondary
                     )
-                    if (!current.grading.isNullOrBlank()) {
+                    if (hadithGrades.isNotEmpty()) {
+                        Text(
+                            text = "Scholarly Gradings (${hadithGrades.size})",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
+                        hadithGrades.forEach { g ->
+                            val scholar = g.gradedBy.ifBlank { "Source unspecified" }
+                            val langTag = g.lang.uppercase()
+                            Text(
+                                text = "• ${g.grade} — $scholar ($langTag)",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = SadaqahColors.SemanticSuccess
+                            )
+                        }
+                    } else if (!current.grading.isNullOrBlank()) {
                         val scholarNote = current.gradingScholar?.let { " — Graded by $it" }
                             ?: " — Grading source unrecorded in dataset"
                         Text(
@@ -330,6 +371,28 @@ fun HadithDetailScreen(
                             fontSize = 12.sp,
                             color = colors.textMuted
                         )
+                    }
+                    val entity = hadithEntity
+                    if (entity != null) {
+                        val idParts = buildList {
+                            entity.sourceChapterId?.let { add("Chapter ID: $it") }
+                            entity.englishUrn?.let { add("EN URN: $it") }
+                            entity.arabicUrn?.let { add("AR URN: $it") }
+                        }
+                        if (idParts.isNotEmpty()) {
+                            Text(
+                                text = idParts.joinToString("  •  "),
+                                fontSize = 11.5.sp,
+                                color = colors.textMuted
+                            )
+                        }
+                        if (!entity.sourceUrl.isNullOrBlank()) {
+                            Text(
+                                text = "Source URL: ${entity.sourceUrl}",
+                                fontSize = 11.5.sp,
+                                color = colors.textMuted
+                            )
+                        }
                     }
                     if (!current.sourceProvenance.isNullOrBlank()) {
                         Text(

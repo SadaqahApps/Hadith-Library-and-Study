@@ -16,3 +16,10 @@ local.properties
 *.log
 .env
 .env.local
+# Sunnah.com sync local state, raw snapshots, and build artifacts
+tools/sunnah_sync/cache/
+tools/sunnah_sync/raw_snapshots/
+tools/sunnah_sync/state/
+tools/sunnah_sync/dist/
+**/__pycache__/
+*.pyc

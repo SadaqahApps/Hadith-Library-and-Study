@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sadaqahapps.hadithlibrary.data.local.entity.BookEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.ChapterEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
 import com.sadaqahapps.hadithlibrary.data.local.model.HadithSearchResult
 import com.sadaqahapps.hadithlibrary.data.local.model.SearchFilter
@@ -84,10 +85,12 @@ fun SearchScreen(
     var topicFilter by remember { mutableStateOf("") }
     var selectedCollectionId by remember { mutableStateOf<Long?>(null) }
     var selectedBookId by remember { mutableStateOf<Long?>(null) }
+    var selectedChapterId by remember { mutableStateOf<Long?>(null) }
     var exactPhraseOnly by remember { mutableStateOf(false) }
     var showAdvancedPanel by remember { mutableStateOf(openAdvancedInitially) }
 
     var availableBooks by remember { mutableStateOf<List<BookEntity>>(emptyList()) }
+    var availableChapters by remember { mutableStateOf<List<ChapterEntity>>(emptyList()) }
     val distinctTopics by repository.observeDistinctTopics().collectAsState(initial = emptyList())
     var results by remember { mutableStateOf<List<HadithSearchResult>>(emptyList()) }
     var hasSearched by remember { mutableStateOf(false) }
@@ -99,6 +102,7 @@ fun SearchScreen(
         query = query,
         collectionId = selectedCollectionId,
         bookId = selectedBookId,
+        chapterId = selectedChapterId,
         narratorQuery = narratorFilter,
         topicQuery = topicFilter,
         exactPhraseOnly = exactPhraseOnly
@@ -127,6 +131,8 @@ fun SearchScreen(
 
     LaunchedEffect(selectedCollectionId) {
         selectedBookId = null
+        selectedChapterId = null
+        availableChapters = emptyList()
         val cid = selectedCollectionId
         if (cid != null) {
             repository.observeBooksForCollection(cid).collect { books ->
@@ -134,6 +140,18 @@ fun SearchScreen(
             }
         } else {
             availableBooks = emptyList()
+        }
+    }
+
+    LaunchedEffect(selectedBookId) {
+        selectedChapterId = null
+        val bid = selectedBookId
+        if (bid != null) {
+            repository.observeChaptersForBook(bid).collect { chapters ->
+                availableChapters = chapters
+            }
+        } else {
+            availableChapters = emptyList()
         }
     }
 
@@ -293,6 +311,31 @@ fun SearchScreen(
                                         selected = selectedBookId == bk.id,
                                         onClick = { selectedBookId = bk.id },
                                         label = { Text("${bk.bookNumber}. ${bk.titleEnglish}", maxLines = 1) }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (availableChapters.isNotEmpty()) {
+                            Text("Chapter", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterChip(
+                                    selected = selectedChapterId == null,
+                                    onClick = { selectedChapterId = null },
+                                    label = { Text("All Chapters") },
+                                    modifier = Modifier.testTag("search_chapter_all_chip")
+                                )
+                                availableChapters.take(12).forEach { ch ->
+                                    val labelNum = ch.chapterNumberEnglish ?: ch.chapterNumber
+                                    FilterChip(
+                                        selected = selectedChapterId == ch.id,
+                                        onClick = { selectedChapterId = ch.id },
+                                        label = {
+                                            Text(
+                                                "${labelNum?.let { "$it. " } ?: ""}${ch.titleEnglish}",
+                                                maxLines = 1
+                                            )
+                                        }
                                     )
                                 }
                             }

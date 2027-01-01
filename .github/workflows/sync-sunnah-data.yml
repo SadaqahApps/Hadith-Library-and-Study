@@ -1,0 +1,142 @@
+name: Sync Sunnah.com Library Data
+
+on:
+  schedule:
+    # Monthly refresh on the 1st day of each month at 03:00 UTC.
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+    inputs:
+      collections:
+        description: "Optional comma-separated Sunnah.com collection slugs (blank = all)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Validate configuration and list collections without downloading hadiths"
+        type: boolean
+        required: false
+        default: false
+      publish_release:
+        description: "Publish validated bundle + manifest.json to the rolling sunnah-data-latest GitHub Release"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: sunnah-com-data-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Sunnah sync unit tests
+        run: python -m unittest discover -s tools/sunnah_sync/tests -v
+
+      - name: Restore resumable sync state cache
+        uses: actions/cache@v4
+        with:
+          path: tools/sunnah_sync/state
+          key: sunnah-sync-state-${{ github.run_id }}
+          restore-keys: |
+            sunnah-sync-state-
+
+      - name: Acquire immutable Sunnah.com raw snapshot
+        env:
+          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
+          COLLECTIONS_INPUT: ${{ inputs.collections }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "${SUNNAH_API_KEY}" ]; then
+            echo "::error::SUNNAH_API_KEY repository secret is missing or empty."
+            exit 1
+          fi
+          SNAPSHOT_ID="$(date -u +%Y-%m-%d)"
+          ARGS=(
+            "--snapshot-dir" "tools/sunnah_sync/raw_snapshots/${SNAPSHOT_ID}"
+            "--state-dir" "tools/sunnah_sync/state"
+            "--max-rps" "4.0"
+            "--max-daily-requests" "4500"
+          )
+          if [ -n "${COLLECTIONS_INPUT}" ]; then
+            ARGS+=("--collections" "${COLLECTIONS_INPUT}")
+          fi
+          if [ "${DRY_RUN_INPUT}" = "true" ]; then
+            ARGS+=("--dry-run")
+          fi
+          python tools/sunnah_sync/sync_sunnah.py "${ARGS[@]}"
+
+      - name: Validate snapshot and build versioned app bundle
+        if: inputs.dry_run != true
+        run: |
+          SNAPSHOT_ID="$(date -u +%Y-%m-%d)"
+          SOURCE_VERSION="$(date -u +%Y.%m.%d)"
+          OUT_DIR="tools/sunnah_sync/dist/${SOURCE_VERSION}"
+          python tools/sunnah_sync/build_app_bundle.py \
+            --snapshot-dir "tools/sunnah_sync/raw_snapshots/${SNAPSHOT_ID}" \
+            --output-dir "${OUT_DIR}" \
+            --source-version "${SOURCE_VERSION}"
+          cp "${OUT_DIR}/sunnah_bundle_${SOURCE_VERSION}.json" "${OUT_DIR}/sunnah_bundle_latest.json"
+          echo "OUT_DIR=${OUT_DIR}" >> "$GITHUB_ENV"
+          echo "SOURCE_VERSION=${SOURCE_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Upload validated Sunnah.com bundle and reports as workflow artifact
+        if: always() && inputs.dry_run != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnah-library-bundle-${{ github.run_number }}
+          path: |
+            tools/sunnah_sync/dist/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish validated bundle to rolling GitHub Release (sunnah-data-latest)
+        if: success() && inputs.dry_run != true && inputs.publish_release != false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="sunnah-data-latest"
+          BUNDLE_FILE="${OUT_DIR}/sunnah_bundle_${SOURCE_VERSION}.json"
+          LATEST_FILE="${OUT_DIR}/sunnah_bundle_latest.json"
+          MANIFEST_FILE="${OUT_DIR}/manifest.json"
+          REPORT_FILE="${OUT_DIR}/validation_report.json"
+
+          if ! gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release create "${TAG}" \
+              --repo "${REPO}" \
+              --title "Sunnah.com Main Library Data (Latest)" \
+              --notes "Validated Sunnah.com API v1 offline bundle (${SOURCE_VERSION}). Manifest URL for Android app sync: https://github.com/${REPO}/releases/download/${TAG}/manifest.json"
+          else
+            gh release edit "${TAG}" \
+              --repo "${REPO}" \
+              --notes "Validated Sunnah.com API v1 offline bundle (${SOURCE_VERSION}). Manifest URL for Android app sync: https://github.com/${REPO}/releases/download/${TAG}/manifest.json"
+          fi
+
+          gh release upload "${TAG}" \
+            "${BUNDLE_FILE}" \
+            "${LATEST_FILE}" \
+            "${MANIFEST_FILE}" \
+            "${REPORT_FILE}" \
+            --repo "${REPO}" \
+            --clobber
+
+          {
+            echo "### Sunnah.com Bundle Published"
+            echo "- Source version: \`${SOURCE_VERSION}\`"
+            echo "- Manifest URL: \`https://github.com/${REPO}/releases/download/${TAG}/manifest.json\`"
+            echo "- Stable bundle URL: \`https://github.com/${REPO}/releases/download/${TAG}/sunnah_bundle_latest.json\`"
+          } >> "$GITHUB_STEP_SUMMARY"

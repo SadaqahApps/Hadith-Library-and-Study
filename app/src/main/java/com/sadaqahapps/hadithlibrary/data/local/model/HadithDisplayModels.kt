@@ -39,6 +39,7 @@ data class SearchFilter(
     val query: String = "",
     val collectionId: Long? = null,
     val bookId: Long? = null,
+    val chapterId: Long? = null,
     val narratorQuery: String = "",
     val topicQuery: String = "",
     val exactPhraseOnly: Boolean = false

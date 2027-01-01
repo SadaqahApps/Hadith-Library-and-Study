@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     advancedRepository = app.advancedStudiesRepository,
                     hadithKgImporter = app.hadithKgImporter,
                     researchDbManager = app.hadithAppDbDownloadManager,
+                    sunnahBundleInstaller = app.sunnahBundleInstaller,
                     preferences = preferences
                 )
 

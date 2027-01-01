@@ -34,7 +34,10 @@ import androidx.room.PrimaryKey
         Index(value = ["bookId", "sortOrder"]),
         Index(value = ["chapterId"]),
         Index(value = ["hadithNumber"]),
-        Index(value = ["narrator"])
+        Index(value = ["narrator"]),
+        Index(value = ["collectionId", "bookId", "hadithNumber"]),
+        Index(value = ["englishUrn"]),
+        Index(value = ["arabicUrn"])
     ]
 )
 data class HadithEntity(
@@ -52,7 +55,14 @@ data class HadithEntity(
     val grading: String?,
     val gradingScholar: String?,
     val sourceProvenance: String?,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    val englishUrn: Long? = null,
+    val arabicUrn: Long? = null,
+    val sourceChapterId: String? = null,
+    val rawArabicBody: String? = null,
+    val rawEnglishBody: String? = null,
+    val lastSyncedAtEpochMs: Long? = null,
+    val sourceUrl: String? = null
 )
 
 @Fts4(contentEntity = HadithEntity::class)

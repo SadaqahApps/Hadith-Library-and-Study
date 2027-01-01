@@ -6,6 +6,8 @@ import com.sadaqahapps.hadithlibrary.data.local.entity.BookmarkEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.ChapterEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.CollectionEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.FolderHadithCrossRef
+import com.sadaqahapps.hadithlibrary.data.local.entity.HadithEntity
+import com.sadaqahapps.hadithlibrary.data.local.entity.HadithGradeEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.MemorisationProgressEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.NoteEntity
 import com.sadaqahapps.hadithlibrary.data.local.entity.QuizAttemptEntity
@@ -30,6 +32,7 @@ class HadithRepository(
     private val database: HadithDatabase
 ) {
     private val hadithDao = database.hadithDao()
+    private val hadithGradeDao = database.hadithGradeDao()
     private val studyDao = database.studyDao()
 
     fun observeCollections(): Flow<List<CollectionEntity>> = hadithDao.observeCollections()
@@ -39,6 +42,9 @@ class HadithRepository(
 
     fun observeChaptersForBook(bookId: Long): Flow<List<ChapterEntity>> =
         hadithDao.observeChaptersForBook(bookId)
+
+    fun observeChapterById(chapterId: Long): Flow<ChapterEntity?> =
+        hadithDao.observeChapterById(chapterId)
 
     suspend fun getCollectionById(collectionId: Long): CollectionEntity? =
         hadithDao.getCollectionById(collectionId)
@@ -55,6 +61,12 @@ class HadithRepository(
 
     fun observeHadith(hadithId: Long): Flow<HadithWithContext?> =
         hadithDao.observeHadithWithContext(hadithId)
+
+    fun observeHadithEntity(hadithId: Long): Flow<HadithEntity?> =
+        hadithDao.observeHadithEntity(hadithId)
+
+    fun observeGradesForHadith(hadithId: Long): Flow<List<HadithGradeEntity>> =
+        hadithGradeDao.observeGradesForHadith(hadithId)
 
     suspend fun getHadithOfTheDayId(): Long? {
         val total = hadithDao.getTotalHadithCountSnapshot()
@@ -86,6 +98,7 @@ class HadithRepository(
             normalizedArabicQuery = normalizedArabic,
             collectionId = filter.collectionId,
             bookId = filter.bookId,
+            chapterId = filter.chapterId,
             narrator = filter.narratorQuery.trim(),
             topic = filter.topicQuery.trim(),
             limit = limit,
@@ -105,6 +118,7 @@ class HadithRepository(
                     ftsMatchQuery = ftsTokens,
                     collectionId = filter.collectionId,
                     bookId = filter.bookId,
+                    chapterId = filter.chapterId,
                     narrator = filter.narratorQuery.trim(),
                     topic = filter.topicQuery.trim(),
                     limit = limit,
@@ -134,6 +148,7 @@ class HadithRepository(
                 normalizedArabicQuery = termNorm,
                 collectionId = filter.collectionId,
                 bookId = filter.bookId,
+                chapterId = filter.chapterId,
                 narrator = filter.narratorQuery.trim(),
                 topic = filter.topicQuery.trim(),
                 limit = limit - results.size,
@@ -150,6 +165,7 @@ class HadithRepository(
                         ftsMatchQuery = termFts,
                         collectionId = filter.collectionId,
                         bookId = filter.bookId,
+                        chapterId = filter.chapterId,
                         narrator = filter.narratorQuery.trim(),
                         topic = filter.topicQuery.trim(),
                         limit = limit - results.size,

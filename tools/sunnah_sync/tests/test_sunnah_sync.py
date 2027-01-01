@@ -1,0 +1,384 @@
+"""Unit tests for Sunnah.com acquisition, rate limiting, checkpoints, and 5-gate validation."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from build_app_bundle import export_validated_bundle  # noqa: E402
+from sunnah_client import DailyQuotaExceededError, SunnahApiClient  # noqa: E402
+from sync_sunnah import sync_collections  # noqa: E402
+from validate_export import validate_snapshot  # noqa: E402
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.t = 100.0
+        self.sleeps: List[float] = []
+
+    def monotonic(self) -> float:
+        return self.t
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.t += seconds
+
+    def now_utc(self) -> dt.datetime:
+        return dt.datetime(2027, 1, 1, 3, 0, 0, tzinfo=dt.timezone.utc)
+
+
+def _sample_fixtures() -> Dict[str, Dict]:
+    return {
+        "/v1/collections?page=1&limit=100": {
+            "data": [
+                {
+                    "name": "bukhari",
+                    "hasBooks": True,
+                    "hasChapters": True,
+                    "collection": [
+                        {"lang": "en", "title": "Sahih al-Bukhari", "shortIntro": "Compiled by Imam al-Bukhari."},
+                        {"lang": "ar", "title": "صحيح البخاري", "shortIntro": "الجامع المسند الصحيح."},
+                    ],
+                    "totalHadith": 3,
+                    "totalAvailableHadith": 3,
+                },
+                {
+                    "name": "nawawi40",
+                    "hasBooks": True,
+                    "hasChapters": False,
+                    "collection": [
+                        {"lang": "en", "title": "40 Hadith Nawawi", "shortIntro": "Forty selected traditions."},
+                        {"lang": "ar", "title": "الأربعون النووية", "shortIntro": "أربعون حديثًا."},
+                    ],
+                    "totalHadith": 1,
+                    "totalAvailableHadith": 1,
+                },
+            ],
+            "total": 2,
+            "limit": 100,
+            "previous": None,
+            "next": None,
+        },
+        "/v1/collections/bukhari/books?page=1&limit=100": {
+            "data": [
+                {
+                    "bookNumber": "introduction",
+                    "book": [
+                        {"lang": "en", "name": "Introduction"},
+                        {"lang": "ar", "name": "مقدمة"},
+                    ],
+                    "hadithStartNumber": 1,
+                    "hadithEndNumber": 1,
+                    "numberOfHadith": 1,
+                },
+                {
+                    "bookNumber": "8b",
+                    "book": [
+                        {"lang": "en", "name": "Sutra of the Worshipper"},
+                        {"lang": "ar", "name": "كتاب السترة"},
+                    ],
+                    "hadithStartNumber": 6924,
+                    "hadithEndNumber": 6926,
+                    "numberOfHadith": 2,
+                },
+            ],
+            "total": 2,
+            "limit": 100,
+            "previous": None,
+            "next": None,
+        },
+        "/v1/collections/bukhari/books/introduction/chapters?page=1&limit=100": {
+            "data": [
+                {
+                    "bookNumber": "introduction",
+                    "chapterId": "1.00",
+                    "chapter": [
+                        {
+                            "lang": "en",
+                            "chapterNumber": "1",
+                            "chapterTitle": "How Revelation Began",
+                            "intro": "English chapter intro.",
+                            "ending": "English chapter ending.",
+                        },
+                        {
+                            "lang": "ar",
+                            "chapterNumber": "1أ",
+                            "chapterTitle": "كيف كان بدء الوحي",
+                            "intro": "مقدمة عربية.",
+                            "ending": "خاتمة عربية.",
+                        },
+                    ],
+                }
+            ],
+            "total": 1,
+            "limit": 100,
+            "previous": None,
+            "next": None,
+        },
+        "/v1/collections/bukhari/books/introduction/hadiths?page=1&limit=100": {
+            "data": [
+                {
+                    "collection": "bukhari",
+                    "bookNumber": "introduction",
+                    "chapterId": "1.00",
+                    "hadithNumber": "1",
+                    "hadith": [
+                        {
+                            "lang": "en",
+                            "chapterNumber": "1",
+                            "chapterTitle": "How Revelation Began",
+                            "urn": 1,
+                            "body": "<p>Narrated 'Umar bin Al-Khattab: <b>Actions</b> are judged by intentions.</p>",
+                            "grades": [
+                                {"graded_by": "Al-Albani", "grade": "Sahih"},
+                                {"graded_by": "Darussalam", "grade": "Sahih"},
+                            ],
+                        },
+                        {
+                            "lang": "ar",
+                            "chapterNumber": "1أ",
+                            "chapterTitle": "كيف كان بدء الوحي",
+                            "urn": 10001,
+                            "body": "<p>إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ &amp; وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى</p>",
+                            "grades": [],
+                        },
+                    ],
+                }
+            ],
+            "total": 1,
+            "limit": 100,
+            "previous": None,
+            "next": None,
+        },
+        "/v1/collections/bukhari/books/8b/chapters?page=1&limit=100": {
+            "data": [],
+            "total": 0,
+            "limit": 100,
+            "previous": None,
+            "next": None,
+        },
+        "/v1/collections/bukhari/books/8b/hadiths?page=1&limit=100": {
+            "data": [
+                {
+                    "collection": "bukhari",
+                    "bookNumber": "8b",
+                    "chapterId": None,
+                    "hadithNumber": "6924, 6925",
+                    "hadith": [
+                        {
+                            "lang": "en",
+                            "urn": 6924,
+                            "body": "<p>Combined hadith report without a chapter.</p>",
+                            "grades": [],
+                        },
+                        {
+                            "lang": "ar",
+                            "urn": 16924,
+                            "body": "<p>حديث مدمج بدون باب.</p>",
+                            "grades": [],
+                        },
+                    ],
+                }
+            ],
+            "total": 1,
+            "limit": 100,
+            "previous": None,
+            "next": 2,
+        },
+        "/v1/collections/bukhari/books/8b/hadiths?page=2&limit=100": {
+            "data": [
+                {
+                    "collection": "bukhari",
+                    "bookNumber": "8b",
+                    "chapterId": None,
+                    "hadithNumber": "6926",
+                    "hadith": [
+                        {"lang": "en", "urn": 6926, "body": "<p>Second page hadith.</p>", "grades": []},
+                        {"lang": "ar", "urn": 16926, "body": "<p>الحديث الثاني.</p>", "grades": []},
+                    ],
+                }
+            ],
+            "total": 2,
+            "limit": 100,
+            "previous": 1,
+            "next": None,
+        },
+        "/v1/collections/nawawi40/books?page=1&limit=100": {
+            "data": [
+                {
+                    "bookNumber": "1",
+                    "book": [{"lang": "en", "name": "Forty Hadith"}, {"lang": "ar", "name": "الأربعون"}],
+                    "hadithStartNumber": 1,
+                    "hadithEndNumber": 1,
+                    "numberOfHadith": 1,
+                }
+            ],
+            "total": 1,
+            "limit": 100,
+            "previous": None,
+            "next": None,
+        },
+        "/v1/collections/nawawi40/books/1/hadiths?page=1&limit=100": {
+            "data": [
+                {
+                    "collection": "nawawi40",
+                    "bookNumber": "1",
+                    "chapterId": None,
+                    "hadithNumber": "1",
+                    "hadith": [
+                        {"lang": "en", "urn": 20001, "body": "<p>Actions are but by intentions.</p>", "grades": []},
+                        {"lang": "ar", "urn": 30001, "body": "<p>إنما الأعمال بالنيات.</p>", "grades": []},
+                    ],
+                }
+            ],
+            "total": 1,
+            "limit": 100,
+            "previous": None,
+            "next": None,
+        },
+    }
+
+
+class SunnahSyncTests(unittest.TestCase):
+    def test_rate_limiter_daily_cap_and_retry_after(self) -> None:
+        clock = FakeClock()
+        responses: List[Tuple[int, Dict[str, str], str]] = [
+            (429, {"retry-after": "3"}, '{"message":"rate limited"}'),
+            (503, {}, '{"message":"temporary error"}'),
+            (200, {}, '{"data":[],"next":null}'),
+        ]
+        seen_headers: List[Dict[str, str]] = []
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            seen_headers.append(headers)
+            return responses.pop(0)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            usage_file = Path(tmpdir) / "usage.json"
+            client = SunnahApiClient(
+                api_key="test-secret-key-1234567890",
+                max_rps=4.0,
+                daily_cap=3,
+                usage_file=usage_file,
+                http_get=fake_get,
+                sleep_fn=clock.sleep,
+                monotonic_fn=clock.monotonic,
+                now_utc_fn=clock.now_utc,
+            )
+            payload = client.get_json("/collections")
+            self.assertEqual(payload, {"data": [], "next": None})
+            self.assertEqual(seen_headers[0]["X-API-Key"], "test-secret-key-1234567890")
+            # Retry-After=3 respected on 429.
+            self.assertIn(3.0, clock.sleeps)
+            self.assertEqual(client.requests_today, 3)
+
+            with self.assertRaises(DailyQuotaExceededError):
+                client.get_json("/collections")
+
+    def test_hierarchical_sync_bundle_and_five_gates(self) -> None:
+        fixtures = _sample_fixtures()
+        clock = FakeClock()
+        calls: List[str] = []
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            calls.append(path)
+            if path not in fixtures:
+                return 404, {}, f"missing fixture for {path}"
+            return 200, {}, json.dumps(fixtures[path])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            snapshot_dir = root / "raw_snapshots" / "2027-01-01"
+            state_dir = root / "state"
+            out_dir = root / "dist"
+            checkpoint_path = state_dir / "checkpoint.json"
+
+            client = SunnahApiClient(
+                api_key="dummy-non-secret-test-key",
+                max_rps=4.0,
+                daily_cap=100,
+                usage_file=state_dir / "daily_usage.json",
+                http_get=fake_get,
+                sleep_fn=clock.sleep,
+                monotonic_fn=clock.monotonic,
+                now_utc_fn=clock.now_utc,
+            )
+
+            summary = sync_collections(client, snapshot_dir, checkpoint_path)
+            self.assertEqual(summary["counts"], {"collections": 2, "books": 3, "chapters": 1, "hadiths": 4})
+            # Ensure global /hadiths endpoint was never called.
+            self.assertFalse(any(c.startswith("/v1/hadiths") for c in calls))
+
+            # Re-running with the same checkpoint makes zero additional book/hadith requests.
+            calls_before = len(calls)
+            sync_collections(client, snapshot_dir, checkpoint_path)
+            self.assertEqual(len(calls), calls_before)
+
+            report = export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.01")
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(report["counts"]["nonNumericBooks"], 2)  # "introduction", "8b"
+            self.assertEqual(report["counts"]["combinedHadithNumbers"], 1)  # "6924, 6925"
+            self.assertEqual(report["counts"]["chapterlessBooks"], 2)  # "8b", nawawi40 "1"
+            self.assertEqual(report["counts"]["chapterlessHadiths"], 3)
+            self.assertEqual(report["counts"]["divergentChapterMetadata"], 1)  # "1" vs "1أ"
+            self.assertEqual(report["counts"]["grades"], 2)
+
+            bundle_text = (out_dir / "sunnah_bundle_2027.01.01.json").read_text(encoding="utf-8")
+            self.assertNotIn("dummy-non-secret-test-key", bundle_text)
+            bundle = json.loads(bundle_text)
+            h1 = bundle["collections"][0]["books"][0]["hadiths"][0]
+            self.assertIn("<b>Actions</b>", h1["rawEnglishBody"])
+            self.assertIn("&amp;", h1["rawArabicBody"])
+            self.assertEqual(len(h1["grades"]), 2)
+
+    def test_validation_blocks_export_on_corrupted_chapter_reference(self) -> None:
+        fixtures = _sample_fixtures()
+        clock = FakeClock()
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            return 200, {}, json.dumps(fixtures[path])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            snapshot_dir = root / "raw_snapshots" / "bad"
+            state_dir = root / "state"
+            out_dir = root / "dist"
+            client = SunnahApiClient(
+                api_key="dummy-key-999999999",
+                http_get=fake_get,
+                sleep_fn=clock.sleep,
+                monotonic_fn=clock.monotonic,
+                now_utc_fn=clock.now_utc,
+            )
+            sync_collections(client, snapshot_dir, state_dir / "checkpoint.json", collection_filter={"bukhari"})
+
+            # Corrupt a chapterId reference to verify Gate 2 catches orphans.
+            hadiths_file = snapshot_dir / "collections" / "bukhari" / "books" / "introduction" / "hadiths.json"
+            data = json.loads(hadiths_file.read_text(encoding="utf-8"))
+            data["data"][0]["chapterId"] = "999.99"
+            hadiths_file.write_text(json.dumps(data), encoding="utf-8")
+
+            report = validate_snapshot(snapshot_dir)
+            self.assertEqual(report["status"], "FAIL")
+            self.assertFalse(report["gates"]["gate2_hierarchy_integrity"]["passed"])
+
+            with self.assertRaises(RuntimeError):
+                export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.02")
+            self.assertFalse((out_dir / "sunnah_bundle_2027.01.02.json").exists())
+            self.assertFalse((out_dir / "manifest.json").exists())
+            self.assertTrue((out_dir / "validation_report.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

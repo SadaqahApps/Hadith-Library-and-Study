@@ -25,7 +25,10 @@ data class BookEntity(
     val bookNumber: String,
     val titleEnglish: String,
     val titleArabic: String?,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    val hadithStartNumber: Int? = null,
+    val hadithEndNumber: Int? = null,
+    val numberOfHadith: Int? = null
 )
 
 @Entity(
@@ -46,7 +49,8 @@ data class BookEntity(
     ],
     indices = [
         Index(value = ["collectionId"]),
-        Index(value = ["bookId", "sortOrder"])
+        Index(value = ["bookId", "sortOrder"]),
+        Index(value = ["collectionId", "bookId", "sourceChapterId"])
     ]
 )
 data class ChapterEntity(
@@ -56,5 +60,12 @@ data class ChapterEntity(
     val chapterNumber: String?,
     val titleEnglish: String,
     val titleArabic: String?,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    val sourceChapterId: String? = null,
+    val chapterNumberEnglish: String? = null,
+    val chapterNumberArabic: String? = null,
+    val introEnglish: String? = null,
+    val introArabic: String? = null,
+    val endingEnglish: String? = null,
+    val endingArabic: String? = null
 )

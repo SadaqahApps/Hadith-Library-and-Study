@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -87,6 +88,8 @@ fun HomeScreen(
     onMemoriseClick: () -> Unit,
     onQuizClick: () -> Unit,
     onProgressDetailClick: () -> Unit,
+    onOpenLibraryClick: () -> Unit = onSeeAllCollectionsClick,
+    onSearchClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalSadaqahColors.current
@@ -117,6 +120,13 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            HadithLibraryHomeEntry(
+                collectionsCount = collections.size,
+                totalHadiths = progressStats.totalHadithsInstalled,
+                onOpenLibraryClick = onOpenLibraryClick,
+                onSearchClick = onSearchClick
+            )
+
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeadingWithRosette(
                     title = "Explore Collections",
@@ -223,6 +233,98 @@ fun HomeScreen(
             DuaFooterBanner()
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun HadithLibraryHomeEntry(
+    collectionsCount: Int,
+    totalHadiths: Int,
+    onOpenLibraryClick: () -> Unit,
+    onSearchClick: () -> Unit
+) {
+    val colors = LocalSadaqahColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("home_hadith_library_card")
+                .clickable(onClick = onOpenLibraryClick),
+            shape = RoundedCornerShape(16.dp),
+            color = SadaqahColors.ForestGreen,
+            border = BorderStroke(1.2.dp, SadaqahColors.MutedGold),
+            shadowElevation = 4.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OpenBookDuotoneIcon(
+                    size = 32.dp,
+                    primaryColor = SadaqahColors.MutedGold,
+                    accentColor = SadaqahColors.WarmIvory
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Hadith Library",
+                        color = SadaqahColors.WarmIvory,
+                        fontFamily = LoraFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = if (totalHadiths > 0) {
+                            "$collectionsCount collections • $totalHadiths hadiths offline"
+                        } else {
+                            "Browse collections, books, chapters & authentic gradings"
+                        },
+                        color = SadaqahColors.WarmIvory.copy(alpha = 0.88f),
+                        fontSize = 12.5.sp
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Open Hadith Library",
+                    tint = SadaqahColors.MutedGold
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("home_search_library_button")
+                .clickable(onClick = onSearchClick),
+            shape = RoundedCornerShape(14.dp),
+            color = colors.cardIvory,
+            border = BorderStroke(1.dp, colors.cardBorderGold)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search Hadith Library",
+                    tint = if (colors.isDark) colors.goldAccent else SadaqahColors.ForestGreen,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Search Arabic, English, hadith #, or reference…",
+                    color = colors.textSecondary,
+                    fontSize = 13.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }

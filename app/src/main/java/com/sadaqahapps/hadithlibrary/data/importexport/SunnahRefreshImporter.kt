@@ -334,6 +334,13 @@ class SunnahRefreshImporter(
                                             )
                                             null
                                         }
+                                        bookPayload.chapters.isEmpty() -> {
+                                            warnings.add(
+                                                "$slug book '$bookNumber' hadith '${hadithNumber.ifEmpty { "urn:${hPayload.englishUrn ?: hPayload.arabicUrn}" }}': " +
+                                                    "chapterless book has zero chapter records; stored directly under book with raw sourceChapterId '$srcChId' preserved."
+                                            )
+                                            null
+                                        }
                                         else -> {
                                             warnings.add(
                                                 "$slug book '$bookNumber' hadith '${hadithNumber.ifEmpty { "urn:${hPayload.englishUrn ?: hPayload.arabicUrn}" }}': " +

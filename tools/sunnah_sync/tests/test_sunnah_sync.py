@@ -455,6 +455,155 @@ class SunnahSyncTests(unittest.TestCase):
                 export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.03")
             self.assertFalse((out_dir / "sunnah_bundle_2027.01.03.json").exists())
 
+    def test_chapterless_books_shamail_forty_qudsi40_warn_and_preserve_all_records(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            snapshot_dir = root / "raw_snapshots" / "2027-01-01"
+            out_dir = root / "dist"
+            (snapshot_dir / "collections").mkdir(parents=True)
+            (snapshot_dir / "collections.json").write_text(
+                json.dumps({"fetchedAtUtc": "2027-01-01T00:00:00Z", "data": []}),
+                encoding="utf-8",
+            )
+
+            specs = [
+                ("shamail", "Ash-Shama'il Al-Muhammadiyah", 402, "1.00", 500000),
+                ("forty", "40 Hadith an-Nawawi", 40, "56.00", 600000),
+                ("qudsi40", "40 Hadith Qudsi", 40, "1.00", 700000),
+            ]
+            for slug, title, count, raw_ch_id, base_urn in specs:
+                col_dir = snapshot_dir / "collections" / slug
+                book_dir = col_dir / "books" / "1"
+                book_dir.mkdir(parents=True)
+                (col_dir / "collection.json").write_text(
+                    json.dumps({
+                        "data": {
+                            "name": slug,
+                            "hasBooks": True,
+                            "hasChapters": False,
+                            "collection": [{"lang": "en", "title": title}],
+                            "totalHadith": count,
+                        }
+                    }),
+                    encoding="utf-8",
+                )
+                (col_dir / "books.json").write_text(
+                    json.dumps({
+                        "data": [{
+                            "bookNumber": "1",
+                            "book": [{"lang": "en", "name": title}],
+                            "numberOfHadith": count,
+                        }]
+                    }),
+                    encoding="utf-8",
+                )
+                (book_dir / "chapters.json").write_text(
+                    json.dumps({"data": []}),
+                    encoding="utf-8",
+                )
+                hadiths = []
+                for idx in range(1, count + 1):
+                    # Alternate nonzero chapter IDs such as 1.00 and 56.00 to verify exact preservation.
+                    ch_id = raw_ch_id if idx % 2 == 1 else "56.00"
+                    hadiths.append({
+                        "collection": slug,
+                        "bookNumber": "1",
+                        "chapterId": ch_id,
+                        "hadithNumber": str(idx),
+                        "hadith": [
+                            {"lang": "en", "urn": base_urn + idx, "body": f"<p>{slug} #{idx}</p>", "grades": []},
+                            {"lang": "ar", "urn": base_urn + 10000 + idx, "body": f"<p>حديث {idx}</p>", "grades": []},
+                        ],
+                    })
+                (book_dir / "hadiths.json").write_text(
+                    json.dumps({"data": hadiths}, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+
+            # Add Mishkat chaptered book containing: sentinel 0.00, shared displayed number with distinct URNs,
+            # and missing displayed hadithNumber with valid URN.
+            mishkat_dir = snapshot_dir / "collections" / "mishkat"
+            mishkat_book_dir = mishkat_dir / "books" / "1"
+            mishkat_book_dir.mkdir(parents=True)
+            (mishkat_dir / "collection.json").write_text(
+                json.dumps({
+                    "data": {
+                        "name": "mishkat",
+                        "hasBooks": True,
+                        "hasChapters": True,
+                        "collection": [{"lang": "en", "title": "Mishkat al-Masabih"}],
+                        "totalHadith": 4,
+                    }
+                }),
+                encoding="utf-8",
+            )
+            (mishkat_dir / "books.json").write_text(
+                json.dumps({"data": [{"bookNumber": "1", "book": [{"lang": "en", "name": "Faith"}], "numberOfHadith": 4}]}),
+                encoding="utf-8",
+            )
+            (mishkat_book_dir / "chapters.json").write_text(
+                json.dumps({"data": [{"bookNumber": "1", "chapterId": "1.00", "chapter": []}]}),
+                encoding="utf-8",
+            )
+            (mishkat_book_dir / "hadiths.json").write_text(
+                json.dumps({
+                    "data": [
+                        {
+                            "collection": "mishkat", "bookNumber": "1", "chapterId": "0.00", "hadithNumber": "10",
+                            "hadith": [{"lang": "en", "urn": 800001, "body": "<p>Sentinel 0.00</p>", "grades": []}],
+                        },
+                        {
+                            "collection": "mishkat", "bookNumber": "1", "chapterId": "1.00", "hadithNumber": "11",
+                            "hadith": [{"lang": "en", "urn": 800002, "body": "<p>Shared 11 A</p>", "grades": []}],
+                        },
+                        {
+                            "collection": "mishkat", "bookNumber": "1", "chapterId": "1.00", "hadithNumber": "11",
+                            "hadith": [{"lang": "en", "urn": 800003, "body": "<p>Shared 11 B</p>", "grades": []}],
+                        },
+                        {
+                            "collection": "mishkat", "bookNumber": "1", "chapterId": "1.00", "hadithNumber": "",
+                            "hadith": [
+                                {"lang": "en", "urn": 800004, "body": "<p>Unnumbered Mishkat</p>", "grades": []},
+                                {"lang": "ar", "urn": 810004, "body": "<p>حديث مشكاة</p>", "grades": []},
+                            ],
+                        },
+                    ]
+                }, ensure_ascii=False),
+                encoding="utf-8",
+            )
+
+            report = export_validated_bundle(snapshot_dir, out_dir, source_version="2027.01.01")
+            self.assertEqual(report["status"], "PASS_WITH_WARNINGS")
+            self.assertEqual(report["totalErrors"], 0)
+            for gate_data in report["gates"].values():
+                self.assertTrue(gate_data["passed"])
+
+            self.assertEqual(report["counts"]["chapters"], 1)  # Zero chapters fabricated for shamail/forty/qudsi40
+            self.assertEqual(report["counts"]["chapterlessBooks"], 3)
+            self.assertEqual(report["counts"]["unlinkedChapterIdInChapterlessBooks"], 482)
+            self.assertEqual(report["warningCategories"]["unlinked_chapter_id_in_chapterless_book"], 482)
+            self.assertEqual(report["counts"]["sentinelZeroChapterIds"], 1)
+            self.assertEqual(report["counts"]["sharedHadithNumbers"], 1)
+            self.assertEqual(report["counts"]["missingHadithNumberWithUrn"], 1)
+            self.assertEqual(report["counts"]["hadiths"], 486)  # 402 + 40 + 40 + 4
+
+            # Verify exact raw chapterId preservation per affected collection in temp bundle.
+            bundle = json.loads((out_dir / "sunnah_bundle_2027.01.01.json").read_text(encoding="utf-8"))
+            by_slug = {c["slug"]: c for c in bundle["collections"]}
+            self.assertEqual(len(by_slug["shamail"]["books"][0]["chapters"]), 0)
+            self.assertEqual(len(by_slug["shamail"]["books"][0]["hadiths"]), 402)
+            self.assertEqual(by_slug["shamail"]["books"][0]["hadiths"][0]["sourceChapterId"], "1.00")
+            self.assertEqual(by_slug["shamail"]["books"][0]["hadiths"][1]["sourceChapterId"], "56.00")
+            self.assertEqual(len(by_slug["forty"]["books"][0]["chapters"]), 0)
+            self.assertEqual(len(by_slug["forty"]["books"][0]["hadiths"]), 40)
+            self.assertEqual(by_slug["forty"]["books"][0]["hadiths"][0]["sourceChapterId"], "56.00")
+            self.assertEqual(len(by_slug["qudsi40"]["books"][0]["chapters"]), 0)
+            self.assertEqual(len(by_slug["qudsi40"]["books"][0]["hadiths"]), 40)
+            self.assertEqual(by_slug["qudsi40"]["books"][0]["hadiths"][0]["sourceChapterId"], "1.00")
+            self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][0]["sourceChapterId"], "0.00")
+            self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][3]["hadithNumber"], "")
+            self.assertEqual(by_slug["mishkat"]["books"][0]["hadiths"][3]["englishUrn"], 800004)
+
 
 if __name__ == "__main__":
     unittest.main()

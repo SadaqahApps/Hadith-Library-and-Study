@@ -732,4 +732,88 @@ class SunnahMainLibraryTest {
             db.close()
         }
     }
+
+    @Test
+    fun chapterlessBooks_shamailFortyQudsi40_preserveSourceChapterIdAndAllowDirectBookAccess() = runBlocking {
+        val db = openFreshDb("sunnah_chapterless_${UUID.randomUUID()}.db")
+        try {
+            val importer = SunnahRefreshImporter(db)
+            val repository = HadithRepository(db)
+
+            fun buildChapterlessCollection(
+                slug: String,
+                title: String,
+                count: Int,
+                baseUrn: Long
+            ): SunnahBundleCollection = SunnahBundleCollection(
+                slug = slug,
+                nameEnglish = title,
+                hasBooks = true,
+                hasChapters = false,
+                totalHadithCount = count,
+                books = listOf(
+                    SunnahBundleBook(
+                        bookNumber = "1",
+                        titleEnglish = title,
+                        sortOrder = 0,
+                        chapters = emptyList(),
+                        hadiths = (1..count).map { idx ->
+                            SunnahBundleHadith(
+                                hadithNumber = idx.toString(),
+                                sourceChapterId = if (idx % 2 == 1) "1.00" else "56.00",
+                                englishUrn = baseUrn + idx,
+                                arabicUrn = baseUrn + 10_000L + idx,
+                                rawArabicBody = "<p>حديث $idx</p>",
+                                rawEnglishBody = "<p>$slug hadith $idx</p>",
+                                sortOrder = idx - 1
+                            )
+                        }
+                    )
+                )
+            )
+
+            val bundle = SunnahBundlePayload(
+                format = "sunnah_bundle",
+                schemaVersion = 1,
+                source = "sunnah.com",
+                sourceVersion = "2027.01.01",
+                generatedAtUtc = "2027-01-01T00:00:00Z",
+                generatedAtEpochMs = 1_700_000_000_000L,
+                collections = listOf(
+                    buildChapterlessCollection("shamail", "Ash-Shama'il Al-Muhammadiyah", 402, 500_000L),
+                    buildChapterlessCollection("forty", "40 Hadith an-Nawawi", 40, 600_000L),
+                    buildChapterlessCollection("qudsi40", "40 Hadith Qudsi", 40, 700_000L)
+                )
+            )
+
+            val report = importer.importBundle(bundle)
+            assertEquals(3, report.collectionsInserted)
+            assertEquals(3, report.booksInserted)
+            assertEquals(0, report.chaptersInserted) // No fabricated chapters
+            assertEquals(482, report.hadithsInserted)
+            assertEquals(0, report.conflicts.size)
+            assertEquals(482, report.warnings.count { it.contains("chapterless book has zero chapter records") })
+            assertEquals(482, db.hadithDao().getTotalHadithCountSnapshot())
+
+            for ((slug, expectedCount) in listOf("shamail" to 402, "forty" to 40, "qudsi40" to 40)) {
+                val col = db.hadithDao().getCollectionBySlug(slug)!!
+                val books = repository.observeBooksForCollection(col.id).first()
+                assertEquals(1, books.size)
+                val book = books.first()
+                assertTrue(repository.observeChaptersForBook(book.id).first().isEmpty())
+
+                // Accessible directly under the parent book without any chapter record.
+                val bookHadiths = repository.getHadithsForBookPaged(book.id, chapterId = null, limit = 500, offset = 0)
+                assertEquals(expectedCount, bookHadiths.size)
+                assertTrue(bookHadiths.all { it.chapterId == null })
+
+                val firstEntity = db.hadithDao().getHadithEntityById(bookHadiths.first().id)!!
+                val secondEntity = db.hadithDao().getHadithEntityById(bookHadiths[1].id)!!
+                assertEquals("1.00", firstEntity.sourceChapterId)
+                assertEquals("56.00", secondEntity.sourceChapterId)
+            }
+        } finally {
+            db.close()
+        }
+    }
 }

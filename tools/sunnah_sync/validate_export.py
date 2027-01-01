@@ -138,6 +138,7 @@ def validate_snapshot(
         "chapterlessBooks": 0,
         "chapterlessHadiths": 0,
         "sentinelZeroChapterIds": 0,
+        "unlinkedChapterIdInChapterlessBooks": 0,
         "chapterIdFormatDifferences": 0,
         "missingChapterReferences": 0,
         "divergentChapterMetadata": 0,
@@ -405,16 +406,20 @@ def validate_snapshot(
                             f"{col_slug} book '{book_num}' hadith '{h_num}': sentinel chapterId '{h_ch_id_str}' preserved as unlinked.",
                             collection=col_slug,
                         )
+                    elif not chapters:
+                        snapshot_counts["chapterlessHadiths"] += 1
+                        snapshot_counts["unlinkedChapterIdInChapterlessBooks"] += 1
+                        add_warning(
+                            "gate2_hierarchy_integrity",
+                            "unlinked_chapter_id_in_chapterless_book",
+                            f"{col_slug} book '{book_num}' hadith '{h_num}': chapterless book has zero chapter records; raw chapterId '{h_ch_id_str}' preserved unlinked.",
+                            collection=col_slug,
+                        )
                     else:
                         snapshot_counts["missingChapterReferences"] += 1
-                        category = (
-                            "missing_chapter_in_chapterless_book"
-                            if not chapters
-                            else "missing_chapter_in_chaptered_book"
-                        )
                         add_error(
                             "gate2_hierarchy_integrity",
-                            category,
+                            "missing_chapter_in_chaptered_book",
                             f"{col_slug} book '{book_num}' hadith '{h_num}': chapterId '{h_ch_id_str}' not found in book chapters (book_chapters={len(chapters)}).",
                             collection=col_slug,
                         )

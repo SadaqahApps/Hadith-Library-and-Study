@@ -60,9 +60,11 @@ class HadithLibraryApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Silently checks for an optional pre-bundled Sunnah.com asset on Android devices/emulators;
-        // Robolectric tests invoke SunnahBundleInstaller explicitly when testing asset import.
+        // Silently checks for an optional pre-bundled Sunnah.com asset and schedules automatic
+        // background recovery patch checks on Android devices/emulators; Robolectric tests invoke
+        // SunnahBundleInstaller and SunnahRecoveryUpdateScheduler explicitly.
         if (!Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) {
+            com.sadaqahapps.hadithlibrary.data.importexport.SunnahRecoveryUpdateScheduler.schedule(this)
             appScope.launch {
                 sunnahBundleInstaller.installBundledAssetIfPresent()
             }

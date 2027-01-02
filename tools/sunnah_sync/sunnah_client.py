@@ -63,8 +63,17 @@ class SunnahApiClient:
                 f"daily_cap must be in (0, {MAX_ALLOWED_DAILY_CAP}], got {daily_cap}"
             )
 
+        normalized_base = base_url.strip().rstrip("/")
+        parsed_base = urllib.parse.urlsplit(normalized_base)
+        if parsed_base.scheme != "https" or not parsed_base.netloc:
+            raise ValueError(f"base_url must be an https:// URL, got {base_url!r}")
+        if not parsed_base.path.endswith("/v1"):
+            raise ValueError(
+                f"base_url must end with '/v1' per Sunnah.com API spec.v1.yml, got {base_url!r}"
+            )
+
         self._api_key = resolved_key.strip()
-        self.base_url = base_url.rstrip("/")
+        self.base_url = normalized_base
         self.min_interval = 1.0 / max_rps
         self.daily_cap = daily_cap
         self.max_retries = max_retries
@@ -180,15 +189,23 @@ class SunnahApiClient:
         except Exception:
             return None
 
-    def get_json(self, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def build_url(self, path: str, params: Optional[Dict[str, Any]] = None) -> str:
+        """Builds the exact final request URL while guaranteeing the /v1 base prefix."""
         clean_path = "/" + path.lstrip("/")
-        url = self.base_url + clean_path
+        url = f"{self.base_url}{clean_path}"
         if params:
             encoded = urllib.parse.urlencode(
                 {k: v for k, v in params.items() if v is not None}
             )
             if encoded:
                 url = f"{url}?{encoded}"
+        if not url.startswith(f"{self.base_url}/"):
+            raise ValueError(f"Constructed API URL lost required base prefix {self.base_url!r}: {url!r}")
+        return url
+
+    def get_json(self, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        url = self.build_url(path, params=params)
+        safe_url = self._redact(url)
 
         headers = {
             "X-API-Key": self._api_key,
@@ -203,7 +220,7 @@ class SunnahApiClient:
             try:
                 status, resp_headers, body = self._http_get(url, headers, self.timeout_seconds)
             except Exception as exc:
-                last_error = self._redact(f"Network error on {clean_path}: {exc}")
+                last_error = self._redact(f"Network error on {safe_url}: {exc}")
                 if attempt >= self.max_retries:
                     raise SunnahApiError(last_error) from exc
                 backoff = min(60.0, (2 ** attempt) + random.uniform(0.0, 0.25))
@@ -215,11 +232,11 @@ class SunnahApiClient:
                     return json.loads(body)
                 except json.JSONDecodeError as exc:
                     raise SunnahApiError(
-                        self._redact(f"Invalid JSON returned from {clean_path}: {exc}")
+                        self._redact(f"Invalid JSON returned from {safe_url}: {exc}")
                     ) from exc
 
             if status == 429 or 500 <= status < 600:
-                last_error = self._redact(f"HTTP {status} on {clean_path}")
+                last_error = self._redact(f"HTTP {status} on {safe_url}")
                 if attempt >= self.max_retries:
                     raise SunnahApiError(
                         f"{last_error} after {self.max_retries + 1} attempts."
@@ -234,10 +251,10 @@ class SunnahApiClient:
                 continue
 
             raise SunnahApiError(
-                self._redact(f"HTTP {status} on {clean_path}: {body[:240]}")
+                self._redact(f"HTTP {status} on {safe_url}: {body[:240]}")
             )
 
-        raise SunnahApiError(last_error or f"Failed request to {clean_path}")
+        raise SunnahApiError(last_error or f"Failed request to {safe_url}")
 
     def list_collections(self, limit: int = MAX_PAGE_LIMIT) -> List[Dict[str, Any]]:
         return self._fetch_all_pages("/collections", limit=limit)

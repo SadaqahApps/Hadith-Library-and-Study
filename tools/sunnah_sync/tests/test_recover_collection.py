@@ -633,10 +633,64 @@ class RecoverCollectionTests(unittest.TestCase):
             self.assertEqual(report["deltaVsAvailable"], -1973)
             self.assertTrue(
                 any(
-                    e["stage"] == "collection_hadiths_fallback" and "HTTP 403" in e["error"]
+                    e["stage"] == "collection_hadiths_fallback"
+                    and "HTTP 403" in e["error"]
+                    and "https://api.sunnah.com/v1/hadiths?collection=malik&page=1&limit=100" in e["error"]
+                    and "test-key" not in e["error"]
                     for e in report["bookErrors"]
                 )
             )
+            self.assertTrue(
+                any(
+                    e["stage"] == "get_book"
+                    and "HTTP 404" in e["error"]
+                    and "https://api.sunnah.com/v1/collections/malik/books/1" in e["error"]
+                    for e in report["bookErrors"]
+                )
+            )
+
+    def test_url_construction_retains_v1_prefix_for_book_and_hadith_requests(self) -> None:
+        for base in ("https://api.sunnah.com/v1", "https://api.sunnah.com/v1/"):
+            observed: List[Tuple[str, str]] = []
+
+            def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+                observed.append((url, headers.get("X-API-Key", "")))
+                return 200, {}, json.dumps({"data": [], "next": None})
+
+            clock = FakeClock()
+            client = SunnahApiClient(
+                api_key="dummy-url-check-key",
+                base_url=base,
+                http_get=fake_get,
+                sleep_fn=clock.sleep,
+                monotonic_fn=clock.monotonic,
+            )
+            client.get_collection("malik")
+            client.list_books("malik", limit=100)
+            client.get_book("malik", "1")
+            client.list_chapters("malik", "1", limit=100)
+            client.fetch_book_hadiths_page("malik", "1", page=1, limit=100)
+            client.fetch_collection_hadiths_page("malik", page=1, limit=100)
+            client.fetch_collection_hadiths_page("malik", page=1, limit=100, book_number="1")
+
+            self.assertEqual(
+                [u for u, _ in observed],
+                [
+                    "https://api.sunnah.com/v1/collections/malik",
+                    "https://api.sunnah.com/v1/collections/malik/books?page=1&limit=100",
+                    "https://api.sunnah.com/v1/collections/malik/books/1",
+                    "https://api.sunnah.com/v1/collections/malik/books/1/chapters?page=1&limit=100",
+                    "https://api.sunnah.com/v1/collections/malik/books/1/hadiths?page=1&limit=100",
+                    "https://api.sunnah.com/v1/hadiths?collection=malik&page=1&limit=100",
+                    "https://api.sunnah.com/v1/hadiths?collection=malik&page=1&limit=100&bookNumber=1",
+                ],
+            )
+            self.assertTrue(all(k == "dummy-url-check-key" for _, k in observed))
+
+        # Reject base URLs missing /v1 or using non-HTTPS scheme.
+        for bad_base in ("https://api.sunnah.com", "https://api.sunnah.com/", "http://api.sunnah.com/v1"):
+            with self.assertRaises(ValueError):
+                SunnahApiClient(api_key="dummy-key", base_url=bad_base)
 
 
 if __name__ == "__main__":

@@ -272,7 +272,19 @@ class SunnahBundleInstaller(
                 }
 
                 _state.value = SunnahInstallState.CheckingManifest(manifestUrl)
-                val manifestBytes = fetchBytes(manifestUrl)
+                val manifestBytes = try {
+                    fetchBytes(manifestUrl)
+                } catch (err: Throwable) {
+                    if (isHttpNotFound(err)) {
+                        Log.i(
+                            "SunnahBundleInstaller",
+                            "No recovery manifest published yet at $manifestUrl (HTTP 404); skipping."
+                        )
+                        _state.value = SunnahInstallState.Idle
+                        return@withLock Result.success(SunnahRecoverySyncResult())
+                    }
+                    throw err
+                }
                 if (manifestBytes.isEmpty() || manifestBytes.size > MAX_MANIFEST_BYTES) {
                     throw SecurityException("Recovery manifest size is invalid (${manifestBytes.size} bytes).")
                 }
@@ -608,6 +620,11 @@ class SunnahBundleInstaller(
             }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
+
+        private val HTTP_NOT_FOUND_REGEX = Regex("^HTTP\\s+404\\b")
+
+        private fun isHttpNotFound(error: Throwable): Boolean =
+            HTTP_NOT_FOUND_REGEX.containsMatchIn(error.message.orEmpty())
 
         private suspend fun defaultFetchBytes(url: String): ByteArray = withContext(Dispatchers.IO) {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {

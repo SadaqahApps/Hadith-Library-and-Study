@@ -381,4 +381,30 @@ class SunnahRecoveryUpdateWorkerTest {
         // Sanity check that the valid fixture wasn't accidentally altered.
         assertTrue(validSig.isNotEmpty())
     }
+
+    @Test
+    fun worker_treatsUnpublishedManifest404AsSuccessNoOp_butFailsOnMissingSignature404() = runTest {
+        val noManifestInstaller = SunnahBundleInstaller(
+            context = context,
+            database = db,
+            fetchBytes = { throw IllegalStateException("HTTP 404 while fetching recovery metadata.") },
+            recoverySignatureVerifier = verifier
+        )
+        assertEquals(ListenableWorker.Result.success(), buildWorker(noManifestInstaller).doWork())
+        assertEquals(0, db.hadithDao().getHadithsForCollectionSnapshot(malikId).size)
+
+        // When manifest.json exists but manifest.json.sig is 404, must fail closed without retrying.
+        val (validManifest, _) = createSignedManifest(createPatchBytes())
+        val missingSigInstaller = SunnahBundleInstaller(
+            context = context,
+            database = db,
+            fetchBytes = { url ->
+                if (url == manifestUrl) validManifest
+                else throw IllegalStateException("HTTP 404 while fetching recovery metadata.")
+            },
+            recoverySignatureVerifier = verifier
+        )
+        assertEquals(ListenableWorker.Result.failure(), buildWorker(missingSigInstaller).doWork())
+        assertEquals(0, db.hadithDao().getHadithsForCollectionSnapshot(malikId).size)
+    }
 }

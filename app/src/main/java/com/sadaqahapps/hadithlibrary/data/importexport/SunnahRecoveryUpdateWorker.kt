@@ -113,6 +113,7 @@ object SunnahRecoveryUpdateScheduler {
             PERIODIC_INTERVAL_HOURS,
             TimeUnit.HOURS
         )
+            .setInitialDelay(PERIODIC_INTERVAL_HOURS, TimeUnit.HOURS)
             .setConstraints(constraints)
             .setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL,

@@ -273,14 +273,26 @@ class SunnahApiClient:
         )
 
     def fetch_collection_hadiths_page(
-        self, collection_name: str, page: int, limit: int = MAX_PAGE_LIMIT
+        self,
+        collection_name: str,
+        page: int,
+        limit: int = MAX_PAGE_LIMIT,
+        book_number: Optional[str] = None,
     ) -> Dict[str, Any]:
-        col = urllib.parse.quote(collection_name, safe="")
+        """Queries the documented GET /hadiths endpoint (spec.v1.yml).
+
+        Note: `/collections/{collectionName}/hadiths` does not exist in spec.v1.yml
+        and returns AWS API Gateway HTTP 403 'Missing Authentication Token'.
+        """
         clamped_limit = max(1, min(MAX_PAGE_LIMIT, limit))
-        return self.get_json(
-            f"/collections/{col}/hadiths",
-            params={"page": page, "limit": clamped_limit},
-        )
+        params: Dict[str, Any] = {
+            "collection": collection_name,
+            "page": page,
+            "limit": clamped_limit,
+        }
+        if book_number is not None and str(book_number).strip():
+            params["bookNumber"] = str(book_number).strip()
+        return self.get_json("/hadiths", params=params)
 
     def _fetch_all_pages(self, path: str, limit: int = MAX_PAGE_LIMIT) -> List[Dict[str, Any]]:
         clamped_limit = max(1, min(MAX_PAGE_LIMIT, limit))

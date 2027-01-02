@@ -373,7 +373,7 @@ class RecoverCollectionTests(unittest.TestCase):
                 200,
                 {"data": [h1], "total": 1, "next": None},
             ),
-            "/v1/collections/bulugh/hadiths?page=1&limit=100": (
+            "/v1/hadiths?collection=bulugh&page=1&limit=100": (
                 200,
                 {"data": [h1, h2], "total": 2, "next": None},
             ),
@@ -433,7 +433,7 @@ class RecoverCollectionTests(unittest.TestCase):
                 200,
                 {"data": [], "total": 0, "next": None},
             ),
-            "/v1/collections/abdurrazzaq/hadiths?page=1&limit=100": (404, {"message": "Not Found"}),
+            "/v1/hadiths?collection=abdurrazzaq&page=1&limit=100": (404, {"message": "Not Found"}),
         }
 
         def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
@@ -522,6 +522,121 @@ class RecoverCollectionTests(unittest.TestCase):
             self.assertFalse(any("/chapters" in c for c in calls))
             bundle = json.loads(Path(report["artifacts"]["bundleJson"]).read_text(encoding="utf-8"))
             self.assertIn("correction", bundle["collections"][0]["books"][0]["hadiths"][0]["sourceProvenance"])
+
+    def test_malik_recovers_via_documented_hadiths_endpoint_with_api_key_and_pagination(self) -> None:
+        observed_requests: List[Tuple[str, Dict[str, str]]] = []
+        h1 = _make_hadith("1", 500010, 400010, ch_id="1.00")
+        h1["bookNumber"] = "1"
+        h2 = _make_hadith("2", 500020, 400020, ch_id="2.00")
+        h2["bookNumber"] = "2"
+
+        fixtures: Dict[str, Tuple[int, Dict]] = {
+            "/v1/collections/malik": (200, _malik_meta(total=2, available=2)),
+            "/v1/collections/malik/books?page=1&limit=1": (
+                200,
+                {"data": [], "total": 0, "limit": 1, "previous": None, "next": None},
+            ),
+            "/v1/collections/malik/books/1": (404, {"message": "Not Found"}),
+            "/v1/collections/malik/books/1/chapters?page=1&limit=1": (404, {"message": "Not Found"}),
+            "/v1/collections/malik/books/1/hadiths?page=1&limit=1": (404, {"message": "Not Found"}),
+            "/v1/collections/malik/books/2": (404, {"message": "Not Found"}),
+            "/v1/collections/malik/books/2/chapters?page=1&limit=1": (404, {"message": "Not Found"}),
+            "/v1/collections/malik/books/2/hadiths?page=1&limit=1": (404, {"message": "Not Found"}),
+            "/v1/hadiths?collection=malik&page=1&limit=1": (
+                200,
+                {"data": [h1], "total": 2, "limit": 1, "previous": None, "next": 2},
+            ),
+            "/v1/hadiths?collection=malik&page=2&limit=1": (
+                200,
+                {"data": [h2], "total": 2, "limit": 1, "previous": 1, "next": None},
+            ),
+        }
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            observed_requests.append((url, dict(headers)))
+            self.assertTrue(url.startswith("https://api.sunnah.com/v1/"))
+            self.assertNotIn("/collections/malik/hadiths", url)
+            self.assertEqual(headers.get("X-API-Key"), "test-secret-header-value")
+            path = url.replace("https://api.sunnah.com", "")
+            status, payload = fixtures[path]
+            return status, {}, json.dumps(payload)
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="test-secret-header-value",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            report = recover_collection(
+                client=client,
+                collection_slug="malik",
+                source_version="2027.01.02-recovery",
+                output_dir=Path(tmpdir) / "recovery",
+                book_numbers_override=["1", "2"],
+                page_limit=1,
+            )
+
+            self.assertEqual(report["status"], "PARTIAL")
+            self.assertTrue(report["usedCollectionFallback"])
+            self.assertEqual(report["retrievalMode"], "canonical_book_iteration+collection_hadiths_fallback")
+            self.assertEqual(report["counts"]["books"], 2)
+            self.assertEqual(report["counts"]["hadiths"], 2)
+            self.assertEqual(report["deltaVsAvailable"], 0)
+            self.assertEqual(report["duplicateEnglishUrnCount"], 0)
+            self.assertEqual(report["duplicateArabicUrnCount"], 0)
+
+            # Confirm documented /v1/hadiths?collection=malik pagination was called AND
+            # failed get_book/list_chapters for books 1 and 2 were NOT repeated unnecessarily.
+            urls = [u for u, _ in observed_requests]
+            self.assertIn("https://api.sunnah.com/v1/hadiths?collection=malik&page=1&limit=1", urls)
+            self.assertIn("https://api.sunnah.com/v1/hadiths?collection=malik&page=2&limit=1", urls)
+            self.assertEqual(urls.count("https://api.sunnah.com/v1/collections/malik/books/1"), 1)
+            self.assertEqual(urls.count("https://api.sunnah.com/v1/collections/malik/books/2"), 1)
+
+            # Secret key must never appear in report or bundle files.
+            report_text = Path(report["artifacts"]["reportJson"]).read_text(encoding="utf-8")
+            bundle_text = Path(report["artifacts"]["bundleJson"]).read_text(encoding="utf-8")
+            self.assertNotIn("test-secret-header-value", report_text)
+            self.assertNotIn("test-secret-header-value", bundle_text)
+
+    def test_malik_fallback_http_403_is_recorded_without_crashing_or_fabricating(self) -> None:
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            self.assertEqual(headers.get("X-API-Key"), "test-key")
+            path = url.replace("https://api.sunnah.com", "")
+            if path == "/v1/collections/malik":
+                return 200, {}, json.dumps(_malik_meta(total=1973, available=1973))
+            if path.startswith("/v1/collections/malik/books?"):
+                return 200, {}, json.dumps({"data": [], "total": 0, "next": None})
+            if path.startswith("/v1/hadiths?collection=malik"):
+                return 403, {}, json.dumps({"message": "Forbidden"})
+            return 404, {}, json.dumps({"message": "Not Found"})
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="test-key",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            report = recover_collection(
+                client=client,
+                collection_slug="malik",
+                source_version="2027.01.02-recovery",
+                output_dir=Path(tmpdir) / "recovery",
+                book_numbers_override=["1"],
+            )
+            self.assertEqual(report["status"], "PARTIAL")
+            self.assertEqual(report["counts"]["hadiths"], 0)
+            self.assertEqual(report["deltaVsAvailable"], -1973)
+            self.assertTrue(
+                any(
+                    e["stage"] == "collection_hadiths_fallback" and "HTTP 403" in e["error"]
+                    for e in report["bookErrors"]
+                )
+            )
 
 
 if __name__ == "__main__":

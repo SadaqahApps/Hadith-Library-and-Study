@@ -10,10 +10,11 @@ Retrieval strategy (in order, without guessing book IDs):
 2. Verified `canonical_book_iteration`: ONLY when `/books` returns empty AND a verified
    canonical book list exists (currently `malik`: 1..61 confirmed on sunnah.com) or an
    explicit `--books` override is passed.
-3. Non-guessing `collection_hadiths_endpoint`: `GET /v1/collections/{slug}/hadiths`
-   fallback when `/books` returns empty (without a verified book list) OR when the
-   retrieved hadith count is still below `totalAvailableHadith`. Discovers any additional
-   `bookNumber`s directly from official API records and deduplicates by URN / natural key.
+3. Non-guessing `collection_hadiths_endpoint`: `GET /v1/hadiths?collection={slug}`
+   (documented in spec.v1.yml) fallback when `/books` returns empty (without a verified
+   book list) OR when the retrieved hadith count is still below `totalAvailableHadith`.
+   Discovers any additional `bookNumber`s directly from official API records and
+   deduplicates by URN / natural key.
 4. Clean `UNAVAILABLE_AT_SOURCE` reporting when a collection reports 0 available hadiths
    and returns empty/404 from the API (never crashes, never fabricates, never publishes).
 
@@ -482,9 +483,11 @@ def _discover_and_merge_from_collection_hadiths(
     book_errors: List[Dict[str, Any]],
     pagination_warnings: List[str],
     book_api_totals: Dict[str, Optional[int]],
+    attempted_book_meta: Optional[Set[str]] = None,
+    attempted_book_chapters: Optional[Set[str]] = None,
 ) -> int:
-    """Queries GET /v1/collections/{slug}/hadiths and merges any API-reported records
-    not already retrieved via /books, grouping strictly by API-reported bookNumber
+    """Queries documented GET /v1/hadiths?collection={slug} and merges any API-reported
+    records not already retrieved via /books, grouping strictly by API-reported bookNumber
     (never guessing numeric book IDs). Returns count of newly added hadiths.
     """
     try:
@@ -493,7 +496,7 @@ def _discover_and_merge_from_collection_hadiths(
                 slug, page=page, limit=limit
             ),
             limit=page_limit,
-            label=f"{slug}/hadiths",
+            label=f"/hadiths?collection={slug}",
         )
         pagination_warnings.extend(p_warn)
     except SunnahApiError as err:
@@ -533,28 +536,29 @@ def _discover_and_merge_from_collection_hadiths(
             target["hadiths"].extend(converted)
             book_api_totals[bn] = None
             pagination_warnings.append(
-                f"{slug}/books/{bn}: supplemented with {len(converted)} additional record(s) from /hadiths endpoint."
+                f"{slug}/books/{bn}: supplemented with {len(converted)} additional record(s) from /hadiths?collection={slug}."
             )
             continue
 
         book_raw: Dict[str, Any] = {"bookNumber": bn}
         chapters_raw: List[Dict[str, Any]] = []
         if bn != "unassigned":
-            try:
-                b_resp = client.get_book(slug, bn)
-                b_data = b_resp.get("data", b_resp) if isinstance(b_resp, dict) else {}
-                if isinstance(b_data, dict):
-                    book_raw = b_data
-            except SunnahApiError as err:
-                book_errors.append({"bookNumber": bn, "stage": "get_book_fallback", "error": str(err)})
-            if has_chapters is not False:
+            if attempted_book_meta is None or bn not in attempted_book_meta:
+                try:
+                    b_resp = client.get_book(slug, bn)
+                    b_data = b_resp.get("data", b_resp) if isinstance(b_resp, dict) else {}
+                    if isinstance(b_data, dict):
+                        book_raw = b_data
+                except SunnahApiError as err:
+                    book_errors.append({"bookNumber": bn, "stage": "get_book_fallback", "error": str(err)})
+            if has_chapters is not False and (attempted_book_chapters is None or bn not in attempted_book_chapters):
                 try:
                     chapters_raw = client.list_chapters(slug, bn, limit=page_limit)
                 except SunnahApiError as err:
                     book_errors.append({"bookNumber": bn, "stage": "list_chapters_fallback", "error": str(err)})
         else:
             pagination_warnings.append(
-                f"{slug}/hadiths: {len(raw_items)} record(s) omitted bookNumber; grouped under 'unassigned'."
+                f"/hadiths?collection={slug}: {len(raw_items)} record(s) omitted bookNumber; grouped under 'unassigned'."
             )
 
         book_langs = _lang_map(book_raw.get("book"))
@@ -628,6 +632,8 @@ def recover_collection(
     book_errors: List[Dict[str, Any]] = []
     pagination_warnings: List[str] = []
     book_api_totals: Dict[str, Optional[int]] = {}
+    attempted_book_meta: Set[str] = set()
+    attempted_book_chapters: Set[str] = set()
     used_collection_fallback = False
 
     if books_from_index and not book_numbers_override:
@@ -635,10 +641,12 @@ def recover_collection(
             bn = str(b.get("bookNumber", "")).strip()
             if bn:
                 book_entries.append((bn, b))
+                attempted_book_meta.add(bn)
     elif book_numbers_override or slug in CANONICAL_BOOKS:
         retrieval_mode = "canonical_book_iteration"
         candidate_books = list(book_numbers_override or CANONICAL_BOOKS[slug])
         for bn in candidate_books:
+            attempted_book_meta.add(bn)
             try:
                 b_resp = client.get_book(slug, bn)
                 b_data = b_resp.get("data", b_resp) if isinstance(b_resp, dict) else {}
@@ -652,7 +660,7 @@ def recover_collection(
                 book_entries.append((bn, {"bookNumber": bn}))
     else:
         # No books returned by /books and no verified canonical list: never guess book IDs.
-        # Fall back to GET /v1/collections/{slug}/hadiths directly.
+        # Fall back to documented GET /v1/hadiths?collection={slug} directly.
         retrieval_mode = "collection_hadiths_endpoint"
 
     books_out: List[Dict[str, Any]] = []
@@ -664,6 +672,7 @@ def recover_collection(
 
         chapters_raw: List[Dict[str, Any]] = []
         if has_chapters is not False:
+            attempted_book_chapters.add(bn)
             try:
                 chapters_raw = client.list_chapters(slug, bn, limit=page_limit)
             except SunnahApiError as err:
@@ -731,6 +740,8 @@ def recover_collection(
             book_errors=book_errors,
             pagination_warnings=pagination_warnings,
             book_api_totals=book_api_totals,
+            attempted_book_meta=attempted_book_meta,
+            attempted_book_chapters=attempted_book_chapters,
         )
         if added_via_fallback > 0:
             used_collection_fallback = True

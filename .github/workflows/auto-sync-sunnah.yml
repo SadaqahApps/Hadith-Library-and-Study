@@ -1,0 +1,167 @@
+name: Auto Sync Sunnah.com Recovery Patches
+
+on:
+  schedule:
+    # Check daily at 04:15 UTC (offset from the monthly full snapshot workflow).
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+    inputs:
+      collections:
+        description: "Optional comma-separated collection slugs (blank = all 29 supported collections)"
+        required: false
+        default: ""
+      publish_release:
+        description: "Sign and publish validated non-empty patches to sunnah-recovery-latest"
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: sunnah-com-recovery
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  auto-sync:
+    name: Check, Diff, Validate, Sign, and Publish Incremental Patches
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Resolve run mode and validate required secrets
+        env:
+          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
+          SIGNING_KEY_PEM: ${{ secrets.SUNNAH_RECOVERY_SIGNING_KEY_PEM }}
+          PUBLISH_INPUT: ${{ inputs.publish_release }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUNNAH_API_KEY}" ]; then
+            echo "::error::SUNNAH_API_KEY repository secret is missing or empty."
+            exit 1
+          fi
+          PUBLISH_RELEASE="true"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${PUBLISH_INPUT}" = "false" ]; then
+            PUBLISH_RELEASE="false"
+          fi
+          if [ "${PUBLISH_RELEASE}" = "true" ] && [ -z "${SIGNING_KEY_PEM}" ]; then
+            echo "::error::SUNNAH_RECOVERY_SIGNING_KEY_PEM repository secret is missing or empty."
+            exit 1
+          fi
+          {
+            echo "PUBLISH_RELEASE=${PUBLISH_RELEASE}"
+            echo "EXISTING_DIR=$RUNNER_TEMP/sunnah_existing_recovery"
+            echo "WORK_DIR=$RUNNER_TEMP/sunnah_auto_sync_work"
+            echo "STAGE_DIR=$RUNNER_TEMP/sunnah_auto_sync_release"
+            echo "HAS_NEW_PATCHES=false"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/sunnah_existing_recovery" "$RUNNER_TEMP/sunnah_auto_sync_work" "$RUNNER_TEMP/sunnah_auto_sync_release"
+
+      - name: Run Python sync, recovery, and signing unit tests
+        run: python -m unittest discover -s tools/sunnah_sync/tests -v
+
+      - name: Download existing sunnah-recovery-latest patches (read-only baseline overlay)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="sunnah-recovery-latest"
+          if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release download "${TAG}" --repo "${REPO}" --pattern "manifest.json" --pattern "*.gzbin" --dir "${EXISTING_DIR}" --clobber || true
+          else
+            echo "No existing ${TAG} release yet; using 2027.01.01 snapshot baseline only."
+          fi
+
+      - name: Run incremental Sunnah.com sync across supported collections
+        env:
+          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
+          COLLECTIONS_INPUT: ${{ inputs.collections }}
+        run: |
+          set -euo pipefail
+          ARGS=(
+            "--snapshot-dir" "public/assets/aistudio"
+            "--existing-patches-dir" "${EXISTING_DIR}"
+            "--work-dir" "${WORK_DIR}"
+            "--staged-release-dir" "${STAGE_DIR}"
+            "--max-rps" "4.0"
+            "--max-daily-requests" "4500"
+            "--page-limit" "100"
+          )
+          if [ -n "${COLLECTIONS_INPUT}" ]; then
+            ARGS+=("--collections" "${COLLECTIONS_INPUT}")
+          fi
+          python tools/sunnah_sync/auto_sync_producer.py "${ARGS[@]}"
+          python - "${WORK_DIR}/auto_sync_report.json" >> "$GITHUB_ENV" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          print("HAS_NEW_PATCHES=" + ("true" if report.get("hasNewPatches") else "false"))
+          PY
+          cat "${WORK_DIR}/auto_sync_summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sign updated recovery manifest (ECDSA P-256)
+        if: env.PUBLISH_RELEASE == 'true' && env.HAS_NEW_PATCHES == 'true'
+        env:
+          SIGNING_KEY_PEM: ${{ secrets.SUNNAH_RECOVERY_SIGNING_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          PRIV_KEY="${RUNNER_TEMP}/recovery_signing_key.pem"
+          printf '%s\n' "${SIGNING_KEY_PEM}" > "${PRIV_KEY}"
+          chmod 600 "${PRIV_KEY}"
+          python tools/sunnah_sync/sign_recovery_manifest.py sign \
+            --manifest "${STAGE_DIR}/manifest.json" \
+            --private-key "${PRIV_KEY}" \
+            --signature-out "${STAGE_DIR}/manifest.json.sig" \
+            --verify
+
+      - name: Publish validated incremental patches and signed manifest to sunnah-recovery-latest
+        if: env.PUBLISH_RELEASE == 'true' && env.HAS_NEW_PATCHES == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="sunnah-recovery-latest"
+          NOTES="Signed Sunnah.com incremental recovery/update patches. Does not modify the 2027.01.01 base snapshot. Manifest URL: https://github.com/${REPO}/releases/download/${TAG}/manifest.json"
+          if ! gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release create "${TAG}" \
+              --repo "${REPO}" \
+              --title "Sunnah.com Recovery Patches (Latest)" \
+              --notes "${NOTES}"
+          else
+            gh release edit "${TAG}" --repo "${REPO}" --notes "${NOTES}"
+          fi
+          UPLOAD_FILES=()
+          while IFS= read -r fname; do
+            if [ -n "${fname}" ]; then
+              UPLOAD_FILES+=("${STAGE_DIR}/${fname}")
+            fi
+          done < <(python -c "import json; r=json.load(open('${WORK_DIR}/auto_sync_report.json')); print('\n'.join(r.get('publishedPatchFiles', [])))")
+          UPLOAD_FILES+=("${STAGE_DIR}/manifest.json" "${STAGE_DIR}/manifest.json.sig")
+          gh release upload "${TAG}" "${UPLOAD_FILES[@]}" --repo "${REPO}" --clobber
+
+      - name: Upload sanitized auto-sync operational report
+        if: always() && env.WORK_DIR != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnah-auto-sync-report-run-${{ github.run_number }}
+          path: |
+            ${{ env.WORK_DIR }}/auto_sync_report.json
+            ${{ env.WORK_DIR }}/auto_sync_summary.md
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Clean up temporary private key
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/recovery_signing_key.pem"

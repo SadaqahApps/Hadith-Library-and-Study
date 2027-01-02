@@ -164,17 +164,30 @@ def _write_json_atomic(path: Path, payload: Any, indent: Optional[int] = 2) -> N
     tmp.replace(path)
 
 
-def _fetch_paginated_hadiths(
-    fetch_page_fn: Any,
+def _extract_pagination_meta(payload: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "total": payload.get("total"),
+        "limit": payload.get("limit"),
+        "previous": payload.get("previous"),
+        "next": payload.get("next"),
+    }
+
+
+def _fetch_paginated_hadiths_with_meta(
+    fetch_page_with_meta_fn: Any,
     limit: int,
     label: str,
-) -> Tuple[List[Dict[str, Any]], Optional[int], List[str]]:
-    """Fetches every page sequentially, verifying `total`, `next`, and loop safety."""
+) -> Tuple[List[Dict[str, Any]], Optional[int], List[str], List[Dict[str, Any]]]:
+    """Fetches every page sequentially, recording redacted response diagnostics
+    and distinguishing HTTP 200 valid empty responses, HTTP 200 error payloads,
+    unexpected JSON schemas, and non-empty hadith retrieval.
+    """
     items: List[Dict[str, Any]] = []
     seen_pages: Set[int] = set()
     page = 1
     expected_total: Optional[int] = None
     warnings: List[str] = []
+    page_diagnostics: List[Dict[str, Any]] = []
 
     while True:
         if page in seen_pages:
@@ -182,16 +195,129 @@ def _fetch_paginated_hadiths(
             break
         seen_pages.add(page)
 
-        payload = fetch_page_fn(page=page, limit=limit)
+        payload, meta = fetch_page_with_meta_fn(page=page, limit=limit)
+        req_url = meta.get("requestUrl")
+        http_status = meta.get("httpStatus")
+        content_type = meta.get("contentType")
+        body_length = meta.get("bodyLength")
+        raw_excerpt = meta.get("responseExcerpt")
+
+        if not isinstance(payload, dict):
+            diag = {
+                "page": page,
+                "requestUrl": req_url,
+                "httpStatus": http_status,
+                "contentType": content_type,
+                "bodyLength": body_length,
+                "jsonType": type(payload).__name__,
+                "topLevelKeys": [],
+                "pagination": None,
+                "returnedCount": 0,
+                "classification": "non_object_json",
+                "responseExcerpt": raw_excerpt,
+            }
+            page_diagnostics.append(diag)
+            raise SunnahApiError(
+                f"{label}: page {page} expected JSON object, got {type(payload).__name__}.",
+                status_code=http_status,
+                request_url=req_url,
+                response_excerpt=raw_excerpt,
+            )
+
+        top_keys = sorted(str(k) for k in payload.keys())
+        pagination = _extract_pagination_meta(payload)
+        page_items = payload.get("data")
+        has_data_list = isinstance(page_items, list)
+        returned_count = len(page_items) if has_data_list else 0
+
+        has_error_value = bool(payload.get("error"))
+        has_empty_error_meta = (
+            (not has_data_list or returned_count == 0)
+            and any(
+                payload.get(k) not in (None, "", False, [], {})
+                for k in ("error", "message", "statusCode", "errorCode")
+            )
+        )
+        if has_error_value or has_empty_error_meta:
+            diag = {
+                "page": page,
+                "requestUrl": req_url,
+                "httpStatus": http_status,
+                "contentType": content_type,
+                "bodyLength": body_length,
+                "jsonType": "dict",
+                "topLevelKeys": top_keys,
+                "pagination": pagination,
+                "returnedCount": returned_count,
+                "classification": "http_200_error_payload",
+                "responseExcerpt": raw_excerpt,
+            }
+            page_diagnostics.append(diag)
+            raise SunnahApiError(
+                f"{label}: page {page} returned HTTP {http_status} error payload (keys={top_keys}).",
+                status_code=http_status,
+                request_url=req_url,
+                response_excerpt=raw_excerpt,
+            )
+
+        if not has_data_list:
+            diag = {
+                "page": page,
+                "requestUrl": req_url,
+                "httpStatus": http_status,
+                "contentType": content_type,
+                "bodyLength": body_length,
+                "jsonType": "dict",
+                "topLevelKeys": top_keys,
+                "pagination": pagination,
+                "returnedCount": 0,
+                "classification": "missing_data_list",
+                "responseExcerpt": raw_excerpt,
+            }
+            page_diagnostics.append(diag)
+            raise SunnahApiError(
+                f"{label}: page {page} response missing 'data' list (keys={top_keys}).",
+                status_code=http_status,
+                request_url=req_url,
+                response_excerpt=raw_excerpt,
+            )
+
         if expected_total is None and payload.get("total") is not None:
             expected_total = _safe_int(payload.get("total"))
 
-        page_items = payload.get("data")
-        if not isinstance(page_items, list):
-            raise SunnahApiError(f"{label}: page {page} response missing 'data' list.")
+        api_next = payload.get("next")
+        if returned_count > 0:
+            classification = "records_returned"
+        elif expected_total is not None and expected_total > 0:
+            classification = "empty_data_with_nonzero_total"
+            warnings.append(
+                f"{label}: page {page} returned empty 'data' list despite API total={expected_total}."
+            )
+        elif api_next:
+            classification = "empty_data_with_next_cursor"
+            warnings.append(
+                f"{label}: page {page} returned empty 'data' list despite next={api_next!r}."
+            )
+        else:
+            classification = "empty_data"
+
+        diag = {
+            "page": page,
+            "requestUrl": req_url,
+            "httpStatus": http_status,
+            "contentType": content_type,
+            "bodyLength": body_length,
+            "jsonType": "dict",
+            "topLevelKeys": top_keys,
+            "pagination": pagination,
+            "returnedCount": returned_count,
+            "classification": classification,
+        }
+        if classification != "records_returned":
+            diag["responseExcerpt"] = raw_excerpt
+        page_diagnostics.append(diag)
 
         items.extend(page_items)
-        api_next = payload.get("next")
         if not api_next or not page_items:
             break
         next_page = _safe_int(api_next)
@@ -204,6 +330,20 @@ def _fetch_paginated_hadiths(
         warnings.append(
             f"{label}: pagination count mismatch: fetched={len(items)} vs API total={expected_total}."
         )
+    return items, expected_total, warnings, page_diagnostics
+
+
+def _fetch_paginated_hadiths(
+    fetch_page_fn: Any,
+    limit: int,
+    label: str,
+) -> Tuple[List[Dict[str, Any]], Optional[int], List[str]]:
+    """Fetches every page sequentially, verifying `total`, `next`, and loop safety."""
+    items, expected_total, warnings, _ = _fetch_paginated_hadiths_with_meta(
+        fetch_page_with_meta_fn=lambda page, limit: (fetch_page_fn(page=page, limit=limit), {}),
+        limit=limit,
+        label=label,
+    )
     return items, expected_total, warnings
 
 
@@ -685,9 +825,12 @@ def recover_collection(
     used_collection_fallback = False
     collection_fallback_hadiths_added = 0
     collection_fallback_succeeded: Optional[bool] = None
-    book_hadiths_succeeded_count = 0
+    book_hadiths_http_200_count = 0
+    book_hadiths_with_records_count = 0
+    book_hadiths_empty_count = 0
     book_hadiths_failed_count = 0
     book_meta_not_found_count = 0
+    book_hadiths_diagnostics: List[Dict[str, Any]] = []
 
     if books_from_index and not book_numbers_override:
         for b in books_from_index:
@@ -711,9 +854,10 @@ def recover_collection(
     existing_keys: Set[Tuple[str, Any]] = set()
     for book_sort, (bn, book_raw) in enumerate(book_entries):
         # 1. Fetch book hadiths directly first so a 404 on book metadata never blocks recovery.
+        book_diag: Dict[str, Any]
         try:
-            hadiths_raw, api_book_total, p_warn = _fetch_paginated_hadiths(
-                fetch_page_fn=lambda page, limit, _bn=bn: client.fetch_book_hadiths_page(
+            hadiths_raw, api_book_total, p_warn, page_diags = _fetch_paginated_hadiths_with_meta(
+                fetch_page_with_meta_fn=lambda page, limit, _bn=bn: client.fetch_book_hadiths_page_with_meta(
                     slug, _bn, page=page, limit=limit
                 ),
                 limit=page_limit,
@@ -721,11 +865,54 @@ def recover_collection(
             )
             book_api_totals[bn] = api_book_total
             pagination_warnings.extend(p_warn)
-            book_hadiths_succeeded_count += 1
+            book_hadiths_http_200_count += 1
+            first_page_diag = page_diags[0] if page_diags else {}
+            if hadiths_raw:
+                book_hadiths_with_records_count += 1
+                book_diag = {
+                    "bookNumber": bn,
+                    "outcome": "records_returned",
+                    "recordCount": len(hadiths_raw),
+                    "pagesFetched": len(page_diags),
+                    "httpStatus": first_page_diag.get("httpStatus"),
+                    "requestUrl": first_page_diag.get("requestUrl"),
+                    "contentType": first_page_diag.get("contentType"),
+                    "bodyLength": first_page_diag.get("bodyLength"),
+                    "topLevelKeys": first_page_diag.get("topLevelKeys"),
+                    "pagination": first_page_diag.get("pagination"),
+                    "classification": first_page_diag.get("classification"),
+                }
+            else:
+                book_hadiths_empty_count += 1
+                book_diag = {
+                    "bookNumber": bn,
+                    "outcome": first_page_diag.get("classification") or "empty_data",
+                    "recordCount": 0,
+                    "pagesFetched": len(page_diags),
+                    "httpStatus": first_page_diag.get("httpStatus"),
+                    "requestUrl": first_page_diag.get("requestUrl"),
+                    "contentType": first_page_diag.get("contentType"),
+                    "bodyLength": first_page_diag.get("bodyLength"),
+                    "topLevelKeys": first_page_diag.get("topLevelKeys"),
+                    "pagination": first_page_diag.get("pagination"),
+                    "classification": first_page_diag.get("classification"),
+                    "responseExcerpt": first_page_diag.get("responseExcerpt"),
+                }
         except SunnahApiError as err:
             book_hadiths_failed_count += 1
             book_errors.append(_format_book_error(bn, "list_hadiths", err))
             hadiths_raw = []
+            book_diag = {
+                "bookNumber": bn,
+                "outcome": "failed",
+                "recordCount": 0,
+                "pagesFetched": 0,
+                "httpStatus": err.status_code,
+                "requestUrl": err.request_url,
+                "responseExcerpt": err.response_excerpt,
+                "error": str(err),
+            }
+        book_hadiths_diagnostics.append(book_diag)
 
         # 2. Fetch optional book metadata (titles/ranges) in canonical mode, recording 404s cleanly.
         if retrieval_mode == "canonical_book_hadiths":
@@ -754,13 +941,26 @@ def recover_collection(
                 book_errors.append(_format_book_error(bn, "list_chapters", err))
 
         if not hadiths_raw and not chapters_raw:
-            book_errors.append(
-                {
-                    "bookNumber": bn,
-                    "stage": "empty_book",
-                    "error": f"No chapters or hadiths returned for {slug}/books/{bn}.",
-                }
-            )
+            empty_entry: Dict[str, Any] = {
+                "bookNumber": bn,
+                "stage": "empty_book",
+                "error": f"No chapters or hadiths returned for {slug}/books/{bn}.",
+                "returnedCount": 0,
+                "outcome": book_diag.get("outcome"),
+            }
+            for key in (
+                "requestUrl",
+                "httpStatus",
+                "contentType",
+                "bodyLength",
+                "topLevelKeys",
+                "pagination",
+                "classification",
+                "responseExcerpt",
+            ):
+                if book_diag.get(key) is not None:
+                    empty_entry[key] = book_diag[key]
+            book_errors.append(empty_entry)
             continue
 
         identity_errors.extend(
@@ -861,9 +1061,13 @@ def recover_collection(
     report["collectionFallbackAttempted"] = used_collection_fallback
     report["collectionFallbackSucceeded"] = collection_fallback_succeeded
     report["collectionFallbackHadithsAdded"] = collection_fallback_hadiths_added
-    report["bookHadithsEndpointSucceededCount"] = book_hadiths_succeeded_count
+    report["bookHadithsHttp200Count"] = book_hadiths_http_200_count
+    report["bookHadithsWithRecordsCount"] = book_hadiths_with_records_count
+    report["bookHadithsEmptyCount"] = book_hadiths_empty_count
+    report["bookHadithsEndpointSucceededCount"] = book_hadiths_with_records_count
     report["bookHadithsEndpointFailedCount"] = book_hadiths_failed_count
     report["bookMetaNotFoundCount"] = book_meta_not_found_count
+    report["bookHadithsDiagnostics"] = book_hadiths_diagnostics
     report["identityErrorCount"] = len(identity_errors)
     report["snapshotBaseline"] = catalog_entry
     report["generatedAtUtc"] = generated_at

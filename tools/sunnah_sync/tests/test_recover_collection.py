@@ -635,6 +635,9 @@ class RecoverCollectionTests(unittest.TestCase):
             self.assertTrue(report["collectionFallbackAttempted"])
             self.assertFalse(report["collectionFallbackSucceeded"])
             self.assertEqual(report["collectionFallbackHadithsAdded"], 0)
+            self.assertEqual(report["bookHadithsHttp200Count"], 0)
+            self.assertEqual(report["bookHadithsWithRecordsCount"], 0)
+            self.assertEqual(report["bookHadithsEmptyCount"], 0)
             self.assertEqual(report["bookHadithsEndpointSucceededCount"], 0)
             self.assertEqual(report["bookHadithsEndpointFailedCount"], 1)
             self.assertEqual(report["bookMetaNotFoundCount"], 1)
@@ -788,10 +791,27 @@ class RecoverCollectionTests(unittest.TestCase):
             self.assertFalse(report["collectionFallbackAttempted"])
             self.assertIsNone(report["collectionFallbackSucceeded"])
             self.assertEqual(report["collectionFallbackHadithsAdded"], 0)
+            self.assertEqual(report["bookHadithsHttp200Count"], 1)
+            self.assertEqual(report["bookHadithsWithRecordsCount"], 1)
+            self.assertEqual(report["bookHadithsEmptyCount"], 0)
             self.assertEqual(report["bookHadithsEndpointSucceededCount"], 1)
             self.assertEqual(report["bookHadithsEndpointFailedCount"], 0)
             self.assertEqual(report["bookMetaNotFoundCount"], 1)
             self.assertEqual(report["identityErrorCount"], 0)
+            diag = report["bookHadithsDiagnostics"][0]
+            self.assertEqual(diag["outcome"], "records_returned")
+            self.assertEqual(diag["recordCount"], 2)
+            self.assertEqual(diag["pagesFetched"], 2)
+            self.assertEqual(diag["httpStatus"], 200)
+            self.assertEqual(
+                diag["requestUrl"],
+                "https://api.sunnah.com/v1/collections/malik/books/1/hadiths?page=1&limit=1",
+            )
+            self.assertGreater(diag["bodyLength"], 0)
+            self.assertEqual(diag["topLevelKeys"], ["data", "limit", "next", "previous", "total"])
+            self.assertEqual(diag["pagination"], {"total": 2, "limit": 1, "previous": None, "next": 2})
+            self.assertEqual(diag["classification"], "records_returned")
+            self.assertNotIn("responseExcerpt", diag)
             self.assertEqual(report["counts"]["hadiths"], 2)
             self.assertEqual(report["deltaVsAvailable"], 0)
             self.assertEqual(report["duplicateEnglishUrnCount"], 0)
@@ -849,6 +869,150 @@ class RecoverCollectionTests(unittest.TestCase):
             self.assertTrue(any("collection mismatch" in e for e in report["errors"]))
             self.assertTrue(any("bookNumber mismatch" in e for e in report["errors"]))
             self.assertFalse((asset_dir / "manifest.json").exists())
+
+    def test_http_200_empty_data_is_not_counted_as_retrieved_and_records_diagnostics(self) -> None:
+        empty_body = json.dumps(
+            {"data": [], "total": 0, "limit": 100, "previous": None, "next": None}
+        )
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            if path == "/v1/collections/malik":
+                return 200, {"Content-Type": "application/json"}, json.dumps(_malik_meta(total=1973, available=1973))
+            if path.startswith("/v1/collections/malik/books?"):
+                return 200, {"Content-Type": "application/json"}, json.dumps({"data": [], "total": 0, "next": None})
+            if path == "/v1/collections/malik/books/1/hadiths?page=1&limit=100":
+                return 200, {"Content-Type": "application/json; charset=utf-8"}, empty_body
+            if path.startswith("/v1/hadiths?collection=malik"):
+                return 403, {"Content-Type": "application/json"}, json.dumps({"message": "Missing Authentication Token"})
+            return 404, {"Content-Type": "application/json"}, json.dumps({"message": "Not Found"})
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="diag-secret-value",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            report = recover_collection(
+                client=client,
+                collection_slug="malik",
+                source_version="2027.01.02-recovery",
+                output_dir=Path(tmpdir) / "recovery",
+                book_numbers_override=["1"],
+            )
+            self.assertEqual(report["status"], "PARTIAL")
+            self.assertEqual(report["counts"]["hadiths"], 0)
+            self.assertEqual(report["bookHadithsHttp200Count"], 1)
+            self.assertEqual(report["bookHadithsWithRecordsCount"], 0)
+            self.assertEqual(report["bookHadithsEmptyCount"], 1)
+            self.assertEqual(report["bookHadithsEndpointSucceededCount"], 0)
+            self.assertEqual(report["bookHadithsEndpointFailedCount"], 0)
+            self.assertEqual(report["bookMetaNotFoundCount"], 1)
+
+            diag = report["bookHadithsDiagnostics"][0]
+            self.assertEqual(diag["outcome"], "empty_data")
+            self.assertEqual(diag["classification"], "empty_data")
+            self.assertEqual(diag["httpStatus"], 200)
+            self.assertEqual(
+                diag["requestUrl"],
+                "https://api.sunnah.com/v1/collections/malik/books/1/hadiths?page=1&limit=100",
+            )
+            self.assertEqual(diag["contentType"], "application/json; charset=utf-8")
+            self.assertEqual(diag["bodyLength"], len(empty_body.encode("utf-8")))
+            self.assertEqual(diag["topLevelKeys"], ["data", "limit", "next", "previous", "total"])
+            self.assertEqual(diag["pagination"], {"total": 0, "limit": 100, "previous": None, "next": None})
+            self.assertEqual(diag["recordCount"], 0)
+            self.assertIn('"data": []', diag["responseExcerpt"])
+
+            empty_err = next(e for e in report["bookErrors"] if e["stage"] == "empty_book")
+            self.assertEqual(empty_err["httpStatus"], 200)
+            self.assertEqual(empty_err["classification"], "empty_data")
+            self.assertEqual(empty_err["returnedCount"], 0)
+            self.assertEqual(empty_err["topLevelKeys"], ["data", "limit", "next", "previous", "total"])
+            self.assertEqual(empty_err["bodyLength"], len(empty_body.encode("utf-8")))
+
+    def test_http_200_empty_data_with_nonzero_total_flags_warning(self) -> None:
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            if path == "/v1/collections/malik":
+                return 200, {}, json.dumps(_malik_meta(total=10, available=10))
+            if path.startswith("/v1/collections/malik/books?"):
+                return 200, {}, json.dumps({"data": [], "total": 0, "next": None})
+            if path == "/v1/collections/malik/books/1/hadiths?page=1&limit=100":
+                return 200, {"Content-Type": "application/json"}, json.dumps(
+                    {"data": [], "total": 10, "limit": 100, "previous": None, "next": None}
+                )
+            if path.startswith("/v1/hadiths?collection=malik"):
+                return 403, {}, json.dumps({"message": "Missing Authentication Token"})
+            return 404, {}, json.dumps({"message": "Not Found"})
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="diag-nonzero-total-key",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            report = recover_collection(
+                client=client,
+                collection_slug="malik",
+                source_version="2027.01.02-recovery",
+                output_dir=Path(tmpdir) / "recovery",
+                book_numbers_override=["1"],
+            )
+            self.assertEqual(report["bookHadithsHttp200Count"], 1)
+            self.assertEqual(report["bookHadithsEmptyCount"], 1)
+            self.assertEqual(report["bookHadithsEndpointSucceededCount"], 0)
+            self.assertEqual(report["bookHadithsDiagnostics"][0]["classification"], "empty_data_with_nonzero_total")
+            self.assertTrue(any("empty 'data' list despite API total=10" in w for w in report["warnings"]))
+
+    def test_http_200_error_and_unexpected_schemas_fail_book_endpoint_safely(self) -> None:
+        cases = [
+            ("http_200_error_obj", json.dumps({"data": [], "message": "Backend unavailable"}), "error payload"),
+            ("non_object_json", json.dumps([]), "expected JSON object, got list"),
+            ("missing_data_key", json.dumps({"hadiths": [{"hadithNumber": "1"}]}), "missing 'data' list"),
+        ]
+        for label, body, expected_msg in cases:
+            with self.subTest(case=label):
+                def fake_get(
+                    url: str, headers: Dict[str, str], timeout: float, _body: str = body
+                ) -> Tuple[int, Dict[str, str], str]:
+                    path = url.replace("https://api.sunnah.com", "")
+                    if path == "/v1/collections/malik":
+                        return 200, {}, json.dumps(_malik_meta(total=1, available=1))
+                    if path.startswith("/v1/collections/malik/books?"):
+                        return 200, {}, json.dumps({"data": [], "total": 0, "next": None})
+                    if path == "/v1/collections/malik/books/1/hadiths?page=1&limit=100":
+                        return 200, {"Content-Type": "application/json"}, _body
+                    if path.startswith("/v1/hadiths?collection=malik"):
+                        return 403, {}, json.dumps({"message": "Missing Authentication Token"})
+                    return 404, {}, json.dumps({"message": "Not Found"})
+
+                clock = FakeClock()
+                client = SunnahApiClient(
+                    api_key="diag-schema-key",
+                    http_get=fake_get,
+                    sleep_fn=clock.sleep,
+                    monotonic_fn=clock.monotonic,
+                )
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    report = recover_collection(
+                        client=client,
+                        collection_slug="malik",
+                        source_version="2027.01.02-recovery",
+                        output_dir=Path(tmpdir) / "recovery",
+                        book_numbers_override=["1"],
+                    )
+                    self.assertEqual(report["bookHadithsHttp200Count"], 0)
+                    self.assertEqual(report["bookHadithsWithRecordsCount"], 0)
+                    self.assertEqual(report["bookHadithsEndpointSucceededCount"], 0)
+                    self.assertEqual(report["bookHadithsEndpointFailedCount"], 1)
+                    self.assertEqual(report["bookHadithsDiagnostics"][0]["outcome"], "failed")
+                    self.assertEqual(report["bookHadithsDiagnostics"][0]["httpStatus"], 200)
+                    self.assertIn(expected_msg, report["bookHadithsDiagnostics"][0]["error"])
 
 
 if __name__ == "__main__":

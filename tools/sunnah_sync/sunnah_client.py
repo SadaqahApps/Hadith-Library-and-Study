@@ -216,7 +216,9 @@ class SunnahApiClient:
             raise ValueError(f"Constructed API URL lost required base prefix {self.base_url!r}: {url!r}")
         return url
 
-    def get_json(self, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def get_json_with_meta(
+        self, path: str, params: Optional[Dict[str, Any]] = None
+    ) -> Tuple[Any, Dict[str, Any]]:
         url = self.build_url(path, params=params)
         safe_url = self._redact(url)
 
@@ -240,9 +242,15 @@ class SunnahApiClient:
                 self._sleep(backoff)
                 continue
 
+            content_type = next(
+                (v for k, v in resp_headers.items() if k.lower() == "content-type"),
+                None,
+            )
+            body_length = len(body.encode("utf-8"))
+
             if status == 200:
                 try:
-                    return json.loads(body)
+                    parsed = json.loads(body)
                 except json.JSONDecodeError as exc:
                     raise SunnahApiError(
                         self._redact(f"Invalid JSON returned from {safe_url}: {exc}"),
@@ -250,6 +258,14 @@ class SunnahApiClient:
                         request_url=safe_url,
                         response_excerpt=self._redact(body[:240]),
                     ) from exc
+                meta: Dict[str, Any] = {
+                    "requestUrl": safe_url,
+                    "httpStatus": status,
+                    "contentType": content_type,
+                    "bodyLength": body_length,
+                    "responseExcerpt": self._redact(body[:240]),
+                }
+                return parsed, meta
 
             if status == 429 or 500 <= status < 600:
                 excerpt = self._redact(body[:240])
@@ -280,6 +296,10 @@ class SunnahApiClient:
 
         raise SunnahApiError(last_error or f"Failed request to {safe_url}", request_url=safe_url)
 
+    def get_json(self, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        parsed, _ = self.get_json_with_meta(path, params=params)
+        return parsed
+
     def list_collections(self, limit: int = MAX_PAGE_LIMIT) -> List[Dict[str, Any]]:
         return self._fetch_all_pages("/collections", limit=limit)
 
@@ -302,16 +322,24 @@ class SunnahApiClient:
         book = urllib.parse.quote(book_number, safe="")
         return self._fetch_all_pages(f"/collections/{col}/books/{book}/chapters", limit=limit)
 
-    def fetch_book_hadiths_page(
+    def fetch_book_hadiths_page_with_meta(
         self, collection_name: str, book_number: str, page: int, limit: int = MAX_PAGE_LIMIT
-    ) -> Dict[str, Any]:
+    ) -> Tuple[Any, Dict[str, Any]]:
         col = urllib.parse.quote(collection_name, safe="")
         book = urllib.parse.quote(book_number, safe="")
         clamped_limit = max(1, min(MAX_PAGE_LIMIT, limit))
-        return self.get_json(
+        return self.get_json_with_meta(
             f"/collections/{col}/books/{book}/hadiths",
             params={"page": page, "limit": clamped_limit},
         )
+
+    def fetch_book_hadiths_page(
+        self, collection_name: str, book_number: str, page: int, limit: int = MAX_PAGE_LIMIT
+    ) -> Dict[str, Any]:
+        parsed, _ = self.fetch_book_hadiths_page_with_meta(
+            collection_name, book_number, page=page, limit=limit
+        )
+        return parsed
 
     def fetch_collection_hadiths_page(
         self,

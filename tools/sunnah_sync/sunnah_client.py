@@ -249,6 +249,11 @@ class SunnahApiClient:
         encoded = urllib.parse.quote(collection_name, safe="")
         return self._fetch_all_pages(f"/collections/{encoded}/books", limit=limit)
 
+    def get_book(self, collection_name: str, book_number: str) -> Dict[str, Any]:
+        col = urllib.parse.quote(collection_name, safe="")
+        book = urllib.parse.quote(book_number, safe="")
+        return self.get_json(f"/collections/{col}/books/{book}")
+
     def list_chapters(
         self, collection_name: str, book_number: str, limit: int = MAX_PAGE_LIMIT
     ) -> List[Dict[str, Any]]:
@@ -264,6 +269,16 @@ class SunnahApiClient:
         clamped_limit = max(1, min(MAX_PAGE_LIMIT, limit))
         return self.get_json(
             f"/collections/{col}/books/{book}/hadiths",
+            params={"page": page, "limit": clamped_limit},
+        )
+
+    def fetch_collection_hadiths_page(
+        self, collection_name: str, page: int, limit: int = MAX_PAGE_LIMIT
+    ) -> Dict[str, Any]:
+        col = urllib.parse.quote(collection_name, safe="")
+        clamped_limit = max(1, min(MAX_PAGE_LIMIT, limit))
+        return self.get_json(
+            f"/collections/{col}/hadiths",
             params={"page": page, "limit": clamped_limit},
         )
 

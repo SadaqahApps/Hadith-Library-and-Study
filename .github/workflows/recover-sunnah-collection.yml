@@ -1,0 +1,208 @@
+name: Recover Single Sunnah.com Collection
+
+on:
+  workflow_dispatch:
+    inputs:
+      collection:
+        description: "Single Sunnah.com collection slug to recover (Stage 1: malik only)"
+        required: true
+        type: choice
+        options:
+          - malik
+      source_version:
+        description: "Recovery version tag (blank = UTC YYYY.MM.DD-recovery)"
+        required: false
+        default: ""
+      publish_release:
+        description: "Publish verified signed patch + manifest to rolling release sunnah-recovery-latest"
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: sunnah-com-recovery
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  recover-collection:
+    name: Recover, Validate, Sign, and Publish Patch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate inputs and required secrets
+        env:
+          COLLECTION_INPUT: ${{ inputs.collection }}
+          SOURCE_VERSION_INPUT: ${{ inputs.source_version }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
+          SIGNING_KEY_PEM: ${{ secrets.SUNNAH_RECOVERY_SIGNING_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          # Stage 1 strict guard: only allow malik until subsequent stages are enabled.
+          if [ "${COLLECTION_INPUT}" != "malik" ]; then
+            echo "::error::Only 'malik' is currently enabled for recovery (got '${COLLECTION_INPUT}')."
+            exit 1
+          fi
+          if [ -z "${SUNNAH_API_KEY}" ]; then
+            echo "::error::SUNNAH_API_KEY repository secret is missing or empty."
+            exit 1
+          fi
+          if [ "${PUBLISH_RELEASE}" = "true" ] && [ -z "${SIGNING_KEY_PEM}" ]; then
+            echo "::error::SUNNAH_RECOVERY_SIGNING_KEY_PEM repository secret is required to publish a signed recovery manifest."
+            exit 1
+          fi
+          if [ -n "${SOURCE_VERSION_INPUT}" ]; then
+            SOURCE_VERSION="${SOURCE_VERSION_INPUT}"
+          else
+            SOURCE_VERSION="$(date -u +%Y.%m.%d)-recovery"
+          fi
+          if ! printf '%s' "${SOURCE_VERSION}" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+            echo "::error::source_version may contain only letters, numbers, dots, underscores, and hyphens."
+            exit 1
+          fi
+          echo "COLLECTION=${COLLECTION_INPUT}" >> "$GITHUB_ENV"
+          echo "SOURCE_VERSION=${SOURCE_VERSION}" >> "$GITHUB_ENV"
+          echo "RECOVERY_DIR=tools/sunnah_sync/recovery/${COLLECTION_INPUT}/${SOURCE_VERSION}" >> "$GITHUB_ENV"
+          echo "STAGE_DIR=$RUNNER_TEMP/sunnah_recovery_release" >> "$GITHUB_ENV"
+
+      - name: Run recovery and manifest signing unit tests
+        run: python -m unittest discover -s tools/sunnah_sync/tests -v
+
+      - name: Retrieve collection via official Sunnah.com API v1
+        env:
+          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
+        run: |
+          set -euo pipefail
+          python tools/sunnah_sync/recover_collection.py \
+            --collection "${COLLECTION}" \
+            --source-version "${SOURCE_VERSION}" \
+            --output-dir "tools/sunnah_sync/recovery" \
+            --max-rps "4.0" \
+            --max-daily-requests "4500" >/dev/null
+
+      - name: Validate recovery report and patch integrity
+        run: |
+          set -euo pipefail
+          python - "${RECOVERY_DIR}/recovery_report.json" "${RECOVERY_DIR}/recovery_manifest.json" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          manifest = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          gz_path = Path(sys.argv[2]).parent / manifest["bundleFile"]
+
+          if report.get("status") not in ("PASS", "PARTIAL"):
+              raise SystemExit(f"Recovery validation failed with status={report.get('status')}: {report.get('errors')}")
+          if report.get("duplicateEnglishUrnCount", 0) > 0 or report.get("duplicateArabicUrnCount", 0) > 0:
+              raise SystemExit("Duplicate URNs detected in recovered dataset.")
+          if report.get("duplicateExactRecordCount", 0) > 0:
+              raise SystemExit("Exact duplicate records detected in recovered dataset.")
+          if not gz_path.exists():
+              raise SystemExit(f"Missing compressed patch file: {gz_path}")
+
+          actual_sha = hashlib.sha256(gz_path.read_bytes()).hexdigest()
+          if actual_sha.lower() != manifest["bundleSha256"].lower():
+              raise SystemExit("Patch SHA-256 checksum mismatch.")
+          if gz_path.stat().st_size != int(manifest["bundleSizeBytes"]):
+              raise SystemExit("Patch byte size mismatch.")
+
+          print(f"Validated {manifest['patchId']} status={report['status']} counts={report['counts']}")
+          PY
+
+      - name: Download existing recovery release manifest and merge patch
+        if: inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="sunnah-recovery-latest"
+          mkdir -p "${STAGE_DIR}"
+          EXISTING_MANIFEST=""
+          if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            if gh release download "${TAG}" --repo "${REPO}" --pattern "manifest.json" --dir "${STAGE_DIR}" --clobber >/dev/null 2>&1; then
+              EXISTING_MANIFEST="${STAGE_DIR}/manifest.json"
+            fi
+          fi
+          PATCH_FILE="$(python -c "import json; print(json.load(open('${RECOVERY_DIR}/recovery_manifest.json'))['bundleFile'])")"
+          cp "${RECOVERY_DIR}/${PATCH_FILE}" "${STAGE_DIR}/${PATCH_FILE}"
+          if [ -n "${EXISTING_MANIFEST}" ]; then
+            python tools/sunnah_sync/sign_recovery_manifest.py merge \
+              --existing "${EXISTING_MANIFEST}" \
+              --patch-manifest "${RECOVERY_DIR}/recovery_manifest.json" \
+              --patch-file "${STAGE_DIR}/${PATCH_FILE}" \
+              --output "${STAGE_DIR}/manifest.json"
+          else
+            python tools/sunnah_sync/sign_recovery_manifest.py merge \
+              --patch-manifest "${RECOVERY_DIR}/recovery_manifest.json" \
+              --patch-file "${STAGE_DIR}/${PATCH_FILE}" \
+              --output "${STAGE_DIR}/manifest.json"
+          fi
+          echo "PATCH_FILE=${PATCH_FILE}" >> "$GITHUB_ENV"
+
+      - name: Sign and verify recovery manifest (ECDSA P-256)
+        if: inputs.publish_release == true
+        env:
+          SIGNING_KEY_PEM: ${{ secrets.SUNNAH_RECOVERY_SIGNING_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          PRIV_KEY="${RUNNER_TEMP}/recovery_signing_key.pem"
+          printf '%s\n' "${SIGNING_KEY_PEM}" > "${PRIV_KEY}"
+          chmod 600 "${PRIV_KEY}"
+          python tools/sunnah_sync/sign_recovery_manifest.py sign \
+            --manifest "${STAGE_DIR}/manifest.json" \
+            --private-key "${PRIV_KEY}" \
+            --signature-out "${STAGE_DIR}/manifest.json.sig" \
+            --verify
+
+      - name: Publish verified patch and signed manifest to sunnah-recovery-latest
+        if: inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="sunnah-recovery-latest"
+          NOTES="Signed Sunnah.com incremental recovery patches. Does not modify the 2027.01.01 base snapshot. Manifest URL: https://github.com/${REPO}/releases/download/${TAG}/manifest.json"
+          if ! gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release create "${TAG}" \
+              --repo "${REPO}" \
+              --title "Sunnah.com Recovery Patches (Latest)" \
+              --notes "${NOTES}"
+          else
+            gh release edit "${TAG}" --repo "${REPO}" --notes "${NOTES}"
+          fi
+          gh release upload "${TAG}" \
+            "${STAGE_DIR}/${PATCH_FILE}" \
+            "${STAGE_DIR}/manifest.json" \
+            "${STAGE_DIR}/manifest.json.sig" \
+            --repo "${REPO}" \
+            --clobber
+
+      - name: Upload sanitized recovery report artifact
+        if: always() && env.RECOVERY_DIR != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnah-recovery-report-${{ env.COLLECTION }}-${{ env.SOURCE_VERSION }}-run-${{ github.run_number }}
+          path: |
+            ${{ env.RECOVERY_DIR }}/recovery_report.json
+            ${{ env.RECOVERY_DIR }}/recovery_manifest.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Clean up temporary private key
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/recovery_signing_key.pem"

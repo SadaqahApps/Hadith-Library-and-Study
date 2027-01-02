@@ -25,6 +25,36 @@ data class SunnahBundleManifest(
 )
 
 @Serializable
+data class SunnahRecoveryPatchEntry(
+    val patchId: String = "",
+    val targetCollection: String = "",
+    val sourceVersion: String = "",
+    val generatedAtUtc: String = "",
+    val bundleFile: String = "",
+    val bundleSha256: String = "",
+    val bundleSizeBytes: Long = 0L,
+    val counts: SunnahBundleCounts = SunnahBundleCounts(),
+    val attribution: String = ""
+)
+
+@Serializable
+data class SunnahRecoveryManifest(
+    val schemaVersion: Int = 1,
+    val source: String = "",
+    val patches: List<SunnahRecoveryPatchEntry> = emptyList()
+)
+
+data class SunnahRecoverySyncResult(
+    val appliedPatches: List<String> = emptyList(),
+    val skippedPatches: List<String> = emptyList(),
+    val reports: List<SunnahRefreshReport> = emptyList(),
+    val totalHadithsInserted: Int = 0,
+    val totalBooksInserted: Int = 0,
+    val totalChaptersInserted: Int = 0,
+    val totalGradesWritten: Int = 0
+)
+
+@Serializable
 data class SunnahBundlePayload(
     val format: String = "",
     val schemaVersion: Int = 1,

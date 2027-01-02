@@ -1,0 +1,683 @@
+"""Targeted official Sunnah.com API v1 recovery pipeline (one collection at a time).
+
+Designed for Stage 1 recovery of `malik` (and reusable per-collection only when
+explicitly invoked). Never touches existing snapshots, chunked parts, manifests,
+or signing files. Writes a separate versioned `sunnah_bundle` v1 recovery dataset,
+SHA-256 recovery manifest, and reconciliation report.
+
+Requires SUNNAH_API_KEY in the environment. Never scrapes HTML, never hardcodes
+or logs credentials, and never fabricates missing records.
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import datetime as dt
+import gzip
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+try:
+    from .sunnah_client import (
+        DEFAULT_DAILY_CAP,
+        DEFAULT_MAX_RPS,
+        MAX_PAGE_LIMIT,
+        SunnahApiClient,
+        SunnahApiError,
+    )
+except ImportError:
+    from sunnah_client import (  # type: ignore
+        DEFAULT_DAILY_CAP,
+        DEFAULT_MAX_RPS,
+        MAX_PAGE_LIMIT,
+        SunnahApiClient,
+        SunnahApiError,
+    )
+
+# Verified canonical book numbers for official collections when /books returns empty.
+# Stage 1 (`malik`): 61 books (1..61) confirmed live on https://sunnah.com/malik.
+CANONICAL_BOOKS: Dict[str, List[str]] = {
+    "malik": [str(n) for n in range(1, 62)],
+}
+
+SOURCE_ATTRIBUTION = "Sunnah.com API v1 (https://sunnah.com)"
+LICENSE_INFO = (
+    "Source rights retained by Sunnah.com and respective translators/publishers; "
+    "see https://sunnah.com/about"
+)
+
+
+def _utc_now_iso() -> str:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _safe_int(value: Any) -> Optional[int]:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    s = str(value).strip()
+    if not s:
+        return None
+    try:
+        return int(s)
+    except ValueError:
+        return None
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _lang_map(entries: Optional[List[Dict[str, Any]]]) -> Dict[str, Dict[str, Any]]:
+    out: Dict[str, Dict[str, Any]] = {}
+    for entry in entries or []:
+        lang = str(entry.get("lang", "")).strip()
+        if lang:
+            out[lang] = entry
+    return out
+
+
+def _as_bool_flag(value: Any) -> Optional[bool]:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in ("yes", "true", "1"):
+            return True
+        if lowered in ("no", "false", "0"):
+            return False
+    return None
+
+
+def _write_json_atomic(path: Path, payload: Any, indent: Optional[int] = 2) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    text = json.dumps(payload, ensure_ascii=False, indent=indent) + "\n"
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
+def _fetch_paginated_hadiths(
+    fetch_page_fn: Any,
+    limit: int,
+    label: str,
+) -> Tuple[List[Dict[str, Any]], Optional[int], List[str]]:
+    """Fetches every page sequentially, verifying `total`, `next`, and loop safety."""
+    items: List[Dict[str, Any]] = []
+    seen_pages: Set[int] = set()
+    page = 1
+    expected_total: Optional[int] = None
+    warnings: List[str] = []
+
+    while True:
+        if page in seen_pages:
+            warnings.append(f"{label}: pagination cycle detected at page {page}; stopped.")
+            break
+        seen_pages.add(page)
+
+        payload = fetch_page_fn(page=page, limit=limit)
+        if expected_total is None and payload.get("total") is not None:
+            expected_total = _safe_int(payload.get("total"))
+
+        page_items = payload.get("data")
+        if not isinstance(page_items, list):
+            raise SunnahApiError(f"{label}: page {page} response missing 'data' list.")
+
+        items.extend(page_items)
+        api_next = payload.get("next")
+        if not api_next or not page_items:
+            break
+        next_page = _safe_int(api_next)
+        if next_page is None:
+            warnings.append(f"{label}: non-integer next cursor {api_next!r} on page {page}.")
+            break
+        page = next_page
+
+    if expected_total is not None and len(items) != expected_total:
+        warnings.append(
+            f"{label}: pagination count mismatch: fetched={len(items)} vs API total={expected_total}."
+        )
+    return items, expected_total, warnings
+
+
+def _convert_chapters(raw_chapters: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    chapters_out: List[Dict[str, Any]] = []
+    for ch_sort, ch_raw in enumerate(raw_chapters):
+        ch_langs = _lang_map(ch_raw.get("chapter"))
+        en_ch = ch_langs.get("en", {})
+        ar_ch = ch_langs.get("ar", {})
+        ch_num_en = en_ch.get("chapterNumber")
+        ch_num_ar = ar_ch.get("chapterNumber")
+        chapters_out.append(
+            {
+                "sourceChapterId": str(ch_raw.get("chapterId", "")).strip(),
+                "chapterNumberEnglish": str(ch_num_en) if ch_num_en is not None else None,
+                "chapterNumberArabic": str(ch_num_ar) if ch_num_ar is not None else None,
+                "titleEnglish": en_ch.get("chapterTitle") or "",
+                "titleArabic": ar_ch.get("chapterTitle"),
+                "introEnglish": en_ch.get("intro"),
+                "introArabic": ar_ch.get("intro"),
+                "endingEnglish": en_ch.get("ending"),
+                "endingArabic": ar_ch.get("ending"),
+                "sortOrder": ch_sort,
+            }
+        )
+    return chapters_out
+
+
+def _convert_hadiths(
+    raw_hadiths: List[Dict[str, Any]],
+    col_slug: str,
+    col_title_en: str,
+    source_version: str,
+) -> List[Dict[str, Any]]:
+    hadiths_out: List[Dict[str, Any]] = []
+    for h_sort, h_raw in enumerate(raw_hadiths):
+        raw_h_num = h_raw.get("hadithNumber")
+        h_num = "" if raw_h_num is None else str(raw_h_num).strip()
+        h_ch_id = h_raw.get("chapterId")
+        h_ch_id_str = (
+            str(h_ch_id).strip()
+            if h_ch_id is not None and str(h_ch_id).strip() != ""
+            else None
+        )
+        h_langs = _lang_map(h_raw.get("hadith"))
+        en_h = h_langs.get("en", {})
+        ar_h = h_langs.get("ar", {})
+
+        grades_out: List[Dict[str, Any]] = []
+        grade_sort = 0
+        for lang_code in ("en", "ar"):
+            lang_entry = h_langs.get(lang_code)
+            if not lang_entry:
+                continue
+            for g in lang_entry.get("grades") or []:
+                grades_out.append(
+                    {
+                        "lang": lang_code,
+                        "gradedBy": g.get("graded_by") or "",
+                        "grade": g.get("grade") or "",
+                        "sourceProvenance": f"Sunnah.com API v1 ({col_slug})",
+                        "sortOrder": grade_sort,
+                    }
+                )
+                grade_sort += 1
+
+        en_urn = _safe_int(en_h.get("urn"))
+        ar_urn = _safe_int(ar_h.get("urn"))
+        if h_num:
+            source_url = f"https://sunnah.com/{col_slug}:{h_num}"
+            col_ref = f"{col_title_en or col_slug} {h_num}"
+        else:
+            fallback_urn = en_urn if en_urn is not None else ar_urn
+            source_url = (
+                f"https://sunnah.com/urn/{fallback_urn}" if fallback_urn is not None else None
+            )
+            col_ref = (col_title_en or col_slug) + (
+                f" (URN {fallback_urn})" if fallback_urn is not None else ""
+            )
+
+        hadiths_out.append(
+            {
+                "hadithNumber": h_num,
+                "sourceChapterId": h_ch_id_str,
+                "collectionReference": col_ref,
+                "englishUrn": en_urn,
+                "arabicUrn": ar_urn,
+                "rawArabicBody": ar_h.get("body"),
+                "rawEnglishBody": en_h.get("body"),
+                "sourceUrl": source_url,
+                "sourceProvenance": f"Sunnah.com API v1 ({source_version}, recovery)",
+                "sortOrder": h_sort,
+                "grades": grades_out,
+            }
+        )
+    return hadiths_out
+
+
+def validate_recovered_collection(
+    col_payload: Dict[str, Any],
+    expected_available_hadith: Optional[int],
+    book_errors: List[Dict[str, Any]],
+    pagination_warnings: List[str],
+    book_api_totals: Dict[str, Optional[int]],
+) -> Dict[str, Any]:
+    """Runs duplicate, URN, count, and completeness checks on recovered records."""
+    en_urns: collections.Counter[int] = collections.Counter()
+    ar_urns: collections.Counter[int] = collections.Counter()
+    exact_keys: collections.Counter[Tuple[str, str, Optional[int], Optional[int]]] = (
+        collections.Counter()
+    )
+    shared_hnums: collections.Counter[str] = collections.Counter()
+    errors: List[str] = []
+    warnings: List[str] = list(pagination_warnings)
+    book_mismatches: List[Dict[str, Any]] = []
+    missing_both_bodies = 0
+    missing_arabic = 0
+    missing_english = 0
+    missing_hnum_with_urn = 0
+    unidentifiable = 0
+    total_chapters = 0
+    total_hadiths = 0
+    total_grades = 0
+
+    for book in col_payload.get("books", []):
+        bnum = str(book.get("bookNumber", ""))
+        chapters = book.get("chapters", [])
+        hadiths = book.get("hadiths", [])
+        total_chapters += len(chapters)
+        total_hadiths += len(hadiths)
+
+        api_book_total = book_api_totals.get(bnum)
+        meta_num_hadith = _safe_int(book.get("numberOfHadith"))
+        if api_book_total is not None and len(hadiths) != api_book_total:
+            msg = f"Book '{bnum}': fetched {len(hadiths)} hadiths != page API total {api_book_total}."
+            errors.append(msg)
+            book_mismatches.append(
+                {"bookNumber": bnum, "fetched": len(hadiths), "apiTotal": api_book_total}
+            )
+        elif meta_num_hadith is not None and len(hadiths) != meta_num_hadith:
+            msg = (
+                f"Book '{bnum}': fetched {len(hadiths)} hadiths != "
+                f"book.numberOfHadith {meta_num_hadith}."
+            )
+            warnings.append(msg)
+            book_mismatches.append(
+                {"bookNumber": bnum, "fetched": len(hadiths), "bookMetadataCount": meta_num_hadith}
+            )
+
+        for h in hadiths:
+            hnum = str(h.get("hadithNumber") or "").strip()
+            en_urn = _safe_int(h.get("englishUrn"))
+            ar_urn = _safe_int(h.get("arabicUrn"))
+            ar_body = (h.get("rawArabicBody") or "").strip()
+            en_body = (h.get("rawEnglishBody") or "").strip()
+            total_grades += len(h.get("grades", []))
+
+            if en_urn is not None:
+                en_urns[en_urn] += 1
+            if ar_urn is not None:
+                ar_urns[ar_urn] += 1
+            if hnum:
+                shared_hnums[hnum] += 1
+            elif en_urn is not None or ar_urn is not None:
+                missing_hnum_with_urn += 1
+            else:
+                unidentifiable += 1
+                errors.append(f"Book '{bnum}': hadith missing both hadithNumber and URNs.")
+
+            exact_keys[(bnum, hnum, en_urn, ar_urn)] += 1
+
+            if not ar_body and not en_body:
+                missing_both_bodies += 1
+            elif not ar_body:
+                missing_arabic += 1
+            elif not en_body:
+                missing_english += 1
+
+    dup_en_urns = sorted(k for k, v in en_urns.items() if v > 1)
+    dup_ar_urns = sorted(k for k, v in ar_urns.items() if v > 1)
+    dup_exact = [
+        {"bookNumber": k[0], "hadithNumber": k[1], "englishUrn": k[2], "arabicUrn": k[3], "count": v}
+        for k, v in exact_keys.items()
+        if v > 1
+    ]
+
+    if dup_en_urns:
+        errors.append(f"Duplicate englishUrn values detected: {len(dup_en_urns)} (sample: {dup_en_urns[:5]}).")
+    if dup_ar_urns:
+        errors.append(f"Duplicate arabicUrn values detected: {len(dup_ar_urns)} (sample: {dup_ar_urns[:5]}).")
+    if dup_exact:
+        errors.append(f"Exact duplicate hadith records detected: {len(dup_exact)}.")
+    if book_errors:
+        warnings.append(f"{len(book_errors)} book endpoint request(s) failed or returned empty.")
+
+    delta_vs_available: Optional[int] = None
+    if expected_available_hadith is not None:
+        delta_vs_available = total_hadiths - expected_available_hadith
+        if delta_vs_available != 0:
+            warnings.append(
+                f"Recovered count {total_hadiths} differs from totalAvailableHadith "
+                f"{expected_available_hadith} (delta={delta_vs_available:+d})."
+            )
+
+    if errors:
+        status = "FAIL"
+    elif book_errors or (delta_vs_available is not None and delta_vs_available != 0):
+        status = "PARTIAL"
+    else:
+        status = "PASS"
+
+    return {
+        "status": status,
+        "counts": {
+            "collections": 1,
+            "books": len(col_payload.get("books", [])),
+            "chapters": total_chapters,
+            "hadiths": total_hadiths,
+            "grades": total_grades,
+        },
+        "expectedAvailableHadith": expected_available_hadith,
+        "deltaVsAvailable": delta_vs_available,
+        "uniqueEnglishUrns": len(en_urns),
+        "uniqueArabicUrns": len(ar_urns),
+        "duplicateEnglishUrnCount": len(dup_en_urns),
+        "duplicateArabicUrnCount": len(dup_ar_urns),
+        "duplicateExactRecordCount": len(dup_exact),
+        "sharedHadithNumberCount": sum(1 for v in shared_hnums.values() if v > 1),
+        "missingHadithNumberWithUrn": missing_hnum_with_urn,
+        "unidentifiableHadiths": unidentifiable,
+        "missingBothBodies": missing_both_bodies,
+        "missingArabicOnly": missing_arabic,
+        "missingEnglishOnly": missing_english,
+        "bookMismatches": book_mismatches,
+        "bookErrors": book_errors,
+        "errors": errors,
+        "warnings": warnings,
+    }
+
+
+def recover_collection(
+    client: SunnahApiClient,
+    collection_slug: str,
+    source_version: str,
+    output_dir: Path,
+    book_numbers_override: Optional[Sequence[str]] = None,
+    page_limit: int = MAX_PAGE_LIMIT,
+    install_android_asset_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Recovers one collection via official Sunnah.com API v1 endpoints."""
+    slug = collection_slug.strip()
+    if not slug:
+        raise ValueError("collection_slug must be non-empty.")
+
+    generated_at = _utc_now_iso()
+    generated_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+
+    col_meta = client.get_collection(slug)
+    col_data = col_meta.get("data", col_meta) if isinstance(col_meta, dict) else {}
+    if not isinstance(col_data, dict):
+        raise SunnahApiError(f"Unexpected collection metadata payload for '{slug}'.")
+
+    col_langs = _lang_map(col_data.get("collection"))
+    en_col = col_langs.get("en", {})
+    ar_col = col_langs.get("ar", {})
+    col_title_en = en_col.get("title") or slug
+    expected_total_hadith = _safe_int(col_data.get("totalHadith"))
+    expected_available = _safe_int(col_data.get("totalAvailableHadith"))
+
+    retrieval_mode = "books_index"
+    books_from_index = client.list_books(slug, limit=page_limit)
+    book_entries: List[Tuple[str, Dict[str, Any]]] = []
+    book_errors: List[Dict[str, Any]] = []
+    pagination_warnings: List[str] = []
+    book_api_totals: Dict[str, Optional[int]] = {}
+
+    if books_from_index and not book_numbers_override:
+        for b in books_from_index:
+            bn = str(b.get("bookNumber", "")).strip()
+            if bn:
+                book_entries.append((bn, b))
+    else:
+        retrieval_mode = "canonical_book_iteration"
+        candidate_books = list(book_numbers_override or CANONICAL_BOOKS.get(slug, []))
+        if not candidate_books:
+            raise SunnahApiError(
+                f"Official /collections/{slug}/books returned empty and no canonical book list "
+                f"is configured for '{slug}'."
+            )
+        for bn in candidate_books:
+            try:
+                b_resp = client.get_book(slug, bn)
+                b_data = b_resp.get("data", b_resp) if isinstance(b_resp, dict) else {}
+                book_entries.append((bn, b_data if isinstance(b_data, dict) else {"bookNumber": bn}))
+            except SunnahApiError as err:
+                # Still attempt /hadiths below so a metadata-only failure on /books/{bn}
+                # doesn't silently skip valid hadiths.
+                book_errors.append(
+                    {"bookNumber": bn, "stage": "get_book", "error": str(err)}
+                )
+                book_entries.append((bn, {"bookNumber": bn}))
+
+    books_out: List[Dict[str, Any]] = []
+    for book_sort, (bn, book_raw) in enumerate(book_entries):
+        book_langs = _lang_map(book_raw.get("book"))
+        en_book = book_langs.get("en", {})
+        ar_book = book_langs.get("ar", {})
+
+        chapters_raw: List[Dict[str, Any]] = []
+        try:
+            chapters_raw = client.list_chapters(slug, bn, limit=page_limit)
+        except SunnahApiError as err:
+            book_errors.append({"bookNumber": bn, "stage": "list_chapters", "error": str(err)})
+
+        try:
+            hadiths_raw, api_book_total, p_warn = _fetch_paginated_hadiths(
+                fetch_page_fn=lambda page, limit, _bn=bn: client.fetch_book_hadiths_page(
+                    slug, _bn, page=page, limit=limit
+                ),
+                limit=page_limit,
+                label=f"{slug}/books/{bn}/hadiths",
+            )
+            book_api_totals[bn] = api_book_total
+            pagination_warnings.extend(p_warn)
+        except SunnahApiError as err:
+            book_errors.append({"bookNumber": bn, "stage": "list_hadiths", "error": str(err)})
+            continue
+
+        if not hadiths_raw and not chapters_raw:
+            book_errors.append(
+                {
+                    "bookNumber": bn,
+                    "stage": "empty_book",
+                    "error": f"No chapters or hadiths returned for {slug}/books/{bn}.",
+                }
+            )
+            continue
+
+        books_out.append(
+            {
+                "bookNumber": bn,
+                "titleEnglish": en_book.get("name") or f"Book {bn}",
+                "titleArabic": ar_book.get("name"),
+                "hadithStartNumber": _safe_int(book_raw.get("hadithStartNumber")),
+                "hadithEndNumber": _safe_int(book_raw.get("hadithEndNumber")),
+                "numberOfHadith": _safe_int(book_raw.get("numberOfHadith")) or len(hadiths_raw),
+                "sortOrder": book_sort,
+                "chapters": _convert_chapters(chapters_raw),
+                "hadiths": _convert_hadiths(hadiths_raw, slug, col_title_en, source_version),
+            }
+        )
+
+    total_hadiths = sum(len(b["hadiths"]) for b in books_out)
+    col_payload: Dict[str, Any] = {
+        "slug": slug,
+        "nameEnglish": col_title_en,
+        "nameArabic": ar_col.get("title"),
+        "shortIntroEnglish": en_col.get("shortIntro"),
+        "shortIntroArabic": ar_col.get("shortIntro"),
+        "hasBooks": _as_bool_flag(col_data.get("hasBooks")),
+        "hasChapters": _as_bool_flag(col_data.get("hasChapters")),
+        "totalHadithCount": expected_total_hadith if expected_total_hadith is not None else total_hadiths,
+        "totalAvailableHadith": expected_available,
+        "sourceAttribution": SOURCE_ATTRIBUTION,
+        "licenseInfo": LICENSE_INFO,
+        "sourceVersion": source_version,
+        "lastSyncedAtEpochMs": generated_ms,
+        "books": books_out,
+    }
+
+    report = validate_recovered_collection(
+        col_payload=col_payload,
+        expected_available_hadith=expected_available,
+        book_errors=book_errors,
+        pagination_warnings=pagination_warnings,
+        book_api_totals=book_api_totals,
+    )
+    report["collectionSlug"] = slug
+    report["sourceVersion"] = source_version
+    report["retrievalMode"] = retrieval_mode
+    report["generatedAtUtc"] = generated_at
+    report["requestsUsedSession"] = client.total_requests_session
+
+    out_dir = output_dir / slug / source_version
+    out_dir.mkdir(parents=True, exist_ok=True)
+    bundle_name = f"sunnah_recovery_{slug}_{source_version}.json"
+    gz_name = f"{bundle_name}.gzbin"
+    bundle_path = out_dir / bundle_name
+    gz_path = out_dir / gz_name
+    manifest_path = out_dir / "recovery_manifest.json"
+    report_path = out_dir / "recovery_report.json"
+
+    bundle_payload = {
+        "format": "sunnah_bundle",
+        "schemaVersion": 1,
+        "source": "sunnah.com",
+        "sourceVersion": source_version,
+        "generatedAtUtc": generated_at,
+        "generatedAtEpochMs": generated_ms,
+        "attribution": (
+            f"Targeted Stage recovery for '{slug}' acquired from {SOURCE_ATTRIBUTION}. "
+            "Original Arabic and English text, URNs, and metadata preserved verbatim."
+        ),
+        "counts": report["counts"],
+        "collections": [col_payload],
+    }
+
+    bundle_bytes = (json.dumps(bundle_payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    bundle_path.write_bytes(bundle_bytes)
+    gz_bytes = gzip.compress(bundle_bytes, compresslevel=9)
+    gz_path.write_bytes(gz_bytes)
+
+    patch_manifest = {
+        "schemaVersion": 1,
+        "source": "sunnah.com",
+        "patchId": f"{slug}-{source_version}",
+        "targetCollection": slug,
+        "sourceVersion": source_version,
+        "generatedAtUtc": generated_at,
+        "bundleFile": gz_name,
+        "bundleSha256": _sha256_bytes(gz_bytes),
+        "bundleSizeBytes": len(gz_bytes),
+        "uncompressedFile": bundle_name,
+        "uncompressedSha256": _sha256_bytes(bundle_bytes),
+        "uncompressedSizeBytes": len(bundle_bytes),
+        "counts": report["counts"],
+        "expectedAvailableHadith": expected_available,
+        "reconciliationStatus": report["status"],
+        "attribution": SOURCE_ATTRIBUTION,
+    }
+    _write_json_atomic(manifest_path, patch_manifest)
+
+    report["artifacts"] = {
+        "bundleJson": str(bundle_path),
+        "bundleGzbin": str(gz_path),
+        "manifestJson": str(manifest_path),
+        "reportJson": str(report_path),
+        "bundleSha256": patch_manifest["bundleSha256"],
+        "uncompressedSha256": patch_manifest["uncompressedSha256"],
+    }
+    _write_json_atomic(report_path, report)
+
+    if install_android_asset_dir is not None and report["status"] in ("PASS", "PARTIAL"):
+        if report["duplicateEnglishUrnCount"] > 0 or report["duplicateArabicUrnCount"] > 0:
+            raise SunnahApiError("Refusing to stage Android recovery asset with duplicate URNs.")
+        install_android_asset_dir.mkdir(parents=True, exist_ok=True)
+        asset_gz_path = install_android_asset_dir / gz_name
+        asset_gz_path.write_bytes(gz_bytes)
+        index_path = install_android_asset_dir / "manifest.json"
+        if index_path.exists():
+            index_data = json.loads(index_path.read_text(encoding="utf-8"))
+        else:
+            index_data = {"schemaVersion": 1, "source": "sunnah.com", "patches": []}
+        patches = [
+            p for p in index_data.get("patches", []) if p.get("patchId") != patch_manifest["patchId"]
+        ]
+        patches.append(
+            {
+                "patchId": patch_manifest["patchId"],
+                "targetCollection": slug,
+                "sourceVersion": source_version,
+                "generatedAtUtc": generated_at,
+                "bundleFile": gz_name,
+                "bundleSha256": patch_manifest["bundleSha256"],
+                "bundleSizeBytes": patch_manifest["bundleSizeBytes"],
+                "counts": patch_manifest["counts"],
+                "attribution": SOURCE_ATTRIBUTION,
+            }
+        )
+        index_data["patches"] = patches
+        _write_json_atomic(index_path, index_data)
+
+    return report
+
+
+def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Targeted official Sunnah.com API v1 recovery for one collection."
+    )
+    parser.add_argument("--collection", required=True, help="Single collection slug (e.g. malik).")
+    parser.add_argument(
+        "--source-version",
+        default=dt.datetime.now(dt.timezone.utc).strftime("%Y.%m.%d") + "-recovery",
+        help="Version tag for the recovery dataset.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("tools/sunnah_sync/recovery"),
+        help="Separate output root for recovered datasets.",
+    )
+    parser.add_argument(
+        "--books",
+        default="",
+        help="Optional comma-separated canonical book numbers to iterate explicitly.",
+    )
+    parser.add_argument("--max-rps", type=float, default=DEFAULT_MAX_RPS)
+    parser.add_argument("--max-daily-requests", type=int, default=DEFAULT_DAILY_CAP)
+    parser.add_argument("--page-limit", type=int, default=MAX_PAGE_LIMIT)
+    parser.add_argument(
+        "--install-android-asset",
+        action="store_true",
+        help="Stage the verified gzipped recovery patch under app/src/main/assets/sunnah/recovery/.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = parse_args(argv)
+    books_override = [b.strip() for b in args.books.split(",") if b.strip()] or None
+    client = SunnahApiClient(
+        max_rps=args.max_rps,
+        daily_cap=args.max_daily_requests,
+        usage_file=args.output_dir / "state" / "daily_usage.json",
+    )
+    asset_dir = Path("app/src/main/assets/sunnah/recovery") if args.install_android_asset else None
+    report = recover_collection(
+        client=client,
+        collection_slug=args.collection,
+        source_version=args.source_version,
+        output_dir=args.output_dir,
+        book_numbers_override=books_override,
+        page_limit=args.page_limit,
+        install_android_asset_dir=asset_dir,
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["status"] in ("PASS", "PARTIAL") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

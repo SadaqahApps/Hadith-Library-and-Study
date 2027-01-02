@@ -294,6 +294,235 @@ class RecoverCollectionTests(unittest.TestCase):
             self.assertEqual(report["deltaVsAvailable"], -1)
             self.assertTrue(any(e["bookNumber"] == "2" and e["stage"] == "list_hadiths" for e in report["bookErrors"]))
 
+    def test_catalog_and_workflow_match_all_29_verified_slugs(self) -> None:
+        from recover_collection import SUPPORTED_COLLECTIONS, VERIFIED_2027_01_01_CATALOG
+
+        repo_root = Path(__file__).resolve().parents[3]
+        chunks_manifest = json.loads(
+            (repo_root / "public/assets/aistudio/chunks_manifest_5a1879a6.json").read_text(encoding="utf-8")
+        )
+        manifest_slugs = sorted(chunks_manifest["collectionSlugs"])
+        self.assertEqual(len(manifest_slugs), 29)
+        self.assertEqual(list(SUPPORTED_COLLECTIONS), manifest_slugs)
+        self.assertEqual(sorted(VERIFIED_2027_01_01_CATALOG.keys()), manifest_slugs)
+
+        # Ensure workflow choice options match the exact 29 verified slugs.
+        workflow_text = (repo_root / ".github/workflows/recover-sunnah-collection.yml").read_text(encoding="utf-8")
+        in_collection_options = False
+        workflow_slugs: List[str] = []
+        for line in workflow_text.splitlines():
+            stripped = line.strip()
+            if stripped == "collection:":
+                in_collection_options = True
+                continue
+            if in_collection_options and stripped == "patch_mode:":
+                break
+            if in_collection_options and stripped.startswith("- "):
+                workflow_slugs.append(stripped[2:].strip())
+        self.assertEqual(workflow_slugs, manifest_slugs)
+
+    def test_rejects_unknown_collection_slug_and_invalid_patch_mode(self) -> None:
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            raise AssertionError("Should not issue HTTP calls for invalid collection or patch mode")
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="dummy-key-invalid-slug",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with self.assertRaises(ValueError):
+                recover_collection(client, "nonexistent", "2027.01.02-recovery", Path(tmpdir))
+            with self.assertRaises(ValueError):
+                recover_collection(client, "malik", "2027.01.02-bad", Path(tmpdir), patch_mode="overwrite")
+
+    def test_partial_books_endpoint_discovers_missing_books_via_collection_hadiths_fallback(self) -> None:
+        h1 = _make_hadith("1", 900001, 910001, ch_id="1.00")
+        h1["collection"] = "bulugh"
+        h1["bookNumber"] = "1"
+        h2 = _make_hadith("2", 900002, 910002, ch_id="2.00")
+        h2["collection"] = "bulugh"
+        h2["bookNumber"] = "2"
+
+        fixtures: Dict[str, Tuple[int, Dict]] = {
+            "/v1/collections/bulugh": (
+                200,
+                {
+                    "data": {
+                        "name": "bulugh",
+                        "hasBooks": "yes",
+                        "hasChapters": "yes",
+                        "collection": [{"lang": "en", "title": "Bulugh al-Maram"}],
+                        "totalHadith": 2,
+                        "totalAvailableHadith": 2,
+                    }
+                },
+            ),
+            "/v1/collections/bulugh/books?page=1&limit=100": (
+                200,
+                {
+                    "data": [{"bookNumber": "1", "book": [{"lang": "en", "name": "Purification"}], "numberOfHadith": 1}],
+                    "total": 1,
+                    "next": None,
+                },
+            ),
+            "/v1/collections/bulugh/books/1/chapters?page=1&limit=100": (200, {"data": [], "total": 0, "next": None}),
+            "/v1/collections/bulugh/books/1/hadiths?page=1&limit=100": (
+                200,
+                {"data": [h1], "total": 1, "next": None},
+            ),
+            "/v1/collections/bulugh/hadiths?page=1&limit=100": (
+                200,
+                {"data": [h1, h2], "total": 2, "next": None},
+            ),
+            "/v1/collections/bulugh/books/2": (
+                200,
+                {"data": {"bookNumber": "2", "book": [{"lang": "en", "name": "Prayer"}], "numberOfHadith": 1}},
+            ),
+            "/v1/collections/bulugh/books/2/chapters?page=1&limit=100": (200, {"data": [], "total": 0, "next": None}),
+        }
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            status, payload = fixtures[path]
+            return status, {}, json.dumps(payload)
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="dummy-key-fallback",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            report = recover_collection(
+                client=client,
+                collection_slug="bulugh",
+                source_version="2027.01.02-update",
+                output_dir=Path(tmpdir) / "recovery",
+                patch_mode="update",
+            )
+            self.assertEqual(report["status"], "PASS")
+            self.assertTrue(report["usedCollectionFallback"])
+            self.assertEqual(report["retrievalMode"], "books_index+collection_hadiths_fallback")
+            self.assertEqual(report["patchMode"], "update")
+            self.assertEqual(report["counts"]["books"], 2)
+            self.assertEqual(report["counts"]["hadiths"], 2)
+            self.assertEqual(report["duplicateEnglishUrnCount"], 0)
+            manifest = json.loads(Path(report["artifacts"]["manifestJson"]).read_text(encoding="utf-8"))
+            self.assertEqual(manifest["patchMode"], "update")
+
+    def test_metadata_only_collection_reports_unavailable_without_fabricating_or_staging(self) -> None:
+        fixtures: Dict[str, Tuple[int, Dict]] = {
+            "/v1/collections/abdurrazzaq": (
+                200,
+                {
+                    "data": {
+                        "name": "abdurrazzaq",
+                        "hasBooks": "yes",
+                        "hasChapters": "yes",
+                        "collection": [{"lang": "en", "title": "Musannaf Abd al-Razzaq"}],
+                        "totalHadith": 21958,
+                        "totalAvailableHadith": 0,
+                    }
+                },
+            ),
+            "/v1/collections/abdurrazzaq/books?page=1&limit=100": (
+                200,
+                {"data": [], "total": 0, "next": None},
+            ),
+            "/v1/collections/abdurrazzaq/hadiths?page=1&limit=100": (404, {"message": "Not Found"}),
+        }
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            status, payload = fixtures[path]
+            return status, {}, json.dumps(payload)
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="dummy-key-meta-only",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            asset_dir = Path(tmpdir) / "assets"
+            report = recover_collection(
+                client=client,
+                collection_slug="abdurrazzaq",
+                source_version="2027.01.02-recovery",
+                output_dir=Path(tmpdir) / "recovery",
+                install_android_asset_dir=asset_dir,
+            )
+            self.assertEqual(report["status"], "UNAVAILABLE_AT_SOURCE")
+            self.assertEqual(report["counts"]["hadiths"], 0)
+            self.assertTrue(Path(report["artifacts"]["reportJson"]).exists())
+            self.assertNotIn("bundleGzbin", report["artifacts"])
+            self.assertFalse((asset_dir / "manifest.json").exists())
+
+    def test_chapterless_collection_succeeds_without_fetching_chapters_and_supports_correction_mode(self) -> None:
+        h1 = _make_hadith("1", 700001, 710001, ch_id="0")
+        h1["collection"] = "ahmad"
+        h1["bookNumber"] = "1"
+        calls: List[str] = []
+        fixtures: Dict[str, Tuple[int, Dict]] = {
+            "/v1/collections/ahmad": (
+                200,
+                {
+                    "data": {
+                        "name": "ahmad",
+                        "hasBooks": "yes",
+                        "hasChapters": "no",
+                        "collection": [{"lang": "en", "title": "Musnad Ahmad"}],
+                        "totalHadith": 28199,
+                        "totalAvailableHadith": 1,
+                    }
+                },
+            ),
+            "/v1/collections/ahmad/books?page=1&limit=100": (
+                200,
+                {
+                    "data": [{"bookNumber": "1", "book": [{"lang": "en", "name": "Musnad Abu Bakr"}], "numberOfHadith": 1}],
+                    "total": 1,
+                    "next": None,
+                },
+            ),
+            "/v1/collections/ahmad/books/1/hadiths?page=1&limit=100": (
+                200,
+                {"data": [h1], "total": 1, "next": None},
+            ),
+        }
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            calls.append(path)
+            status, payload = fixtures[path]
+            return status, {}, json.dumps(payload)
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="dummy-key-ahmad",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            report = recover_collection(
+                client=client,
+                collection_slug="ahmad",
+                source_version="2027.01.02-correction",
+                output_dir=Path(tmpdir) / "recovery",
+                patch_mode="correction",
+            )
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(report["patchMode"], "correction")
+            self.assertFalse(any("/chapters" in c for c in calls))
+            bundle = json.loads(Path(report["artifacts"]["bundleJson"]).read_text(encoding="utf-8"))
+            self.assertIn("correction", bundle["collections"][0]["books"][0]["hadiths"][0]["sourceProvenance"])
+
 
 if __name__ == "__main__":
     unittest.main()

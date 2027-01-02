@@ -4,13 +4,50 @@ on:
   workflow_dispatch:
     inputs:
       collection:
-        description: "Single Sunnah.com collection slug to recover (Stage 1: malik only)"
+        description: "Single Sunnah.com collection slug (verified 2027.01.01 catalog, 1 collection per run)"
         required: true
         type: choice
         options:
+          - abdurrazzaq
+          - abudawud
+          - adab
+          - ahmad
+          - bayhaqi
+          - bukhari
+          - bulugh
+          - daraqutni
+          - darimi
+          - forty
+          - hakim
+          - hisn
+          - ibnabishayba
+          - ibnhibban
+          - ibnkhuzayma
+          - ibnmajah
           - malik
+          - mishkat
+          - muslim
+          - nasai
+          - nasaikubra
+          - nawawi40
+          - qudsi40
+          - riyadussalihin
+          - shahwaliullah40
+          - shamail
+          - thulathiyyat
+          - tirmidhi
+          - virtues
+      patch_mode:
+        description: "Patch type: recovery (missing data), update (new records), or correction"
+        required: false
+        type: choice
+        default: recovery
+        options:
+          - recovery
+          - update
+          - correction
       source_version:
-        description: "Recovery version tag (blank = UTC YYYY.MM.DD-recovery)"
+        description: "Patch version tag (blank = UTC YYYY.MM.DD-<patch_mode>)"
         required: false
         default: ""
       publish_release:
@@ -45,17 +82,26 @@ jobs:
       - name: Validate inputs and required secrets
         env:
           COLLECTION_INPUT: ${{ inputs.collection }}
+          PATCH_MODE_INPUT: ${{ inputs.patch_mode }}
           SOURCE_VERSION_INPUT: ${{ inputs.source_version }}
           PUBLISH_RELEASE: ${{ inputs.publish_release }}
           SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
           SIGNING_KEY_PEM: ${{ secrets.SUNNAH_RECOVERY_SIGNING_KEY_PEM }}
         run: |
           set -euo pipefail
-          # Stage 1 strict guard: only allow malik until subsequent stages are enabled.
-          if [ "${COLLECTION_INPUT}" != "malik" ]; then
-            echo "::error::Only 'malik' is currently enabled for recovery (got '${COLLECTION_INPUT}')."
-            exit 1
-          fi
+          # Enforce strictly one verified collection slug from the 2027.01.01 catalog per execution.
+          python - "${COLLECTION_INPUT}" "${PATCH_MODE_INPUT:-recovery}" <<'PY'
+          import sys
+          sys.path.insert(0, "tools/sunnah_sync")
+          from recover_collection import SUPPORTED_COLLECTIONS, PATCH_MODES
+
+          slug = sys.argv[1].strip()
+          mode = sys.argv[2].strip()
+          if slug not in SUPPORTED_COLLECTIONS:
+              raise SystemExit(f"::error::Unsupported collection slug '{slug}'.")
+          if mode not in PATCH_MODES:
+              raise SystemExit(f"::error::Unsupported patch_mode '{mode}'.")
+          PY
           if [ -z "${SUNNAH_API_KEY}" ]; then
             echo "::error::SUNNAH_API_KEY repository secret is missing or empty."
             exit 1
@@ -64,19 +110,22 @@ jobs:
             echo "::error::SUNNAH_RECOVERY_SIGNING_KEY_PEM repository secret is required to publish a signed recovery manifest."
             exit 1
           fi
+          PATCH_MODE="${PATCH_MODE_INPUT:-recovery}"
           if [ -n "${SOURCE_VERSION_INPUT}" ]; then
             SOURCE_VERSION="${SOURCE_VERSION_INPUT}"
           else
-            SOURCE_VERSION="$(date -u +%Y.%m.%d)-recovery"
+            SOURCE_VERSION="$(date -u +%Y.%m.%d)-${PATCH_MODE}"
           fi
           if ! printf '%s' "${SOURCE_VERSION}" | grep -Eq '^[A-Za-z0-9._-]+$'; then
             echo "::error::source_version may contain only letters, numbers, dots, underscores, and hyphens."
             exit 1
           fi
           echo "COLLECTION=${COLLECTION_INPUT}" >> "$GITHUB_ENV"
+          echo "PATCH_MODE=${PATCH_MODE}" >> "$GITHUB_ENV"
           echo "SOURCE_VERSION=${SOURCE_VERSION}" >> "$GITHUB_ENV"
           echo "RECOVERY_DIR=tools/sunnah_sync/recovery/${COLLECTION_INPUT}/${SOURCE_VERSION}" >> "$GITHUB_ENV"
           echo "STAGE_DIR=$RUNNER_TEMP/sunnah_recovery_release" >> "$GITHUB_ENV"
+          echo "CAN_PUBLISH=false" >> "$GITHUB_ENV"
 
       - name: Run recovery and manifest signing unit tests
         run: python -m unittest discover -s tools/sunnah_sync/tests -v
@@ -88,6 +137,7 @@ jobs:
           set -euo pipefail
           python tools/sunnah_sync/recover_collection.py \
             --collection "${COLLECTION}" \
+            --patch-mode "${PATCH_MODE}" \
             --source-version "${SOURCE_VERSION}" \
             --output-dir "tools/sunnah_sync/recovery" \
             --max-rps "4.0" \
@@ -96,20 +146,35 @@ jobs:
       - name: Validate recovery report and patch integrity
         run: |
           set -euo pipefail
-          python - "${RECOVERY_DIR}/recovery_report.json" "${RECOVERY_DIR}/recovery_manifest.json" <<'PY'
+          python - "${RECOVERY_DIR}/recovery_report.json" "${RECOVERY_DIR}/recovery_manifest.json" >> "$GITHUB_ENV" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
 
-          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          manifest = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-          gz_path = Path(sys.argv[2]).parent / manifest["bundleFile"]
+          report_path = Path(sys.argv[1])
+          manifest_path = Path(sys.argv[2])
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          status = report.get("status")
 
-          if report.get("status") not in ("PASS", "PARTIAL"):
-              raise SystemExit(f"Recovery validation failed with status={report.get('status')}: {report.get('errors')}")
+          if status == "UNAVAILABLE_AT_SOURCE":
+              print("CAN_PUBLISH=false")
+              sys.stderr.write(
+                  f"NOTICE: {report.get('collectionSlug')} has no digitized hadiths available at source; skipping publish.\n"
+              )
+              raise SystemExit(0)
+
+          if status not in ("PASS", "PARTIAL"):
+              raise SystemExit(f"Recovery validation failed with status={status}: {report.get('errors')}")
+          if report.get("counts", {}).get("hadiths", 0) <= 0:
+              print("CAN_PUBLISH=false")
+              sys.stderr.write("NOTICE: 0 hadiths retrieved; skipping empty patch publish.\n")
+              raise SystemExit(0)
           if report.get("duplicateEnglishUrnCount", 0) > 0 or report.get("duplicateArabicUrnCount", 0) > 0:
               raise SystemExit("Duplicate URNs detected in recovered dataset.")
           if report.get("duplicateExactRecordCount", 0) > 0:
               raise SystemExit("Exact duplicate records detected in recovered dataset.")
+
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          gz_path = manifest_path.parent / manifest["bundleFile"]
           if not gz_path.exists():
               raise SystemExit(f"Missing compressed patch file: {gz_path}")
 
@@ -119,11 +184,15 @@ jobs:
           if gz_path.stat().st_size != int(manifest["bundleSizeBytes"]):
               raise SystemExit("Patch byte size mismatch.")
 
-          print(f"Validated {manifest['patchId']} status={report['status']} counts={report['counts']}")
+          print("CAN_PUBLISH=true")
+          sys.stderr.write(
+              f"Validated {manifest['patchId']} mode={manifest.get('patchMode')} "
+              f"status={status} counts={report['counts']}\n"
+          )
           PY
 
       - name: Download existing recovery release manifest and merge patch
-        if: inputs.publish_release == true
+        if: inputs.publish_release == true && env.CAN_PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -154,7 +223,7 @@ jobs:
           echo "PATCH_FILE=${PATCH_FILE}" >> "$GITHUB_ENV"
 
       - name: Sign and verify recovery manifest (ECDSA P-256)
-        if: inputs.publish_release == true
+        if: inputs.publish_release == true && env.CAN_PUBLISH == 'true'
         env:
           SIGNING_KEY_PEM: ${{ secrets.SUNNAH_RECOVERY_SIGNING_KEY_PEM }}
         run: |
@@ -169,14 +238,14 @@ jobs:
             --verify
 
       - name: Publish verified patch and signed manifest to sunnah-recovery-latest
-        if: inputs.publish_release == true
+        if: inputs.publish_release == true && env.CAN_PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           TAG="sunnah-recovery-latest"
-          NOTES="Signed Sunnah.com incremental recovery patches. Does not modify the 2027.01.01 base snapshot. Manifest URL: https://github.com/${REPO}/releases/download/${TAG}/manifest.json"
+          NOTES="Signed Sunnah.com incremental recovery/update patches. Does not modify the 2027.01.01 base snapshot. Manifest URL: https://github.com/${REPO}/releases/download/${TAG}/manifest.json"
           if ! gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
             gh release create "${TAG}" \
               --repo "${REPO}" \

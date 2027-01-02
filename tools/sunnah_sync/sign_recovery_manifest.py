@@ -167,19 +167,21 @@ def merge_recovery_manifest(
         manifest = {"schemaVersion": 1, "source": "sunnah.com", "patches": []}
 
     patches = [p for p in manifest.get("patches", []) if p.get("patchId") != patch_id]
-    patches.append(
-        {
-            "patchId": patch_id,
-            "targetCollection": slug,
-            "sourceVersion": version,
-            "generatedAtUtc": str(entry.get("generatedAtUtc", "")),
-            "bundleFile": bundle_file,
-            "bundleSha256": actual_sha,
-            "bundleSizeBytes": actual_size,
-            "counts": entry.get("counts", {}),
-            "attribution": str(entry.get("attribution", "Sunnah.com API v1 (https://sunnah.com)")),
-        }
-    )
+    entry_out: Dict[str, Any] = {
+        "patchId": patch_id,
+        "targetCollection": slug,
+        "sourceVersion": version,
+        "generatedAtUtc": str(entry.get("generatedAtUtc", "")),
+        "bundleFile": bundle_file,
+        "bundleSha256": actual_sha,
+        "bundleSizeBytes": actual_size,
+        "counts": entry.get("counts", {}),
+        "attribution": str(entry.get("attribution", "Sunnah.com API v1 (https://sunnah.com)")),
+    }
+    patch_mode = str(entry.get("patchMode", "")).strip()
+    if patch_mode:
+        entry_out["patchMode"] = patch_mode
+    patches.append(entry_out)
     manifest["patches"] = sorted(patches, key=lambda p: str(p.get("patchId", "")))
     output_manifest_path.parent.mkdir(parents=True, exist_ok=True)
     output_manifest_path.write_text(

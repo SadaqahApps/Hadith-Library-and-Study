@@ -1,12 +1,24 @@
-"""Targeted official Sunnah.com API v1 recovery pipeline (one collection at a time).
+"""Targeted official Sunnah.com API v1 recovery/update pipeline (one collection at a time).
 
-Designed for Stage 1 recovery of `malik` (and reusable per-collection only when
-explicitly invoked). Never touches existing snapshots, chunked parts, manifests,
-or signing files. Writes a separate versioned `sunnah_bundle` v1 recovery dataset,
-SHA-256 recovery manifest, and reconciliation report.
+Supports all 29 collection slugs in the verified 2027.01.01 catalog, recovering or
+updating strictly ONE selected collection per execution. Never guesses missing book
+IDs, never scrapes HTML, never touches the original 2027.01.01 snapshot or chunked
+parts, never logs credentials, and never fabricates missing records.
 
-Requires SUNNAH_API_KEY in the environment. Never scrapes HTML, never hardcodes
-or logs credentials, and never fabricates missing records.
+Retrieval strategy (in order, without guessing book IDs):
+1. Primary `books_index`: `GET /v1/collections/{slug}/books` -> per-book chapters & hadiths.
+2. Verified `canonical_book_iteration`: ONLY when `/books` returns empty AND a verified
+   canonical book list exists (currently `malik`: 1..61 confirmed on sunnah.com) or an
+   explicit `--books` override is passed.
+3. Non-guessing `collection_hadiths_endpoint`: `GET /v1/collections/{slug}/hadiths`
+   fallback when `/books` returns empty (without a verified book list) OR when the
+   retrieved hadith count is still below `totalAvailableHadith`. Discovers any additional
+   `bookNumber`s directly from official API records and deduplicates by URN / natural key.
+4. Clean `UNAVAILABLE_AT_SOURCE` reporting when a collection reports 0 available hadiths
+   and returns empty/404 from the API (never crashes, never fabricates, never publishes).
+
+Supports `--patch-mode` (`recovery`, `update`, `correction`) for newly available records
+and separately validated corrections while keeping the exact `sunnah_bundle` v1 schema.
 """
 
 from __future__ import annotations
@@ -39,10 +51,49 @@ except ImportError:
     )
 
 # Verified canonical book numbers for official collections when /books returns empty.
-# Stage 1 (`malik`): 61 books (1..61) confirmed live on https://sunnah.com/malik.
+# Only collections whose complete book list is independently verified belong here.
+# Do NOT add guessed book ranges for `bulugh`, `mishkat`, `adab`, `thulathiyyat`, or
+# metadata-only collections.
 CANONICAL_BOOKS: Dict[str, List[str]] = {
     "malik": [str(n) for n in range(1, 62)],
 }
+
+# Verified 2027.01.01 catalog snapshot metadata extracted directly from
+# public/assets/aistudio/chunks_manifest_5a1879a6.json and its six JSON parts.
+VERIFIED_2027_01_01_CATALOG: Dict[str, Dict[str, Any]] = {
+    "abdurrazzaq": {"hasBooks": True, "hasChapters": True, "totalHadith": 21958, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "abudawud": {"hasBooks": True, "hasChapters": True, "totalHadith": 5276, "totalAvailableHadith": 5276, "snapshotBooks": 43, "snapshotHadiths": 5276, "snapshotStatus": "complete"},
+    "adab": {"hasBooks": True, "hasChapters": True, "totalHadith": 1322, "totalAvailableHadith": 1326, "snapshotBooks": 50, "snapshotHadiths": 1185, "snapshotStatus": "partial"},
+    "ahmad": {"hasBooks": True, "hasChapters": False, "totalHadith": 28199, "totalAvailableHadith": 1359, "snapshotBooks": 7, "snapshotHadiths": 1359, "snapshotStatus": "complete_vs_available"},
+    "bayhaqi": {"hasBooks": True, "hasChapters": True, "totalHadith": 22000, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "bukhari": {"hasBooks": True, "hasChapters": True, "totalHadith": 7291, "totalAvailableHadith": 7277, "snapshotBooks": 97, "snapshotHadiths": 7277, "snapshotStatus": "complete"},
+    "bulugh": {"hasBooks": True, "hasChapters": True, "totalHadith": 1582, "totalAvailableHadith": 1767, "snapshotBooks": 5, "snapshotHadiths": 378, "snapshotStatus": "partial"},
+    "daraqutni": {"hasBooks": True, "hasChapters": True, "totalHadith": 4750, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "darimi": {"hasBooks": True, "hasChapters": True, "totalHadith": 3406, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "forty": {"hasBooks": True, "hasChapters": False, "totalHadith": 122, "totalAvailableHadith": 122, "snapshotBooks": 3, "snapshotHadiths": 122, "snapshotStatus": "complete"},
+    "hakim": {"hasBooks": True, "hasChapters": True, "totalHadith": 9029, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "hisn": {"hasBooks": False, "hasChapters": True, "totalHadith": 268, "totalAvailableHadith": 268, "snapshotBooks": 2, "snapshotHadiths": 268, "snapshotStatus": "complete"},
+    "ibnabishayba": {"hasBooks": True, "hasChapters": True, "totalHadith": 39098, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "ibnhibban": {"hasBooks": True, "hasChapters": True, "totalHadith": 7491, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "ibnkhuzayma": {"hasBooks": True, "hasChapters": True, "totalHadith": 3573, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "ibnmajah": {"hasBooks": True, "hasChapters": True, "totalHadith": 4341, "totalAvailableHadith": 4345, "snapshotBooks": 38, "snapshotHadiths": 4345, "snapshotStatus": "complete"},
+    "malik": {"hasBooks": True, "hasChapters": True, "totalHadith": 1973, "totalAvailableHadith": 1973, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "missing_all"},
+    "mishkat": {"hasBooks": True, "hasChapters": True, "totalHadith": 6285, "totalAvailableHadith": 5319, "snapshotBooks": 28, "snapshotHadiths": 5015, "snapshotStatus": "partial"},
+    "muslim": {"hasBooks": True, "hasChapters": True, "totalHadith": 7470, "totalAvailableHadith": 7459, "snapshotBooks": 57, "snapshotHadiths": 7459, "snapshotStatus": "complete"},
+    "nasai": {"hasBooks": True, "hasChapters": True, "totalHadith": 5766, "totalAvailableHadith": 5768, "snapshotBooks": 52, "snapshotHadiths": 5768, "snapshotStatus": "complete"},
+    "nasaikubra": {"hasBooks": True, "hasChapters": True, "totalHadith": 12000, "totalAvailableHadith": 0, "snapshotBooks": 0, "snapshotHadiths": 0, "snapshotStatus": "metadata_only"},
+    "nawawi40": {"hasBooks": False, "hasChapters": False, "totalHadith": 42, "totalAvailableHadith": 42, "snapshotBooks": 1, "snapshotHadiths": 42, "snapshotStatus": "complete"},
+    "qudsi40": {"hasBooks": False, "hasChapters": False, "totalHadith": 40, "totalAvailableHadith": 40, "snapshotBooks": 1, "snapshotHadiths": 40, "snapshotStatus": "complete"},
+    "riyadussalihin": {"hasBooks": True, "hasChapters": True, "totalHadith": 1895, "totalAvailableHadith": 1896, "snapshotBooks": 20, "snapshotHadiths": 1896, "snapshotStatus": "complete"},
+    "shahwaliullah40": {"hasBooks": False, "hasChapters": False, "totalHadith": 40, "totalAvailableHadith": 40, "snapshotBooks": 1, "snapshotHadiths": 40, "snapshotStatus": "complete"},
+    "shamail": {"hasBooks": True, "hasChapters": False, "totalHadith": 398, "totalAvailableHadith": 402, "snapshotBooks": 57, "snapshotHadiths": 402, "snapshotStatus": "complete"},
+    "thulathiyyat": {"hasBooks": True, "hasChapters": True, "totalHadith": 568, "totalAvailableHadith": 393, "snapshotBooks": 1, "snapshotHadiths": 332, "snapshotStatus": "partial"},
+    "tirmidhi": {"hasBooks": True, "hasChapters": True, "totalHadith": 3956, "totalAvailableHadith": 4053, "snapshotBooks": 49, "snapshotHadiths": 4053, "snapshotStatus": "complete"},
+    "virtues": {"hasBooks": False, "hasChapters": True, "totalHadith": 60, "totalAvailableHadith": 93, "snapshotBooks": 1, "snapshotHadiths": 93, "snapshotStatus": "complete"},
+}
+
+SUPPORTED_COLLECTIONS: Tuple[str, ...] = tuple(sorted(VERIFIED_2027_01_01_CATALOG.keys()))
+PATCH_MODES: Tuple[str, ...] = ("recovery", "update", "correction")
 
 SOURCE_ATTRIBUTION = "Sunnah.com API v1 (https://sunnah.com)"
 LICENSE_INFO = (
@@ -390,6 +441,143 @@ def validate_recovered_collection(
     }
 
 
+def _hadith_identity_keys(h_raw: Dict[str, Any], book_num: str) -> Set[Tuple[str, Any]]:
+    """Returns deduplication keys from official API hadith object (URNs + natural key)."""
+    keys: Set[Tuple[str, Any]] = set()
+    langs = _lang_map(h_raw.get("hadith"))
+    en_urn = _safe_int(langs.get("en", {}).get("urn"))
+    ar_urn = _safe_int(langs.get("ar", {}).get("urn"))
+    if en_urn is not None:
+        keys.add(("en_urn", en_urn))
+    if ar_urn is not None:
+        keys.add(("ar_urn", ar_urn))
+    h_num = str(h_raw.get("hadithNumber") or "").strip()
+    if h_num and not keys:
+        keys.add(("nat", (book_num, h_num)))
+    return keys
+
+
+def _record_raw_keys(existing_keys: Set[Tuple[str, Any]], h_converted: Dict[str, Any], book_num: str) -> None:
+    en_urn = _safe_int(h_converted.get("englishUrn"))
+    ar_urn = _safe_int(h_converted.get("arabicUrn"))
+    if en_urn is not None:
+        existing_keys.add(("en_urn", en_urn))
+    if ar_urn is not None:
+        existing_keys.add(("ar_urn", ar_urn))
+    h_num = str(h_converted.get("hadithNumber") or "").strip()
+    if h_num and en_urn is None and ar_urn is None:
+        existing_keys.add(("nat", (book_num, h_num)))
+
+
+def _discover_and_merge_from_collection_hadiths(
+    client: SunnahApiClient,
+    slug: str,
+    col_title_en: str,
+    source_version: str,
+    patch_mode: str,
+    has_chapters: Optional[bool],
+    page_limit: int,
+    books_out: List[Dict[str, Any]],
+    existing_keys: Set[Tuple[str, Any]],
+    book_errors: List[Dict[str, Any]],
+    pagination_warnings: List[str],
+    book_api_totals: Dict[str, Optional[int]],
+) -> int:
+    """Queries GET /v1/collections/{slug}/hadiths and merges any API-reported records
+    not already retrieved via /books, grouping strictly by API-reported bookNumber
+    (never guessing numeric book IDs). Returns count of newly added hadiths.
+    """
+    try:
+        all_hadiths_raw, _, p_warn = _fetch_paginated_hadiths(
+            fetch_page_fn=lambda page, limit: client.fetch_collection_hadiths_page(
+                slug, page=page, limit=limit
+            ),
+            limit=page_limit,
+            label=f"{slug}/hadiths",
+        )
+        pagination_warnings.extend(p_warn)
+    except SunnahApiError as err:
+        book_errors.append(
+            {"bookNumber": "*", "stage": "collection_hadiths_fallback", "error": str(err)}
+        )
+        return 0
+
+    if not all_hadiths_raw:
+        return 0
+
+    discovered_by_book: Dict[str, List[Dict[str, Any]]] = {}
+    added_count = 0
+    for h_raw in all_hadiths_raw:
+        raw_bn = h_raw.get("bookNumber")
+        bn = str(raw_bn).strip() if raw_bn is not None and str(raw_bn).strip() else "unassigned"
+        h_keys = _hadith_identity_keys(h_raw, bn)
+        if h_keys and (h_keys & existing_keys):
+            continue
+        discovered_by_book.setdefault(bn, []).append(h_raw)
+        existing_keys.update(h_keys)
+        added_count += 1
+
+    if added_count == 0:
+        return 0
+
+    books_by_num = {str(b.get("bookNumber", "")): b for b in books_out}
+    for bn, raw_items in discovered_by_book.items():
+        converted = _convert_hadiths(raw_items, slug, col_title_en, source_version)
+        for h_conv in converted:
+            h_conv["sourceProvenance"] = f"Sunnah.com API v1 ({source_version}, {patch_mode})"
+        if bn in books_by_num:
+            target = books_by_num[bn]
+            base_sort = len(target["hadiths"])
+            for offset, h_conv in enumerate(converted):
+                h_conv["sortOrder"] = base_sort + offset
+            target["hadiths"].extend(converted)
+            book_api_totals[bn] = None
+            pagination_warnings.append(
+                f"{slug}/books/{bn}: supplemented with {len(converted)} additional record(s) from /hadiths endpoint."
+            )
+            continue
+
+        book_raw: Dict[str, Any] = {"bookNumber": bn}
+        chapters_raw: List[Dict[str, Any]] = []
+        if bn != "unassigned":
+            try:
+                b_resp = client.get_book(slug, bn)
+                b_data = b_resp.get("data", b_resp) if isinstance(b_resp, dict) else {}
+                if isinstance(b_data, dict):
+                    book_raw = b_data
+            except SunnahApiError as err:
+                book_errors.append({"bookNumber": bn, "stage": "get_book_fallback", "error": str(err)})
+            if has_chapters is not False:
+                try:
+                    chapters_raw = client.list_chapters(slug, bn, limit=page_limit)
+                except SunnahApiError as err:
+                    book_errors.append({"bookNumber": bn, "stage": "list_chapters_fallback", "error": str(err)})
+        else:
+            pagination_warnings.append(
+                f"{slug}/hadiths: {len(raw_items)} record(s) omitted bookNumber; grouped under 'unassigned'."
+            )
+
+        book_langs = _lang_map(book_raw.get("book"))
+        en_book = book_langs.get("en", {})
+        ar_book = book_langs.get("ar", {})
+        book_api_totals.setdefault(bn, None)
+        new_book = {
+            "bookNumber": bn,
+            "titleEnglish": en_book.get("name") or ("Unassigned" if bn == "unassigned" else f"Book {bn}"),
+            "titleArabic": ar_book.get("name"),
+            "hadithStartNumber": _safe_int(book_raw.get("hadithStartNumber")),
+            "hadithEndNumber": _safe_int(book_raw.get("hadithEndNumber")),
+            "numberOfHadith": _safe_int(book_raw.get("numberOfHadith")) or len(converted),
+            "sortOrder": len(books_out),
+            "chapters": _convert_chapters(chapters_raw),
+            "hadiths": converted,
+        }
+        books_out.append(new_book)
+        books_by_num[bn] = new_book
+
+    return added_count
+
+
 def recover_collection(
     client: SunnahApiClient,
     collection_slug: str,
@@ -398,12 +586,21 @@ def recover_collection(
     book_numbers_override: Optional[Sequence[str]] = None,
     page_limit: int = MAX_PAGE_LIMIT,
     install_android_asset_dir: Optional[Path] = None,
+    patch_mode: str = "recovery",
 ) -> Dict[str, Any]:
-    """Recovers one collection via official Sunnah.com API v1 endpoints."""
+    """Recovers or updates ONE collection via official Sunnah.com API v1 endpoints."""
     slug = collection_slug.strip()
     if not slug:
         raise ValueError("collection_slug must be non-empty.")
+    if slug not in VERIFIED_2027_01_01_CATALOG:
+        raise ValueError(
+            f"Unsupported collection slug '{slug}'. Expected one of the 29 verified "
+            f"2027.01.01 catalog collections."
+        )
+    if patch_mode not in PATCH_MODES:
+        raise ValueError(f"Unsupported patch_mode '{patch_mode}'. Expected one of {PATCH_MODES}.")
 
+    catalog_entry = VERIFIED_2027_01_01_CATALOG[slug]
     generated_at = _utc_now_iso()
     generated_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
 
@@ -418,6 +615,12 @@ def recover_collection(
     col_title_en = en_col.get("title") or slug
     expected_total_hadith = _safe_int(col_data.get("totalHadith"))
     expected_available = _safe_int(col_data.get("totalAvailableHadith"))
+    has_books = _as_bool_flag(col_data.get("hasBooks"))
+    if has_books is None:
+        has_books = catalog_entry["hasBooks"]
+    has_chapters = _as_bool_flag(col_data.get("hasChapters"))
+    if has_chapters is None:
+        has_chapters = catalog_entry["hasChapters"]
 
     retrieval_mode = "books_index"
     books_from_index = client.list_books(slug, limit=page_limit)
@@ -425,20 +628,16 @@ def recover_collection(
     book_errors: List[Dict[str, Any]] = []
     pagination_warnings: List[str] = []
     book_api_totals: Dict[str, Optional[int]] = {}
+    used_collection_fallback = False
 
     if books_from_index and not book_numbers_override:
         for b in books_from_index:
             bn = str(b.get("bookNumber", "")).strip()
             if bn:
                 book_entries.append((bn, b))
-    else:
+    elif book_numbers_override or slug in CANONICAL_BOOKS:
         retrieval_mode = "canonical_book_iteration"
-        candidate_books = list(book_numbers_override or CANONICAL_BOOKS.get(slug, []))
-        if not candidate_books:
-            raise SunnahApiError(
-                f"Official /collections/{slug}/books returned empty and no canonical book list "
-                f"is configured for '{slug}'."
-            )
+        candidate_books = list(book_numbers_override or CANONICAL_BOOKS[slug])
         for bn in candidate_books:
             try:
                 b_resp = client.get_book(slug, bn)
@@ -451,18 +650,24 @@ def recover_collection(
                     {"bookNumber": bn, "stage": "get_book", "error": str(err)}
                 )
                 book_entries.append((bn, {"bookNumber": bn}))
+    else:
+        # No books returned by /books and no verified canonical list: never guess book IDs.
+        # Fall back to GET /v1/collections/{slug}/hadiths directly.
+        retrieval_mode = "collection_hadiths_endpoint"
 
     books_out: List[Dict[str, Any]] = []
+    existing_keys: Set[Tuple[str, Any]] = set()
     for book_sort, (bn, book_raw) in enumerate(book_entries):
         book_langs = _lang_map(book_raw.get("book"))
         en_book = book_langs.get("en", {})
         ar_book = book_langs.get("ar", {})
 
         chapters_raw: List[Dict[str, Any]] = []
-        try:
-            chapters_raw = client.list_chapters(slug, bn, limit=page_limit)
-        except SunnahApiError as err:
-            book_errors.append({"bookNumber": bn, "stage": "list_chapters", "error": str(err)})
+        if has_chapters is not False:
+            try:
+                chapters_raw = client.list_chapters(slug, bn, limit=page_limit)
+            except SunnahApiError as err:
+                book_errors.append({"bookNumber": bn, "stage": "list_chapters", "error": str(err)})
 
         try:
             hadiths_raw, api_book_total, p_warn = _fetch_paginated_hadiths(
@@ -488,6 +693,11 @@ def recover_collection(
             )
             continue
 
+        converted_hadiths = _convert_hadiths(hadiths_raw, slug, col_title_en, source_version)
+        for h_conv in converted_hadiths:
+            h_conv["sourceProvenance"] = f"Sunnah.com API v1 ({source_version}, {patch_mode})"
+            _record_raw_keys(existing_keys, h_conv, bn)
+
         books_out.append(
             {
                 "bookNumber": bn,
@@ -498,9 +708,34 @@ def recover_collection(
                 "numberOfHadith": _safe_int(book_raw.get("numberOfHadith")) or len(hadiths_raw),
                 "sortOrder": book_sort,
                 "chapters": _convert_chapters(chapters_raw),
-                "hadiths": _convert_hadiths(hadiths_raw, slug, col_title_en, source_version),
+                "hadiths": converted_hadiths,
             }
         )
+
+    fetched_so_far = sum(len(b["hadiths"]) for b in books_out)
+    needs_collection_fallback = (
+        retrieval_mode == "collection_hadiths_endpoint"
+        or (expected_available is not None and fetched_so_far < expected_available)
+    )
+    if needs_collection_fallback:
+        added_via_fallback = _discover_and_merge_from_collection_hadiths(
+            client=client,
+            slug=slug,
+            col_title_en=col_title_en,
+            source_version=source_version,
+            patch_mode=patch_mode,
+            has_chapters=has_chapters,
+            page_limit=page_limit,
+            books_out=books_out,
+            existing_keys=existing_keys,
+            book_errors=book_errors,
+            pagination_warnings=pagination_warnings,
+            book_api_totals=book_api_totals,
+        )
+        if added_via_fallback > 0:
+            used_collection_fallback = True
+            if retrieval_mode != "collection_hadiths_endpoint":
+                retrieval_mode = f"{retrieval_mode}+collection_hadiths_fallback"
 
     total_hadiths = sum(len(b["hadiths"]) for b in books_out)
     col_payload: Dict[str, Any] = {
@@ -509,8 +744,8 @@ def recover_collection(
         "nameArabic": ar_col.get("title"),
         "shortIntroEnglish": en_col.get("shortIntro"),
         "shortIntroArabic": ar_col.get("shortIntro"),
-        "hasBooks": _as_bool_flag(col_data.get("hasBooks")),
-        "hasChapters": _as_bool_flag(col_data.get("hasChapters")),
+        "hasBooks": has_books,
+        "hasChapters": has_chapters,
         "totalHadithCount": expected_total_hadith if expected_total_hadith is not None else total_hadiths,
         "totalAvailableHadith": expected_available,
         "sourceAttribution": SOURCE_ATTRIBUTION,
@@ -527,20 +762,39 @@ def recover_collection(
         pagination_warnings=pagination_warnings,
         book_api_totals=book_api_totals,
     )
+
+    # Cleanly mark collections with zero digitized records at source instead of failing or fabricating.
+    if total_hadiths == 0 and not books_out and (expected_available == 0 or expected_available is None):
+        report["status"] = "UNAVAILABLE_AT_SOURCE"
+        report["warnings"].append(
+            f"Collection '{slug}' currently has no digitized hadith records available via "
+            "Sunnah.com API v1 (totalAvailableHadith=0 or endpoint returned empty). "
+            "No patch was generated or published."
+        )
+
     report["collectionSlug"] = slug
+    report["patchMode"] = patch_mode
     report["sourceVersion"] = source_version
     report["retrievalMode"] = retrieval_mode
+    report["usedCollectionFallback"] = used_collection_fallback
+    report["snapshotBaseline"] = catalog_entry
     report["generatedAtUtc"] = generated_at
     report["requestsUsedSession"] = client.total_requests_session
 
     out_dir = output_dir / slug / source_version
     out_dir.mkdir(parents=True, exist_ok=True)
+    report_path = out_dir / "recovery_report.json"
+
+    if report["status"] == "UNAVAILABLE_AT_SOURCE":
+        report["artifacts"] = {"reportJson": str(report_path)}
+        _write_json_atomic(report_path, report)
+        return report
+
     bundle_name = f"sunnah_recovery_{slug}_{source_version}.json"
     gz_name = f"{bundle_name}.gzbin"
     bundle_path = out_dir / bundle_name
     gz_path = out_dir / gz_name
     manifest_path = out_dir / "recovery_manifest.json"
-    report_path = out_dir / "recovery_report.json"
 
     bundle_payload = {
         "format": "sunnah_bundle",
@@ -550,7 +804,7 @@ def recover_collection(
         "generatedAtUtc": generated_at,
         "generatedAtEpochMs": generated_ms,
         "attribution": (
-            f"Targeted Stage recovery for '{slug}' acquired from {SOURCE_ATTRIBUTION}. "
+            f"Targeted {patch_mode} patch for '{slug}' acquired from {SOURCE_ATTRIBUTION}. "
             "Original Arabic and English text, URNs, and metadata preserved verbatim."
         ),
         "counts": report["counts"],
@@ -566,6 +820,7 @@ def recover_collection(
         "schemaVersion": 1,
         "source": "sunnah.com",
         "patchId": f"{slug}-{source_version}",
+        "patchMode": patch_mode,
         "targetCollection": slug,
         "sourceVersion": source_version,
         "generatedAtUtc": generated_at,
@@ -627,24 +882,35 @@ def recover_collection(
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Targeted official Sunnah.com API v1 recovery for one collection."
+        description="Targeted official Sunnah.com API v1 recovery/update for one collection."
     )
-    parser.add_argument("--collection", required=True, help="Single collection slug (e.g. malik).")
+    parser.add_argument(
+        "--collection",
+        required=True,
+        choices=SUPPORTED_COLLECTIONS,
+        help="Single verified collection slug from the 2027.01.01 catalog.",
+    )
+    parser.add_argument(
+        "--patch-mode",
+        default="recovery",
+        choices=PATCH_MODES,
+        help="Patch intent: recovery (missing records), update (new source records), or correction.",
+    )
     parser.add_argument(
         "--source-version",
         default=dt.datetime.now(dt.timezone.utc).strftime("%Y.%m.%d") + "-recovery",
-        help="Version tag for the recovery dataset.",
+        help="Version tag for the recovery/update patch dataset.",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=Path("tools/sunnah_sync/recovery"),
-        help="Separate output root for recovered datasets.",
+        help="Separate output root for recovered/updated datasets.",
     )
     parser.add_argument(
         "--books",
         default="",
-        help="Optional comma-separated canonical book numbers to iterate explicitly.",
+        help="Optional comma-separated verified book numbers to iterate explicitly.",
     )
     parser.add_argument("--max-rps", type=float, default=DEFAULT_MAX_RPS)
     parser.add_argument("--max-daily-requests", type=int, default=DEFAULT_DAILY_CAP)
@@ -674,9 +940,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         book_numbers_override=books_override,
         page_limit=args.page_limit,
         install_android_asset_dir=asset_dir,
+        patch_mode=args.patch_mode,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 0 if report["status"] in ("PASS", "PARTIAL") else 1
+    return 0 if report["status"] in ("PASS", "PARTIAL", "UNAVAILABLE_AT_SOURCE") else 1
 
 
 if __name__ == "__main__":

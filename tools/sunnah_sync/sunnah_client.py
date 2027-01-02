@@ -29,6 +29,19 @@ MAX_PAGE_LIMIT = 100
 class SunnahApiError(RuntimeError):
     """Raised on unrecoverable Sunnah.com API failures."""
 
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: Optional[int] = None,
+        request_url: Optional[str] = None,
+        response_excerpt: Optional[str] = None,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.request_url = request_url
+        self.response_excerpt = response_excerpt
+
 
 class DailyQuotaExceededError(SunnahApiError):
     """Raised when the configured daily request cap would be exceeded."""
@@ -222,7 +235,7 @@ class SunnahApiClient:
             except Exception as exc:
                 last_error = self._redact(f"Network error on {safe_url}: {exc}")
                 if attempt >= self.max_retries:
-                    raise SunnahApiError(last_error) from exc
+                    raise SunnahApiError(last_error, request_url=safe_url) from exc
                 backoff = min(60.0, (2 ** attempt) + random.uniform(0.0, 0.25))
                 self._sleep(backoff)
                 continue
@@ -232,14 +245,21 @@ class SunnahApiClient:
                     return json.loads(body)
                 except json.JSONDecodeError as exc:
                     raise SunnahApiError(
-                        self._redact(f"Invalid JSON returned from {safe_url}: {exc}")
+                        self._redact(f"Invalid JSON returned from {safe_url}: {exc}"),
+                        status_code=status,
+                        request_url=safe_url,
+                        response_excerpt=self._redact(body[:240]),
                     ) from exc
 
             if status == 429 or 500 <= status < 600:
+                excerpt = self._redact(body[:240])
                 last_error = self._redact(f"HTTP {status} on {safe_url}")
                 if attempt >= self.max_retries:
                     raise SunnahApiError(
-                        f"{last_error} after {self.max_retries + 1} attempts."
+                        f"{last_error} after {self.max_retries + 1} attempts.",
+                        status_code=status,
+                        request_url=safe_url,
+                        response_excerpt=excerpt,
                     )
                 retry_after = self._parse_retry_after(resp_headers.get("retry-after"))
                 backoff = (
@@ -250,11 +270,15 @@ class SunnahApiClient:
                 self._sleep(backoff)
                 continue
 
+            excerpt = self._redact(body[:240])
             raise SunnahApiError(
-                self._redact(f"HTTP {status} on {safe_url}: {body[:240]}")
+                self._redact(f"HTTP {status} on {safe_url}: {excerpt}"),
+                status_code=status,
+                request_url=safe_url,
+                response_excerpt=excerpt,
             )
 
-        raise SunnahApiError(last_error or f"Failed request to {safe_url}")
+        raise SunnahApiError(last_error or f"Failed request to {safe_url}", request_url=safe_url)
 
     def list_collections(self, limit: int = MAX_PAGE_LIMIT) -> List[Dict[str, Any]]:
         return self._fetch_all_pages("/collections", limit=limit)

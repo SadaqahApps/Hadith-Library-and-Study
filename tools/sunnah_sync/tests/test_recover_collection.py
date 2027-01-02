@@ -163,7 +163,7 @@ class RecoverCollectionTests(unittest.TestCase):
             )
 
             self.assertEqual(report["status"], "PASS")
-            self.assertEqual(report["retrievalMode"], "canonical_book_iteration")
+            self.assertEqual(report["retrievalMode"], "canonical_book_hadiths")
             self.assertEqual(report["counts"]["hadiths"], 3)
             self.assertEqual(report["counts"]["chapters"], 1)
             self.assertEqual(report["counts"]["grades"], 3)
@@ -580,7 +580,7 @@ class RecoverCollectionTests(unittest.TestCase):
 
             self.assertEqual(report["status"], "PARTIAL")
             self.assertTrue(report["usedCollectionFallback"])
-            self.assertEqual(report["retrievalMode"], "canonical_book_iteration+collection_hadiths_fallback")
+            self.assertEqual(report["retrievalMode"], "canonical_book_hadiths+collection_hadiths_fallback")
             self.assertEqual(report["counts"]["books"], 2)
             self.assertEqual(report["counts"]["hadiths"], 2)
             self.assertEqual(report["deltaVsAvailable"], 0)
@@ -631,18 +631,44 @@ class RecoverCollectionTests(unittest.TestCase):
             self.assertEqual(report["status"], "PARTIAL")
             self.assertEqual(report["counts"]["hadiths"], 0)
             self.assertEqual(report["deltaVsAvailable"], -1973)
+            self.assertTrue(report["usedCollectionFallback"])
+            self.assertTrue(report["collectionFallbackAttempted"])
+            self.assertFalse(report["collectionFallbackSucceeded"])
+            self.assertEqual(report["collectionFallbackHadithsAdded"], 0)
+            self.assertEqual(report["bookHadithsEndpointSucceededCount"], 0)
+            self.assertEqual(report["bookHadithsEndpointFailedCount"], 1)
+            self.assertEqual(report["bookMetaNotFoundCount"], 1)
+            self.assertEqual(report["identityErrorCount"], 0)
             self.assertTrue(
                 any(
                     e["stage"] == "collection_hadiths_fallback"
+                    and e.get("httpStatus") == 403
+                    and e.get("requestUrl")
+                    == "https://api.sunnah.com/v1/hadiths?collection=malik&page=1&limit=100"
+                    and "Forbidden" in e.get("responseExcerpt", "")
                     and "HTTP 403" in e["error"]
                     and "https://api.sunnah.com/v1/hadiths?collection=malik&page=1&limit=100" in e["error"]
                     and "test-key" not in e["error"]
+                    and "test-key" not in e.get("responseExcerpt", "")
+                    for e in report["bookErrors"]
+                )
+            )
+            self.assertTrue(
+                any(
+                    e["stage"] == "list_hadiths"
+                    and e.get("httpStatus") == 404
+                    and e.get("requestUrl")
+                    == "https://api.sunnah.com/v1/collections/malik/books/1/hadiths?page=1&limit=100"
+                    and "Not Found" in e.get("responseExcerpt", "")
                     for e in report["bookErrors"]
                 )
             )
             self.assertTrue(
                 any(
                     e["stage"] == "get_book"
+                    and e.get("httpStatus") == 404
+                    and e.get("requestUrl")
+                    == "https://api.sunnah.com/v1/collections/malik/books/1"
                     and "HTTP 404" in e["error"]
                     and "https://api.sunnah.com/v1/collections/malik/books/1" in e["error"]
                     for e in report["bookErrors"]
@@ -691,6 +717,138 @@ class RecoverCollectionTests(unittest.TestCase):
         for bad_base in ("https://api.sunnah.com", "https://api.sunnah.com/", "http://api.sunnah.com/v1"):
             with self.assertRaises(ValueError):
                 SunnahApiClient(api_key="dummy-key", base_url=bad_base)
+
+    def test_malik_recovers_directly_from_book_hadiths_when_book_metadata_404s(self) -> None:
+        from recover_collection import CANONICAL_BOOKS
+
+        self.assertEqual(CANONICAL_BOOKS["malik"], [str(n) for n in range(1, 62)])
+
+        observed_requests: List[Tuple[str, Dict[str, str]]] = []
+        h1 = _make_hadith("1", 500010, 400010, ch_id="1.00")
+        h2 = _make_hadith("2", 500020, 400020, ch_id="1.00")
+
+        fixtures: Dict[str, Tuple[int, Dict]] = {
+            "/v1/collections/malik": (200, _malik_meta(total=2, available=2)),
+            "/v1/collections/malik/books?page=1&limit=1": (
+                200,
+                {"data": [], "total": 0, "limit": 1, "previous": None, "next": None},
+            ),
+            "/v1/collections/malik/books/1/hadiths?page=1&limit=1": (
+                200,
+                {"data": [h1], "total": 2, "limit": 1, "previous": None, "next": 2},
+            ),
+            "/v1/collections/malik/books/1/hadiths?page=2&limit=1": (
+                200,
+                {"data": [h2], "total": 2, "limit": 1, "previous": 1, "next": None},
+            ),
+            "/v1/collections/malik/books/1": (404, {"message": "Not Found"}),
+            "/v1/collections/malik/books/1/chapters?page=1&limit=1": (404, {"message": "Not Found"}),
+        }
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            observed_requests.append((url, dict(headers)))
+            self.assertTrue(url.startswith("https://api.sunnah.com/v1/"))
+            self.assertEqual(headers.get("X-API-Key"), "direct-book-hadiths-secret")
+            path = url.replace("https://api.sunnah.com", "")
+            status, payload = fixtures[path]
+            return status, {}, json.dumps(payload)
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="direct-book-hadiths-secret",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            report = recover_collection(
+                client=client,
+                collection_slug="malik",
+                source_version="2027.01.02-recovery",
+                output_dir=Path(tmpdir) / "recovery",
+                book_numbers_override=["1"],
+                page_limit=1,
+            )
+
+            urls = [u for u, _ in observed_requests]
+            idx_hadiths_p1 = urls.index(
+                "https://api.sunnah.com/v1/collections/malik/books/1/hadiths?page=1&limit=1"
+            )
+            idx_hadiths_p2 = urls.index(
+                "https://api.sunnah.com/v1/collections/malik/books/1/hadiths?page=2&limit=1"
+            )
+            idx_book_meta = urls.index("https://api.sunnah.com/v1/collections/malik/books/1")
+            self.assertLess(idx_hadiths_p1, idx_hadiths_p2)
+            self.assertLess(idx_hadiths_p2, idx_book_meta)
+            self.assertFalse(any("/hadiths?collection=" in u for u in urls))
+
+            self.assertEqual(report["status"], "PARTIAL")
+            self.assertEqual(report["retrievalMode"], "canonical_book_hadiths")
+            self.assertFalse(report["usedCollectionFallback"])
+            self.assertFalse(report["collectionFallbackAttempted"])
+            self.assertIsNone(report["collectionFallbackSucceeded"])
+            self.assertEqual(report["collectionFallbackHadithsAdded"], 0)
+            self.assertEqual(report["bookHadithsEndpointSucceededCount"], 1)
+            self.assertEqual(report["bookHadithsEndpointFailedCount"], 0)
+            self.assertEqual(report["bookMetaNotFoundCount"], 1)
+            self.assertEqual(report["identityErrorCount"], 0)
+            self.assertEqual(report["counts"]["hadiths"], 2)
+            self.assertEqual(report["deltaVsAvailable"], 0)
+            self.assertEqual(report["duplicateEnglishUrnCount"], 0)
+            self.assertEqual(report["duplicateArabicUrnCount"], 0)
+
+            report_text = Path(report["artifacts"]["reportJson"]).read_text(encoding="utf-8")
+            bundle_text = Path(report["artifacts"]["bundleJson"]).read_text(encoding="utf-8")
+            self.assertNotIn("direct-book-hadiths-secret", report_text)
+            self.assertNotIn("direct-book-hadiths-secret", bundle_text)
+
+    def test_book_hadiths_identity_mismatch_fails_validation_and_blocks_staging(self) -> None:
+        wrong_collection = _make_hadith("1", 500010, 400010)
+        wrong_collection["collection"] = "bukhari"
+        wrong_book = _make_hadith("2", 500020, 400020)
+        wrong_book["bookNumber"] = "2"
+
+        fixtures: Dict[str, Tuple[int, Dict]] = {
+            "/v1/collections/malik": (200, _malik_meta(total=2, available=2)),
+            "/v1/collections/malik/books?page=1&limit=100": (
+                200,
+                {"data": [], "total": 0, "limit": 100, "previous": None, "next": None},
+            ),
+            "/v1/collections/malik/books/1/hadiths?page=1&limit=100": (
+                200,
+                {"data": [wrong_collection, wrong_book], "total": 2, "limit": 100, "next": None},
+            ),
+            "/v1/collections/malik/books/1": (404, {"message": "Not Found"}),
+            "/v1/collections/malik/books/1/chapters?page=1&limit=100": (404, {"message": "Not Found"}),
+        }
+
+        def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
+            path = url.replace("https://api.sunnah.com", "")
+            status, payload = fixtures[path]
+            return status, {}, json.dumps(payload)
+
+        clock = FakeClock()
+        client = SunnahApiClient(
+            api_key="dummy-key-mismatch",
+            http_get=fake_get,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            asset_dir = Path(tmpdir) / "assets" / "sunnah" / "recovery"
+            report = recover_collection(
+                client=client,
+                collection_slug="malik",
+                source_version="2027.01.02-recovery",
+                output_dir=Path(tmpdir) / "recovery",
+                book_numbers_override=["1"],
+                install_android_asset_dir=asset_dir,
+            )
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(report["identityErrorCount"], 2)
+            self.assertTrue(any("collection mismatch" in e for e in report["errors"]))
+            self.assertTrue(any("bookNumber mismatch" in e for e in report["errors"]))
+            self.assertFalse((asset_dir / "manifest.json").exists())
 
 
 if __name__ == "__main__":

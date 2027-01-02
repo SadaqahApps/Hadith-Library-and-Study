@@ -341,6 +341,14 @@ class SunnahApiClient:
         )
         return parsed
 
+    def get_hadith_by_number_with_meta(
+        self, collection_name: str, hadith_number: str
+    ) -> Tuple[Any, Dict[str, Any]]:
+        """Queries documented GET /collections/{collectionName}/hadiths/{hadithNumber} (spec.v1.yml)."""
+        col = urllib.parse.quote(collection_name, safe="")
+        num = urllib.parse.quote(str(hadith_number), safe="")
+        return self.get_json_with_meta(f"/collections/{col}/hadiths/{num}")
+
     def fetch_collection_hadiths_page(
         self,
         collection_name: str,

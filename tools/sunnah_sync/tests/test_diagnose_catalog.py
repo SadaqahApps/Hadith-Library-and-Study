@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 from diagnose_catalog import (  # noqa: E402
     TARGET_COLLECTIONS,
     diagnose_catalog,
+    probe_single_hadith,
     render_markdown_summary,
 )
 from sunnah_client import SunnahApiClient  # noqa: E402
@@ -167,6 +168,11 @@ class DiagnoseCatalogTests(unittest.TestCase):
                 {"Content-Type": "application/json"},
                 json.dumps({"message": "Forbidden"}),
             ),
+            "/v1/collections/malik/hadiths/1": (
+                404,
+                {"Content-Type": "application/json"},
+                json.dumps({"message": "Not Found"}),
+            ),
         }
 
         def fake_get(url: str, headers: Dict[str, str], timeout: float) -> Tuple[int, Dict[str, str], str]:
@@ -209,8 +215,11 @@ class DiagnoseCatalogTests(unittest.TestCase):
                 snapshot_dir=snap_dir,
             )
 
-            # Verify no hadiths endpoints were ever called (diagnostic-only).
-            self.assertFalse(any("/hadiths" in u for u in observed_urls))
+            # Verify only the single documented probe /v1/collections/malik/hadiths/1 was hit.
+            hadith_urls = [u for u in observed_urls if "/hadiths" in u]
+            self.assertEqual(hadith_urls, ["https://api.sunnah.com/v1/collections/malik/hadiths/1"])
+            self.assertEqual(report["malikHadith1Probe"]["httpStatus"], 404)
+            self.assertFalse(report["malikHadith1Probe"]["validHadithReturned"])
 
             # Verify /v1/collections pagination metadata.
             list_req = report["collectionsListRequest"]
@@ -271,6 +280,118 @@ class DiagnoseCatalogTests(unittest.TestCase):
             self.assertNotIn("diag-combined-secret", summary_md)
             self.assertIn("`malik`", summary_md)
             self.assertIn("`thulathiyyat`", summary_md)
+            self.assertIn("GET /v1/collections/malik/hadiths/1", summary_md)
+
+    def test_probe_single_hadith_response_handling(self) -> None:
+        valid_hadith = {
+            "collection": "malik",
+            "bookNumber": "1",
+            "chapterId": "1.00",
+            "hadithNumber": "1",
+            "hadith": [
+                {"lang": "en", "urn": 500010, "body": "<p>Test English body.</p>"},
+                {"lang": "ar", "urn": 400010, "body": "<p>نص عربي تجريبي</p>"},
+            ],
+        }
+        wrong_col = dict(valid_hadith, collection="bukhari")
+
+        cases = [
+            (
+                "wrapped_valid",
+                200,
+                {"Content-Type": "application/json; charset=utf-8"},
+                json.dumps({"data": valid_hadith}),
+                True,
+                ["data"],
+            ),
+            (
+                "top_level_valid",
+                200,
+                {"Content-Type": "application/json"},
+                json.dumps(valid_hadith),
+                True,
+                ["bookNumber", "chapterId", "collection", "hadith", "hadithNumber"],
+            ),
+            (
+                "http_200_empty_obj",
+                200,
+                {"Content-Type": "application/json"},
+                json.dumps({}),
+                False,
+                [],
+            ),
+            (
+                "http_200_message_only",
+                200,
+                {"Content-Type": "application/json"},
+                json.dumps({"message": "Not Found"}),
+                False,
+                ["message"],
+            ),
+            (
+                "http_200_non_object_list",
+                200,
+                {"Content-Type": "application/json"},
+                json.dumps([]),
+                False,
+                [],
+            ),
+            (
+                "http_200_collection_mismatch",
+                200,
+                {"Content-Type": "application/json"},
+                json.dumps({"data": wrong_col}),
+                False,
+                ["data"],
+            ),
+            (
+                "http_404_error",
+                404,
+                {"Content-Type": "application/json"},
+                json.dumps({"message": "Hadith not found"}),
+                False,
+                [],
+            ),
+        ]
+
+        for label, status, headers_out, body, expect_valid, expect_keys in cases:
+            with self.subTest(case=label):
+                def fake_get(
+                    url: str,
+                    headers: Dict[str, str],
+                    timeout: float,
+                    _status: int = status,
+                    _headers_out: Dict[str, str] = headers_out,
+                    _body: str = body,
+                ) -> Tuple[int, Dict[str, str], str]:
+                    self.assertEqual(url, "https://api.sunnah.com/v1/collections/malik/hadiths/1")
+                    self.assertEqual(headers.get("X-API-Key"), "probe-secret-key")
+                    return _status, _headers_out, _body
+
+                clock = FakeClock()
+                client = SunnahApiClient(
+                    api_key="probe-secret-key",
+                    http_get=fake_get,
+                    sleep_fn=clock.sleep,
+                    monotonic_fn=clock.monotonic,
+                )
+                result = probe_single_hadith(client, collection_slug="malik", hadith_number="1")
+                self.assertEqual(result["requestUrl"], "https://api.sunnah.com/v1/collections/malik/hadiths/1")
+                self.assertEqual(result["httpStatus"], status)
+                self.assertEqual(result["validHadithReturned"], expect_valid)
+                self.assertEqual(result["topLevelKeys"], expect_keys)
+                if status == 200:
+                    self.assertEqual(result["bodyLength"], len(body.encode("utf-8")))
+                    self.assertEqual(result["contentType"], headers_out["Content-Type"])
+                if expect_valid:
+                    self.assertEqual(result["recordSummary"]["collection"], "malik")
+                    self.assertEqual(result["recordSummary"]["hadithNumber"], "1")
+                    self.assertEqual(result["recordSummary"]["languages"], ["ar", "en"])
+                    self.assertEqual(result["recordSummary"]["urns"], {"ar": 400010, "en": 500010})
+                    self.assertNotIn("responseExcerpt", result)
+                else:
+                    self.assertIsNone(result["recordSummary"])
+                self.assertNotIn("probe-secret-key", json.dumps(result))
 
 
 if __name__ == "__main__":

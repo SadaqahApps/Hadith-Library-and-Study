@@ -4,6 +4,7 @@ Queries ONLY catalog endpoints (no hadith recovery, no patch publishing):
   1. GET /v1/collections?page=1&limit=100 (follows pagination)
   2. GET /v1/collections/{collection}
   3. GET /v1/collections/{collection}/books?page=1&limit=100 (follows pagination)
+  4. GET /v1/collections/malik/hadiths/1 (single read-only probe)
 
 Compares live production catalog metadata against the verified 2027.01.01
 snapshot catalog for all five incomplete collections in a single run.
@@ -258,6 +259,92 @@ def _compare_book_sets(
     }
 
 
+def probe_single_hadith(
+    client: SunnahApiClient,
+    collection_slug: str = "malik",
+    hadith_number: str = "1",
+) -> Dict[str, Any]:
+    """Single read-only probe against GET /v1/collections/{collection}/hadiths/{hadithNumber}.
+
+    Records redacted URL, HTTP status, Content-Type, body length, top-level JSON keys,
+    and whether a valid hadith record for the requested collection was returned.
+    """
+    try:
+        payload, meta = client.get_hadith_by_number_with_meta(collection_slug, hadith_number)
+    except SunnahApiError as err:
+        return {
+            "requestUrl": err.request_url,
+            "httpStatus": err.status_code,
+            "contentType": None,
+            "bodyLength": None,
+            "topLevelKeys": [],
+            "validHadithReturned": False,
+            "recordSummary": None,
+            "responseExcerpt": err.response_excerpt,
+            "error": str(err),
+        }
+
+    top_keys = _extract_top_keys(payload)
+    candidate: Optional[Dict[str, Any]] = None
+    if isinstance(payload, dict):
+        if isinstance(payload.get("data"), dict):
+            candidate = payload["data"]
+        elif any(k in payload for k in ("hadith", "hadithNumber", "bookNumber", "collection")):
+            candidate = payload
+
+    valid = False
+    record_summary: Optional[Dict[str, Any]] = None
+    if isinstance(candidate, dict):
+        raw_col = candidate.get("collection")
+        col_matches = (
+            raw_col is None
+            or not str(raw_col).strip()
+            or str(raw_col).strip().lower() == collection_slug.strip().lower()
+        )
+        lang_entries = candidate.get("hadith")
+        valid_lang_list = (
+            isinstance(lang_entries, list)
+            and len(lang_entries) > 0
+            and any(isinstance(e, dict) and bool(str(e.get("body") or "").strip()) for e in lang_entries)
+        )
+        has_id = bool(str(candidate.get("hadithNumber") or "").strip()) or (
+            isinstance(lang_entries, list)
+            and any(isinstance(e, dict) and e.get("urn") is not None for e in lang_entries)
+        )
+        if col_matches and valid_lang_list and has_id:
+            valid = True
+            record_summary = {
+                "collection": candidate.get("collection"),
+                "bookNumber": candidate.get("bookNumber"),
+                "chapterId": candidate.get("chapterId"),
+                "hadithNumber": candidate.get("hadithNumber"),
+                "languages": sorted(
+                    str(e.get("lang", "")).strip()
+                    for e in lang_entries
+                    if isinstance(e, dict) and str(e.get("lang", "")).strip()
+                ),
+                "urns": {
+                    str(e.get("lang", "")).strip(): e.get("urn")
+                    for e in lang_entries
+                    if isinstance(e, dict) and str(e.get("lang", "")).strip() and e.get("urn") is not None
+                },
+            }
+
+    result: Dict[str, Any] = {
+        "requestUrl": meta.get("requestUrl"),
+        "httpStatus": meta.get("httpStatus"),
+        "contentType": meta.get("contentType"),
+        "bodyLength": meta.get("bodyLength"),
+        "topLevelKeys": top_keys,
+        "validHadithReturned": valid,
+        "recordSummary": record_summary,
+        "error": None,
+    }
+    if not valid:
+        result["responseExcerpt"] = meta.get("responseExcerpt")
+    return result
+
+
 def diagnose_catalog(
     client: SunnahApiClient,
     collections: Sequence[str] = TARGET_COLLECTIONS,
@@ -422,6 +509,8 @@ def diagnose_catalog(
             },
         }
 
+    malik_probe = probe_single_hadith(client=client, collection_slug="malik", hadith_number="1")
+
     return {
         "schemaVersion": 1,
         "diagnosticType": "production_catalog_audit",
@@ -434,6 +523,7 @@ def diagnose_catalog(
             "error": list_error,
         },
         "collections": collection_reports,
+        "malikHadith1Probe": malik_probe,
         "requestsUsedSession": client.total_requests_session,
     }
 
@@ -471,6 +561,22 @@ def render_markdown_summary(report: Dict[str, Any]) -> str:
             f"| `{comp['liveTotalAvailableHadith']}` | `{comp['snapshotTotalAvailableHadith']}` "
             f"| `{comp['availableHadithComparison']}` | `{books_http}` | `{live_book_count}` "
             f"| `{comp['bookNumbersMatchSnapshot']}` | `{comp['bookNumbersMatchCanonical']}` |"
+        )
+
+    probe = report.get("malikHadith1Probe")
+    if isinstance(probe, dict):
+        lines.extend(
+            [
+                "",
+                "## Single Hadith Probe (`GET /v1/collections/malik/hadiths/1`)",
+                "",
+                f"- URL: `{probe.get('requestUrl')}`",
+                f"- HTTP status: `{probe.get('httpStatus')}`",
+                f"- Content-Type: `{probe.get('contentType')}`",
+                f"- Body length: `{probe.get('bodyLength')}` bytes",
+                f"- Top-level keys: `{probe.get('topLevelKeys')}`",
+                f"- Valid hadith returned: `{probe.get('validHadithReturned')}`",
+            ]
         )
 
     lines.append("")
